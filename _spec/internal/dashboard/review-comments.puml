@@ -1,0 +1,107 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: an agentic review's anchored comments link its report, its task, the file tree and the diff
+' covers: internal/dashboard/annotations.go
+' covers: internal/dashboard/pr_threads.go
+' covers: internal/dashboard/review_comments.go
+' covers: internal/dashboard/review_comments_test.go
+' covers: internal/dashboard/report.go
+' covers: internal/dashboard/highlight.go
+' covers: internal/dashboard/filetree.go
+' covers: internal/dashboard/data.go
+' covers: internal/dashboard/panes.go
+' covers: internal/dashboard/view.go
+' covers: internal/dashboard/model.go
+' covers: internal/dashboard/review_live.md
+' covers: internal/dashboard/review_templates.json
+'
+' "it could be possible for the agentic review to add comments in the generated
+' report.md to lines:columns, have the file-tree link a report to a task, to a
+' diff, and recognize and underline, where pressing t displays the agent's
+' review. hinted as t agentic review" (2026-11-28).
+' CHOSEN: format "Anchored list"; tree "Pinned report + badges"; reading: no
+' option picked, the note "↵ see report", so t shows the comment, n p step,
+' ↵ reads it in the report. NOT CHOSEN: a JSON block or a sidecar comments.json;
+' a line cursor or inline threads in the preview; badges only or a comments mode.
+' BEFORE: the templates asked for "filepath:line -> comment" prose; the report
+' turned `path:line` into references that opened the file, and the comment
+' text never reached the file or its diff. `path:line:col` matched nothing.
+'
+' ── THE FORMAT (review_live.md, so every template asks for it) ─────────────
+'   ## Inline comments
+'   - `api/billing/limits.go:42:7` [HIGH] The limiter keys by IP,
+'     so one NAT shares a bucket.            ← an indented line continues it
+'   - `api/router.go:118-124` [LOW] The new route skips auth.
+' Anchor = path:line[:col][-end], the path from the repository root, the line on
+' the PR's side; [SEVERITY] is optional. The section ends at the next heading of
+' its level or higher. A comment elsewhere in the report stays unanchored.
+'
+' ── ONE INDEX (annotations.go) ───────────────────────────────────────────
+' parseAnnotations(source, dir) reads a report once: refs (every backticked
+' anchor, col and range included, and every local image, in source order, each
+' with its offset) and comments (the section's items, each with its anchor's
+' offset, so a comment and its reference are the same place). Data.Read parses
+' each task's report beside it (Task.Notes); the report view tags its refs from
+' the same parser. Nothing parses a report on the render path.
+'
+' ── THE LOOP ─────────────────────────────────────────────────────────────
+'   tree     report.md pinned first ("◆ report.md  2 comments", ↵ opens it);
+'            each file a comment anchors carries "◆N"
+'   preview  a commented line shows N◆ in the gutter and an underline in the warn
+'            tone, in the file and in both diff modes (the PR's side)
+'   t        the card over the file: severity, anchor, comment, "k of n";
+'            n p step through the task's comments, opening another file when
+'            the next one lives there; ↵ opens the report scrolled to that
+'            anchor with it selected; t or Esc closes it
+'   report   ↵ on a selected reference opens the file at its line: back again
+' ASCII tier: * for ◆. The underline survives the code's colour resets because
+' each reset re-arms it (SGR 4 + 58 in ColorWarn).
+' ── WHO WROTE IT, AND GITHUB'S THREADS (2026-11-28) ──────────────────────
+' "Identify the popup at the top of the tooltip (as seen in the task card
+' 'Approved by') with the agent + model OR human e.g. --- Fable 5.2 on ClaudeCode
+' --- or --- Spencer Polk --- or --- Copilot ---; this means gh must fetch the
+' comments at the matching PR, and attach (Outdated/Resolved) with a pale yellow
+' highlight when applicable".
+' The card's top edge carries the author as a chip, like a review card's
+' "Approved by": an agentic comment is "<model> on <agent>", the model from the
+' report's "Reviewed by:" line (review_live.md asks for it first), the agent from
+' the task; a GitHub comment is the person's name, else @login, a bot by its
+' product (copilot-pull-request-reviewer → Copilot). State chips ride the right
+' of the edge: Outdated, Resolved, on the accent face (#CBDB2A, the identity's
+' nearest to a pale yellow; the palette has none, so none is invented).
+' THREADS: the task's PR (its ticket when that is a PR, else its branch's PR) is
+' read in the metadata fetch: gh api graphql, reviewThreads(first: 100) {
+' isResolved isOutdated path line startLine originalLine originalStartLine
+' comments(first: 20) { body url author { login __typename ... on User { name } } } }
+' (fields introspected 2026-11-28). A thread is one comment; its later comments
+' are replies (↳ name: text). An outdated thread has no current line, so it
+' anchors at its original lines. commentsOf(t) merges the report's comments and
+' the threads, by path then line, for the underline, the ◆N badges and n p; ↵ on
+' a GitHub comment opens it on GitHub. The footer reads "t agentic review" when
+' the report has comments, "t review comments" when only GitHub does.
+title Review comments — one index, agent and human authors, four places they show
+
+component "review prompt\ntemplate + review_live.md" as P <<app>>
+file "report.md\n## Inline comments" as R <<host>>
+component "parseAnnotations\nrefs · comments" as IDX <<app>>
+component "file tree\npinned report · ◆N" as TREE <<app>>
+component "preview · diff\nN◆ underline" as PREV <<app>>
+component "t card\nn p · ↵ report" as CARD <<app>>
+component "report view\nreferences" as REP <<app>>
+
+P ARROW_MAIN R : the agent writes
+R ARROW_MAIN IDX : Data.Read
+IDX ARROW_MAIN TREE
+IDX ARROW_MAIN PREV
+PREV ARROW_MAIN CARD : t
+CARD ARROW_MAIN REP : ↵ at the anchor
+REP ARROW_MAIN PREV : ↵ on a reference
+TREE ARROW_MAIN REP : ↵ on report.md
+
+note right of IDX
+  **A comment and its reference are
+  one place.** Both carry the anchor's
+  offset in the report, so ↵ on a card
+  lands on that line of the report.
+end note
+@enduml

@@ -296,7 +296,8 @@ func (m *dashModel) openReview(t Task) {
 	r := t.Review
 	pr := fmt.Sprintf("#%d %s · @%s", r.Number, safeText(r.Title), safeText(r.Author))
 	agent := agentLabel(reviewAgent) + " · headless · read-only · live app in host Chrome · up to " + schedule.ReviewBudget
-	m.reviewFor, m.reviewModal = t, choiceui.NewReviewStart(pr, agent, choices, m.width, m.height)
+	m.open(&formOverlay{r: choiceui.NewReviewStart(pr, agent, choices, m.width, m.height),
+		submit: func(template int, notes string) tea.Cmd { return m.startReview(t, template, notes) }})
 }
 
 // startReview queues the review through `proveo schedule review`; the run's ticket claims the ghost.

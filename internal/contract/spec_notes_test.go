@@ -84,6 +84,8 @@ var specNotesEnforced = []string{
 	"_spec/internal/dashboard/task-picker.puml",
 	"_spec/internal/dashboard/schedule-manager.puml",
 	"_spec/internal/dashboard/task-graph.puml",
+	"_spec/internal/dashboard/review-comments.puml",
+	"_spec/internal/dashboard/dashboard-structure.puml",
 	"_spec/internal/dashboard/run-reports.puml",
 	"_spec/internal/dashboard/diagram-preview.puml",
 	"_spec/internal/dashboard/review-requests.puml",

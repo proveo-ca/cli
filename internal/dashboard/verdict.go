@@ -54,7 +54,11 @@ func (m *dashModel) openVerdict() {
 	if v.author != "" {
 		pr += " · @" + safeText(v.author)
 	}
-	m.verdictPR, m.verdictModal = v, choiceui.NewVerdict(pr, "Posts to GitHub as your gh user · you submit it, proveo never does", m.width, m.height)
+	m.open(&formOverlay{r: choiceui.NewVerdict(pr, "Posts to GitHub as your gh user · you submit it, proveo never does", m.width, m.height),
+		submit: func(choice int, body string) tea.Cmd {
+			m.say("Submitting the review…")
+			return m.submitVerdict(v, choice, body)
+		}})
 }
 
 // verdictFlags are gh pr review's flags for Comment, Approve and Request changes.

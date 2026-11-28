@@ -60,23 +60,23 @@ func TestFollowUpResumesTheConversationInItsOwnInstance(t *testing.T) {
 	if got := followUpArgs(review); !slices.Contains(got, "--read-only-shares") {
 		t.Errorf("a review follows up without its read-only shares: %q", got)
 	}
-	m.enter()
+	pressEnter(m)
 	view := ansi.Strip(m.View().Content)
 	for _, want := range []string{"Follow up", "Cancel", "proveo run claudecode --instance e9cb29effa7dbb76afc4 --continue", "Ctrl+B d"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the follow-up card lacks %q:\n%s", want, view)
 		}
 	}
-	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd != nil || m.confirm != nil || m.onConfirm != nil {
+	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd != nil || m.top() != nil {
 		t.Error("enter on the untouched card did not cancel")
 	}
-	m.enter()
+	pressEnter(m)
 	m.Update(tea.KeyPressMsg{Code: 'f', Text: "f"})
-	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil || m.onConfirm != nil {
+	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil || m.top() != nil {
 		t.Error("accepting the follow-up handed nothing off")
 	}
 	ended.Instance = ""
-	m.enter()
+	pressEnter(m)
 	view = ansi.Strip(m.View().Content)
 	if !strings.Contains(view, "Nothing to follow up") || !strings.Contains(view, "r  runs the job again") || !strings.Contains(view, "x  cleans it up") {
 		t.Errorf("enter on a run with no instance:\n%s", view)
@@ -175,11 +175,11 @@ func TestAFailedJobWithItsSandboxStillUpIsEndedNotInAnotherTerminal(t *testing.T
 	if actions := ansi.Strip(m.cardActions(*ended, true)); !strings.HasPrefix(actions, "↵ follow up   r retry   x clean up") {
 		t.Errorf("actions = %q", actions)
 	}
-	m.enter()
+	pressEnter(m)
 	if view := ansi.Strip(m.View().Content); strings.Contains(view, "another terminal") || !strings.Contains(view, "--continue") {
 		t.Errorf("enter on a kept sandbox of an ended run:\n%s", view)
 	}
-	m.confirm, m.onConfirm = nil, nil
+	m.overlays = nil
 	ended.Job, ended.Outcome = "", ""
 	if m.endedRun(*ended) {
 		t.Error("a running guest with no job and no recorded end counts as ended; it may be an agent in another terminal")
@@ -204,11 +204,11 @@ func TestASandboxWhoseSeedRefusedTheAgentIsEndedAndCleansUpWithStop(t *testing.T
 	if actions := ansi.Strip(m.cardActions(lone, true)); !strings.HasPrefix(actions, "x clean up") || strings.Contains(actions, "follow up") {
 		t.Errorf("actions = %q", actions)
 	}
-	m.enter()
+	pressEnter(m)
 	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "refused to start the agent: _spec is read-only") || strings.Contains(view, "another terminal") {
 		t.Errorf("enter:\n%s", view)
 	}
-	m.confirm = nil
+	m.overlays = nil
 	bin, calls := fakeProveo(t, "true")
 	m.Binary, m.CWD = bin, t.TempDir()
 	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})

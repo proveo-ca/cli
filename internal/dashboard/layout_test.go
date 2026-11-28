@@ -232,11 +232,11 @@ func TestNewInstanceHandsTheTerminalToProveoRunQueue(t *testing.T) {
 	var got []string
 	m.runner = func(binary string, args ...string) tea.Cmd { got = append([]string{binary}, args...); return nil }
 	m.key(tea.KeyPressMsg(tea.Key{Code: 'n', Text: "n"}))
-	if m.taskPicker == nil || got != nil {
+	if !showing[*pickerOverlay](m) || got != nil {
 		t.Fatalf("n ran %q; it should open the task picker first", got)
 	}
 	m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if strings.Join(got, " ") != "/usr/local/bin/proveo run --queue" || m.taskPicker != nil {
+	if strings.Join(got, " ") != "/usr/local/bin/proveo run --queue" || showing[*pickerOverlay](m) {
 		t.Errorf("the blank session ran %q, want the same card as proveo run, queued", got)
 	}
 }

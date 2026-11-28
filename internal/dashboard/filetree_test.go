@@ -140,12 +140,12 @@ func TestEnterTogglesAFolderAndOpensAFile(t *testing.T) {
 	m.focus = 1
 	tree := m.fileTree()
 	tree.at = "internal"
-	m.enter()
+	pressEnter(m)
 	if tree.isOpen(tree.root.children[1]) || m.preview {
 		t.Fatal("Enter on a folder should fold it without a preview")
 	}
 	tree.at = "go.mod"
-	if m.enter() == nil || !m.preview || m.previewPath != "go.mod" {
+	if pressEnter(m) == nil || !m.preview || m.previewPath != "go.mod" {
 		t.Fatal("Enter on a file should open its preview")
 	}
 }

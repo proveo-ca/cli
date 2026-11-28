@@ -14,6 +14,7 @@ type treeNode struct {
 	name     string
 	path     string
 	dir      bool
+	report   bool // the task's report, pinned above the files
 	change   Change
 	children []*treeNode
 	counts   map[byte]int
@@ -41,6 +42,9 @@ type fileTree struct {
 	filter  string
 	editing bool
 	at      string
+	report  *treeNode      // the pinned report row; nil when the task left none
+	notes   map[string]int // how many review comments each file carries
+	noteKey string
 }
 
 var statusRank = map[byte]int{'U': 90, 'D': 80, 'A': 60, 'C': 60, 'M': 50, 'T': 50, 'R': 40, '?': 30}
@@ -155,6 +159,11 @@ func (t *fileTree) rows() []treeRow {
 	}
 	terms := strings.Fields(strings.ToLower(t.filter))
 	var out []treeRow
+	if r := t.report; r != nil {
+		if hits, ok := matchFile(r.name, r.name, terms); ok {
+			out = append(out, treeRow{node: r, hits: hits})
+		}
+	}
 	if t.flat {
 		var walk func(n *treeNode)
 		walk = func(n *treeNode) {

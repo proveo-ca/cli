@@ -26,15 +26,6 @@ import (
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
-// reportRef is one place a report points at: a file and line, or a local image.
-type reportRef struct {
-	label string // as the report writes it: ci.yml:663, or the image's alt text
-	path  string // the file as written, or the image's absolute path
-	line  int
-	image bool
-	row   int // the rendered row it sits on; -1 when the render split it
-}
-
 // reportDoc is a run's Markdown report, rendered for one pane width.
 type reportDoc struct {
 	task, file, source string
@@ -43,11 +34,6 @@ type reportDoc struct {
 	width              int
 	note               string
 }
-
-var (
-	codeRef  = regexp.MustCompile("`([A-Za-z0-9_.@+/-]*[A-Za-z0-9_+-]):([0-9]+)[0-9,-]*`")
-	imageRef = regexp.MustCompile(`!\[([^\]]*)\]\(([^)\s]+)`)
-)
 
 // newReport reads the report a finished run left on the host.
 func newReport(t Task) *reportDoc {
@@ -96,33 +82,13 @@ func (r *reportDoc) render(w int) {
 // tag lists the report's references and returns its source with an invisible marker at the start of each one,
 // so the row a reference starts on survives wrapping, tables and styling.
 func (r *reportDoc) tag() string {
-	type at struct {
-		pos int
-		ref reportRef
-	}
-	var spots []at
-	for _, m := range codeRef.FindAllStringSubmatchIndex(r.source, -1) {
-		path, num := r.source[m[2]:m[3]], r.source[m[4]:m[5]]
-		n, _ := strconv.Atoi(num)
-		if n > 0 && (strings.ContainsAny(path, "./") || isUpper(path)) {
-			spots = append(spots, at{m[2], reportRef{label: path + ":" + num, path: path, line: n}})
-		}
-	}
-	for _, m := range imageRef.FindAllStringSubmatchIndex(r.source, -1) {
-		alt, ref := r.source[m[2]:m[3]], r.source[m[4]:m[5]]
-		if p := localImage(filepath.Dir(r.file), ref); p != "" {
-			spots = append(spots, at{m[2], reportRef{label: firstNonEmpty(alt, filepath.Base(p)), path: p, image: true}})
-		}
-	}
-	slices.SortStableFunc(spots, func(a, b at) int { return a.pos - b.pos })
+	r.refs = parseAnnotations(r.source, filepath.Dir(r.file)).refs
 	var b strings.Builder
 	last := 0
-	for i, s := range spots {
-		b.WriteString(r.source[last:s.pos])
+	for i, ref := range r.refs {
+		b.WriteString(r.source[last:ref.pos])
 		b.WriteString(refMarker(i))
-		last = s.pos
-		s.ref.row = -1
-		r.refs = append(r.refs, s.ref)
+		last = ref.pos
 	}
 	b.WriteString(r.source[last:])
 	return b.String()
@@ -265,6 +231,14 @@ func (m *dashModel) openReport(t Task) {
 func (m *dashModel) renderReport(w, h int) []string {
 	r := m.report
 	r.render(max(1, w-2))
+	if m.reportPos > 0 {
+		for i, ref := range r.refs {
+			if ref.pos == m.reportPos-1 && ref.row >= 0 {
+				m.reportAt, m.reportScroll = i, max(0, ref.row-2)
+			}
+		}
+		m.reportPos = 0
+	}
 	body := max(1, h-1)
 	m.reportScroll = min(max(0, m.reportScroll), max(0, len(r.rows)-body))
 	sel := -1

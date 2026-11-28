@@ -547,7 +547,7 @@ func (m *dashModel) openTaskPicker() tea.Cmd {
 		}
 		cmds = append(cmds, func() tea.Msg { return tasksEvent{gen: gen, index: i, key: key, section: loadSource(s, cwd)} })
 	}
-	m.taskPicker = choiceui.NewTaskPicker(sections, m.width, m.height)
+	m.open(&pickerOverlay{p: choiceui.NewTaskPicker(sections, m.width, m.height), start: m.startInstance})
 	return tea.Batch(cmds...)
 }
 
@@ -557,8 +557,8 @@ func (m *dashModel) receiveTasks(e tasksEvent) {
 		m.pickCache = map[string]pickCached{}
 	}
 	m.pickCache[e.key] = pickCached{section: e.section, at: time.Now()}
-	if m.taskPicker != nil && e.gen == m.pickGen {
-		m.taskPicker.SetSection(e.index, e.section)
+	if o, ok := topOf[*pickerOverlay](m); ok && e.gen == m.pickGen {
+		o.p.SetSection(e.index, e.section)
 	}
 }
 

@@ -58,7 +58,7 @@ func followUpArgs(t Task) []string {
 // openFollowUp asks before resuming an ended run's conversation as a new session; without an instance it says what is left.
 func (m *dashModel) openFollowUp(t Task) {
 	if !m.canFollowUp(t) {
-		m.confirm = m.endedNotice(t)
+		m.ask(m.endedNotice(t), nil)
 		return
 	}
 	lines := []string{}
@@ -67,12 +67,11 @@ func (m *dashModel) openFollowUp(t Task) {
 	}
 	lines = append(lines, "Runs     proveo "+safeText(strings.Join(followUpArgs(t), " ")), "",
 		"It opens in its own tmux session; Ctrl+B d detaches back here.")
-	m.confirm = choiceui.NewFollowUpConfirm(agentLabel(t.Agent), safeText(m.titleFor(t)), lines, m.width, m.height)
-	m.onConfirm = func() tea.Cmd {
+	m.ask(choiceui.NewFollowUpConfirm(agentLabel(t.Agent), safeText(m.titleFor(t)), lines, m.width, m.height), func() tea.Cmd {
 		title := safeText(m.titleFor(t))
 		return m.handoffTo("Following up on "+title, strings.Join(nonEmpty(t.Sandbox, agentLabel(t.Agent)), " · "),
 			hint("Ctrl+B d", "detaches back here"), "Back from "+title, m.Binary, followUpArgs(t)...)
-	}
+	})
 }
 
 // endedNotice is what Enter says on an ended run with no conversation to resume: the keys that are left.
@@ -130,8 +129,7 @@ func (m *dashModel) openCleanUp(t Task) {
 	if t.Job != "" {
 		id = t.Job
 	}
-	m.confirm = choiceui.NewCleanUpConfirm(safeText(m.titleFor(t)), lines, m.width, m.height)
-	m.onConfirm = func() tea.Cmd {
+	m.ask(choiceui.NewCleanUpConfirm(safeText(m.titleFor(t)), lines, m.width, m.height), func() tea.Cmd {
 		m.markEnding(t.ID)
 		m.say("Cleaning up " + safeText(m.titleFor(t)) + "…")
 		args := []string{"drop", id}
@@ -139,7 +137,7 @@ func (m *dashModel) openCleanUp(t Task) {
 			args = append(args, "--stop")
 		}
 		return tea.Batch(m.scheduleCmd(t.ID, "clean up", args...), m.loadTick())
-	}
+	})
 }
 
 func (m *dashModel) markEnding(id string) {

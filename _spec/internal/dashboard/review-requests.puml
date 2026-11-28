@@ -23,6 +23,9 @@
 ' covers: internal/schedule/dashboard_job.go
 ' covers: internal/schedule/dashboard_job_test.go
 ' covers: cmd/proveo/schedule.go
+' INLINE COMMENTS (2026-11-28): review_live.md asks every review to end with
+' "## Inline comments", one `path:line[:col][-end]` [SEVERITY] item per comment;
+' proveo underlines those lines and shows each on t: review-comments.puml.
 '
 ' "Now through gh whenever the current gh auth user is requested a review, it
 ' can be displayed as "review required" as a ghost; a proveo run must be

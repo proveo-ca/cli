@@ -38,7 +38,7 @@ func TestPOnARunningCardListsItsSbxPortsAndWhatAnswers(t *testing.T) {
 		t.Errorf("footer = %q", foot)
 	}
 	_, cmd := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
-	if cmd == nil || m.confirm == nil {
+	if cmd == nil || confirmOf(m) == nil {
 		t.Fatal("p opened nothing")
 	}
 	first := ansi.Strip(m.View().Content)
@@ -54,7 +54,7 @@ func TestPOnARunningCardListsItsSbxPortsAndWhatAnswers(t *testing.T) {
 		}
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m.confirm != nil || m.portsFor != "" {
+	if confirmOf(m) != nil {
 		t.Error("esc did not close the ports notice")
 	}
 	task.Ports = nil
@@ -62,9 +62,9 @@ func TestPOnARunningCardListsItsSbxPortsAndWhatAnswers(t *testing.T) {
 	if !strings.Contains(ansi.Strip(m.View().Content), "sbx publishes no port for this sandbox") {
 		t.Error("a sandbox without ports does not say so")
 	}
-	m.confirm = nil
+	m.overlays = nil
 	task.Guest = false
-	if _, cmd := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"}); cmd != nil || m.confirm != nil {
+	if _, cmd := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"}); cmd != nil || confirmOf(m) != nil {
 		t.Error("p opened ports for a task without a running sandbox")
 	}
 }

@@ -113,8 +113,8 @@ func TestAttentionCardsLeadWithFollowUpAndSayWhyTheyCannotAttach(t *testing.T) {
 	if foot := ansi.Strip(m.footer(140)); !strings.Contains(foot, "↵ Follow up") {
 		t.Errorf("footer = %q", foot)
 	}
-	m.enter()
-	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View().Content), "live in another terminal") {
+	pressEnter(m)
+	if confirmOf(m) == nil || !strings.Contains(ansi.Strip(m.View().Content), "live in another terminal") {
 		t.Fatalf("enter on an agent live elsewhere:\n%s", ansi.Strip(m.View().Content))
 	}
 	view := ansi.Strip(m.View().Content)
@@ -122,7 +122,7 @@ func TestAttentionCardsLeadWithFollowUpAndSayWhyTheyCannotAttach(t *testing.T) {
 		t.Errorf("the notice lacks its sandbox or its one button:\n%s", view)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if m.confirm != nil {
+	if confirmOf(m) != nil {
 		t.Error("enter did not close the notice")
 	}
 	ended := m.data.Tasks[1]
@@ -130,15 +130,15 @@ func TestAttentionCardsLeadWithFollowUpAndSayWhyTheyCannotAttach(t *testing.T) {
 		t.Fatalf("fixture: %+v", ended)
 	}
 	m.selected = 1
-	m.enter()
-	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View().Content), "Nothing to follow up") {
+	pressEnter(m)
+	if confirmOf(m) == nil || !strings.Contains(ansi.Strip(m.View().Content), "Nothing to follow up") {
 		t.Errorf("enter on an ended run with no instance:\n%s", ansi.Strip(m.View().Content))
 	}
-	m.confirm = nil
+	m.overlays = nil
 	live.Live = true
 	m.selected = 2
-	m.enter()
-	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View().Content), "Attach") {
+	pressEnter(m)
+	if confirmOf(m) == nil || !strings.Contains(ansi.Strip(m.View().Content), "Attach") {
 		t.Error("a live tmux task still attaches")
 	}
 }

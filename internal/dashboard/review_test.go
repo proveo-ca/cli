@@ -133,8 +133,8 @@ func TestEnterOnAGhostStartsAHeadlessReviewFromATemplate(t *testing.T) {
 			m.selected = i
 		}
 	}
-	m.enter()
-	if m.reviewModal == nil {
+	pressEnter(m)
+	if !showing[*formOverlay](m) {
 		t.Fatal("enter on a ghost opened nothing")
 	}
 	view := ansi.Strip(m.View().Content)
@@ -157,7 +157,7 @@ func TestEnterOnAGhostStartsAHeadlessReviewFromATemplate(t *testing.T) {
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m.Update(tea.PasteMsg{Content: "focus on the revoke path"})
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if cmd == nil || m.reviewModal != nil || !m.reviewStarting["https://github.com/acme/app/pull/3975"] {
+	if cmd == nil || showing[*formOverlay](m) || !m.reviewStarting["https://github.com/acme/app/pull/3975"] {
 		t.Fatal("enter did not start the review")
 	}
 	var queued reviewQueuedEvent
@@ -334,14 +334,14 @@ func TestVerdictSubmitsTheOperatorsReviewThroughGh(t *testing.T) {
 		return nil, nil
 	}
 	m.Update(tea.KeyPressMsg{Code: 'v', Text: "v"})
-	if m.verdictModal == nil || !strings.Contains(ansi.Strip(m.View().Content), "#3975 Move cloud accounts to User Settings · @dana") {
+	if !showing[*formOverlay](m) || !strings.Contains(ansi.Strip(m.View().Content), "#3975 Move cloud accounts to User Settings · @dana") {
 		t.Fatalf("v opened:\n%s", ansi.Strip(m.View().Content))
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m.Update(tea.PasteMsg{Content: "the revoke path leaks the token"})
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if cmd == nil || m.verdictModal != nil {
+	if cmd == nil || showing[*formOverlay](m) {
 		t.Fatal("submit ran nothing")
 	}
 	m.Update(cmd())
@@ -359,7 +359,7 @@ func TestVerdictSubmitsTheOperatorsReviewThroughGh(t *testing.T) {
 		t.Errorf("approve asked %q, status %q", asked[1], m.status)
 	}
 	m.selected = slices.IndexFunc(m.data.Tasks, func(t Task) bool { _, ok := reviewPR(t); return !ok })
-	if m.Update(tea.KeyPressMsg{Code: 'v', Text: "v"}); m.verdictModal != nil {
+	if m.Update(tea.KeyPressMsg{Code: 'v', Text: "v"}); showing[*formOverlay](m) {
 		t.Error("a task with no PR to judge opened a verdict")
 	}
 }
@@ -387,8 +387,8 @@ func TestReadingAReviewedPRPinsTheAgenticReviewAboveTheVerdict(t *testing.T) {
 	}
 	m.focus = 2
 	m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
-	if m.confirm == nil || m.attachID != run.ID {
-		t.Fatalf("a did not ask to attach the review run (attach %q)", m.attachID)
+	if confirmOf(m) == nil || confirmOf(m).attach != run.ID {
+		t.Fatalf("a did not ask to attach the review run (attach %+v)", confirmOf(m))
 	}
 	m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil {
