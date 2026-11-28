@@ -45,6 +45,9 @@ type tasksPane struct{ m *dashModel }
 func (p tasksPane) render(w, h int) []string { return p.m.renderTasks(w, h) }
 
 func (p tasksPane) key(k string) (tea.Cmd, bool) {
+	if cmd, ok := p.m.deckKey(k); ok {
+		return cmd, true
+	}
 	m, t := p.m, p.m.task()
 	switch k {
 	case "enter":
@@ -105,6 +108,7 @@ func (p tasksPane) hints(add func(k, action string)) {
 	if _, ok := m.verdictFor(t); ok {
 		add("v", "verdict")
 	}
+	m.deckHints(add)
 	add("f", "files")
 	add("g", "changes")
 }

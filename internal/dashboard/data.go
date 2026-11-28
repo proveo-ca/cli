@@ -34,6 +34,8 @@ type Task struct {
 	DashboardJob                                                 bool             // the dashboard made the job, so clean up may forget it
 	Report, Summary                                              string           // the report the run that ended it left on the host, and its RESULT line
 	Notes                                                        annotations      // the report's references and inline review comments
+	stackParent                                                  string           // a stacked PR's view: the task whose stack it belongs to
+	stackBase                                                    int              // the PR below it in the stack, whose head its diff starts from; 0 at the bottom
 	DependsOn                                                    []string
 	State                                                        schedule.QueueState
 }

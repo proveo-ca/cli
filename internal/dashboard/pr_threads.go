@@ -11,8 +11,11 @@ import (
 // threadsQuery reads a pull request's review threads: where each sits, whether it is resolved or outdated, and
 // its comments with their authors.
 const threadsQuery = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) {
-  pullRequest(number: $number) { reviewThreads(first: 100) { nodes { isResolved isOutdated path line startLine
-  originalLine originalStartLine comments(first: 20) { nodes { body url author { login __typename ... on User { name } } } } } } } } }`
+  pullRequest(number: $number) { ` + threadFields + ` } } }`
+
+// threadFields are a pull request's review threads as parseThreads reads them.
+const threadFields = `reviewThreads(first: 100) { nodes { isResolved isOutdated path line startLine originalLine
+  originalStartLine comments(first: 20) { nodes { body url author { login __typename ... on User { name } } } } } }`
 
 // prThreads are the review threads of the pull request at prURL as comments, through gh; none when gh cannot answer.
 func prThreads(dir, prURL string) []comment {

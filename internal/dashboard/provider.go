@@ -29,6 +29,7 @@ type taskMetadata struct {
 	plan             planInfo            // the plan the task follows, with what it waits on
 	planRefs         map[string]planInfo // the plans it waits on, by graph key
 	threads          []comment           // the review threads of the task's PR on GitHub
+	stack            []stackPR           // the stack of PRs the task's PR sits in, base first; nil when it stands alone
 	at               time.Time
 }
 
@@ -88,6 +89,9 @@ func (m *dashModel) readMetadata(t Task) tea.Cmd {
 			prURL = t.Ticket
 		}
 		meta.threads = prThreads(cwd, prURL)
+		if _, _, n, ok := prParts(prURL); ok {
+			meta.stack = readStack(cwd, n)
+		}
 		if linear == "" && len(meta.pr.Tickets) > 0 {
 			linear = meta.pr.Tickets[0]
 		}

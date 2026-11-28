@@ -2754,6 +2754,24 @@
         "internal/dashboard/view.go"
       ],
       "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/dashboard/pr-stacks.puml",
+      "covers": [
+        "internal/dashboard/cards.go",
+        "internal/dashboard/dag.go",
+        "internal/dashboard/data.go",
+        "internal/dashboard/deck.go",
+        "internal/dashboard/model.go",
+        "internal/dashboard/panes.go",
+        "internal/dashboard/pr_threads.go",
+        "internal/dashboard/provider.go",
+        "internal/dashboard/review.go",
+        "internal/dashboard/stack_test.go",
+        "internal/dashboard/stack.go",
+        "internal/dashboard/view.go"
+      ],
+      "fingerprint": null
     }
   ],
   "unresolved": []

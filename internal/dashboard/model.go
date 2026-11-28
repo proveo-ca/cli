@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -90,6 +91,9 @@ type dashModel struct {
 	reviewOpen                                        bool                                 // the review comment card shows over the open file
 	reviewAt                                          int                                  // which of the task's comments it shows
 	reportPos                                         int                                  // the source offset, plus one, a report opens at; 0 opens at the top
+	unfolded                                          map[string]bool                      // the stacked tasks whose PRs show as a deck under their card
+	stackAt                                           int                                  // the PR of the selected task's deck that is selected; -1 for the card itself
+	deckCols                                          int                                  // how many stacked PR cards the last deck drew in a row
 	schedSpots                                        []schedSpot                          // where each job showed in the last frame, for a click
 	schedEdit                                         *scheduleEdit                        // the editor's draft of schedule.yml, while one is open or refused
 	tickStatus                                        func() schedule.Tick                 // the tick as the service manager holds it; nil asks launchctl or systemctl
@@ -137,7 +141,7 @@ type freshEvent struct {
 }
 
 func newModel(opts Options, glyphs ui.GlyphTier) *dashModel {
-	m := &dashModel{Options: opts, width: 80, height: 24, status: "Loading workspace", metadata: make(map[string]taskMetadata), glyphs: glyphs}
+	m := &dashModel{Options: opts, width: 80, height: 24, status: "Loading workspace", metadata: make(map[string]taskMetadata), glyphs: glyphs, stackAt: -1}
 	if opts.StartupError != nil {
 		m.fail(opts.StartupError)
 	}
@@ -197,7 +201,11 @@ func nextGuestPoll() tea.Cmd {
 
 func (m *dashModel) task() Task {
 	if m.selected < len(m.data.Tasks) {
-		return m.withGuestWork(m.data.Tasks[m.selected])
+		t := m.withGuestWork(m.data.Tasks[m.selected])
+		if c, ok := m.deckPick(t); ok {
+			return c
+		}
+		return t
 	}
 	return Task{}
 }
@@ -430,6 +438,7 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case taskMetadata:
 		m.metadataPending = false
 		m.metadata[event.key] = event
+		m.seedStack(event)
 		if t := m.task(); event.id == t.ID && event.pr.Base != "" && m.changesBase != event.pr.Base && m.changesBase != "origin/"+event.pr.Base {
 			return m, tea.Batch(m.readChanges(t), m.nextMetadata())
 		}
@@ -746,6 +755,11 @@ func (m *dashModel) readChanges(t Task) tea.Cmd {
 			if base == "" && t.Review != nil {
 				base = t.Review.Base
 			}
+			if t.stackBase > 0 {
+				if _, err := fetchPR(cwd, t.stackBase); err == nil {
+					base = "refs/proveo/review/" + strconv.Itoa(t.stackBase)
+				}
+			}
 			set, err := Changes(prView(t, h), base, h.repo)
 			return changesEvent{t.ID, t.Tip, set, err, req}
 		}, m.loadTick())
@@ -850,6 +864,7 @@ func (m *dashModel) move(key string) tea.Cmd {
 		m.selected = m.neighbor(key, delta, order)
 		m.preview = false
 		m.reviewOpen = false
+		m.stackAt = -1
 		m.changes, m.taskFiles, m.filesSource = nil, nil, ""
 		m.changesLoad.err, m.filesLoad.err = "", ""
 		t := m.task()

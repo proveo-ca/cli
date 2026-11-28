@@ -461,6 +461,7 @@ func (m *dashModel) renderTasks(w, h int) []string {
 		height := m.cardHeight()
 		m.cardPos = map[int]cardPos{}
 		prev, button := -1, false
+		deckAt := -1
 		var cards [][]string
 		var idx []int
 		flush := func() {
@@ -496,11 +497,21 @@ func (m *dashModel) renderTasks(w, h int) []string {
 				prev = g
 			}
 			cards, idx = append(cards, m.taskCard(i, t, width)), append(idx, i)
+			if deck := m.deckRows(i, t, w); deck != nil {
+				flush()
+				if i == m.selected && m.stackAt >= 0 {
+					deckAt = len(rows)
+				}
+				rows = append(rows, deck...)
+			}
 		}
 		addButton()
 		flush()
 		if p, ok := m.cardPos[m.selected]; ok {
 			anchor, rowH = p.line, height
+		}
+		if deckAt >= 0 {
+			anchor, rowH = deckAt+(m.stackAt/max(1, m.deckCols))*deckCardH, deckCardH
 		}
 	}
 	start := max(0, anchor-max(0, (h-1-rowH)/2))

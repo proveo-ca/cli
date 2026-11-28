@@ -75,11 +75,23 @@ func readReviewRequests(dir string) ([]ReviewRequest, error) {
 	if ghPath() != nil {
 		return nil, errors.New("install gh to see review requests")
 	}
-	out, err := reviewCommand(dir, "pr", "list", "--search", reviewSearch, "--state", "open", "--limit", "30",
-		"--json", "number,url,title,author,headRefName,baseRefName,body,files,additions,deletions,createdAt,isDraft,mergeable,statusCheckRollup,reviewDecision,latestReviews")
+	out, err := reviewCommand(dir, "pr", "list", "--search", reviewSearch, "--state", "open", "--limit", "30", "--json", prListFields)
 	if err != nil {
 		return nil, err
 	}
+	reviews, err := decodePRList(out)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(reviews, func(a, b ReviewRequest) int { return b.Created.Compare(a.Created) })
+	return reviews, nil
+}
+
+// prListFields are what gh pr list reports for a review card or a stacked PR.
+const prListFields = "number,url,title,author,headRefName,baseRefName,body,files,additions,deletions,createdAt,isDraft,mergeable,statusCheckRollup,reviewDecision,latestReviews"
+
+// decodePRList reads gh pr list's JSON for prListFields.
+func decodePRList(out []byte) ([]ReviewRequest, error) {
 	var raw []struct {
 		Number                   int
 		URL, Title, Body         string
@@ -114,7 +126,6 @@ func readReviewRequests(dir string) ([]ReviewRequest, error) {
 		}
 		reviews = append(reviews, r)
 	}
-	slices.SortStableFunc(reviews, func(a, b ReviewRequest) int { return b.Created.Compare(a.Created) })
 	return reviews, nil
 }
 

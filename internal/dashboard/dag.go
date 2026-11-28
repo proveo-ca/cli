@@ -79,6 +79,15 @@ func (m *dashModel) taskDAG() taskDAG {
 			}
 			edge(ghost(key, label, note), i)
 		}
+		prev := -1
+		for _, s := range meta.stack {
+			word, _ := prState(s.ReviewRequest)
+			n := ghost("pr:"+strconv.Itoa(s.Number), "#"+strconv.Itoa(s.Number)+" "+s.Title, "PR · "+word)
+			if prev >= 0 {
+				edge(prev, n)
+			}
+			prev = n
+		}
 	}
 	return g
 }

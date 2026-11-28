@@ -164,7 +164,11 @@ func (m *dashModel) taskCard(i int, t Task, w int) []string {
 	if m.lay.short {
 		body = append(body, work, muted.Render(ansi.Truncate(where, inner, "…")))
 	} else {
-		body = append(body, cardDivider, work, m.cardAges(t),
+		ages := m.cardAges(t)
+		if len(m.stackFor(t)) > 1 {
+			ages = m.stackLine(t, inner)
+		}
+		body = append(body, cardDivider, work, ages,
 			m.band(muted, where, inner), m.band(inkText, m.cardUsage(t), inner),
 			cardDivider, m.cardActions(t, selected, inner))
 	}
