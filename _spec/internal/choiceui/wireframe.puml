@@ -21,6 +21,25 @@
 ' covers: cmd/proveo/init_tui.go (installRow)
 ' covers: cmd/proveo/init_hover_test.go
 ' covers: internal/choiceui/bare_row_test.go
+' covers: internal/choiceui/radio_list_test.go
+' covers: internal/run/best_model_row.go, internal/run/best_model_row_test.go
+' MODEL ROW BEST-MODEL LIST (2026-11-30). Operator picked "Dropdown on the cloud
+' cell", noting "offer this dropdown when selecting either API keys or plan".
+'   cells      API keys and plan each draw ▾ and open one list. The local
+'              columns never do. A greyed plan opens nothing.
+'   entries    "default" (no --model), then one entry per distinct pick:
+'              "claude-fable-5-2 · TB 4.0 #1 · Vals Index #1". When both boards
+'              pick the same id, it shows once with both badges. A --model the
+'              boards did not pick replaces default as "--model <id>".
+'   one choice More.Radio draws (•)/( ) and keeps exactly one entry on. Space
+'              picks, and the key line reads "space pick".
+'   answer     the list under the chosen cell sets --model. A local model
+'              leaves --model alone. Default stays on until the operator moves it.
+'   help       "#1 on Terminal-Bench 4.0 (65.15%, updated 2026-11-19) · … ·
+'              same as --model <id> · Vals AI feed from <cache|vals.ai|snapshot>".
+'   MEASURED   claudecode at 120 and 80 columns: "(•) API keys ▾  ( ) plan ▾",
+'              and the list box titled "API keys" with a count of 2.
+'   picks      _spec/internal/vals/best-models.puml.
 ' Sibling of choice-prompt-render.puml, which owns the gating logic and the prose.
 ' This file owns only the resolved layout: what the operator confronts once
 ' applicableRows and gateAddons have already executed.

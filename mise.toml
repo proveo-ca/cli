@@ -109,11 +109,12 @@ arg "[target]..." var=#true help="registry targets, or all; optional with --cli"
   choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser"
 }
 flag "--cli" help="first go install proveo and proveo-entrypoint into GOPATH/bin (version dev@<sha>)"
+flag "--vals" help="first rewrite internal/vals/llms-full.txt from vals.ai; land it by PR before deploy --cli"
 flag "--tag <tag>" default="local" help="image tag to build (:latest is refused for --load)"
 flag "--no-cache" help="pass --no-cache to docker buildx build"
 flag "--print" help="print the wave plan instead of running it"
 '''
-run = "go run ./internal/maintain/fleet -tag={{ usage.tag | quote }} {% if usage.no_cache %}-no-cache {% endif %}{% if usage.print %}-print {% endif %}{% if usage.cli %}-cli {% endif %}build{% for t in usage.target %} {{ t | quote }}{% endfor %}"
+run = "go run ./internal/maintain/fleet -tag={{ usage.tag | quote }} {% if usage.no_cache %}-no-cache {% endif %}{% if usage.print %}-print {% endif %}{% if usage.cli %}-cli {% endif %}{% if usage.vals %}-vals {% endif %}build{% for t in usage.target %} {{ t | quote }}{% endfor %}"
 
 # SPEC: _spec/internal/maintain/image-build-deploy.puml, _spec/internal/cdn/distribution-update.puml
 [tasks.deploy]

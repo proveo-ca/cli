@@ -1,0 +1,120 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: each harness names the best model a provider offers, ranked by Vals AI's public leaderboards
+' covers: internal/vals/vals.go
+' covers: internal/vals/fetch.go
+' covers: internal/vals/llms-full.txt
+' covers: internal/vals/vals_test.go
+' covers: internal/vals/fetch_test.go
+' covers: internal/maintain/fleet/main.go
+' covers: internal/maintain/fleet/main_test.go
+' covers: cmd/proveo/schedule.go, cmd/proveo/review_model_test.go
+' covers: internal/run/best_model_row.go, internal/run/best_model_row_test.go, internal/run/main_test.go
+' covers: internal/choiceui/choiceui.go (More.Radio, ListChoice)
+' covers: internal/envreg/envreg.go (PROVEO_VALS)
+' covers: mise.toml (build --vals)
+'
+' ASK (2026-11-30): "For each defs/ the 'best model available' must be defined.
+' Perhaps this can be sourced via vals.ai … best anthropic: fable 5.2 best
+' openai: astra 6.2, best google: neon 4, best z.ai: glm 5.4 and so on for the
+' top 10 LLM providers; should cover 90% of the cases." Then: "research where
+' vals.ai offers an API based route, a free tier would be optimal; we would
+' request once daily at most", and "llms-full.txt can be a good cheap initial
+' search; it would target 50%+ of cases".
+'
+' ── SOURCE (MEASURED 2026-11-30) ───────────────────────────────────────────
+' Vals publishes no leaderboard API. docs.vals.ai and the valsai SDK serve the
+' Vals Platform (your own test suites, an account and key); no endpoint returns
+' public boards. The site's llms.txt lists, under "Machine-readable discovery",
+' https://www.vals.ai/llms-full.txt: "Current top models on every Vals AI
+' benchmark, regenerated with each results export". Free, no key, ~88 KB.
+' It answers ETag + Last-Modified; a request with If-None-Match returned 304
+' and 0 bytes. Go's default User-Agent gets 200; proveo sends no identity.
+' robots.txt allows / (it disallows four form and mail paths only).
+' /terms, /terms-of-service, /legal/terms and /tos return 404.
+' NOT CHOSEN: page HTML (Astro island props; vals_index rows carry
+' slug/company, terminal-bench-4 rows are keyed provider/model — two shapes,
+' silent breakage); the Platform SDK (wrong product, and Python).
+'
+' ── FEED SHAPE ─────────────────────────────────────────────────────────────
+' A board is "## <name>", then "- Page:", "- Category: <c>[ (archived: …)]",
+' "- Updated: YYYY-MM-DD", "- Models evaluated: N", prose, "Top N by <metric>:",
+' then "N. [<display>](https://www.vals.ai/models/<vendor>_<model-id>): <score>[%]".
+' Names repeat across versions (6 "Vals Index" boards, 5 archived), so a board
+' is chosen by name family and "not archived", never by page slug: the next
+' Terminal-Bench version is picked up with no edit.
+' MEASURED: 82 boards, 39 archived, 801 entry lines; 20 boards print a bare
+' fraction (0.379) instead of a percent.
+'
+' ── TWO BOARDS, SEPARATE (operator: "terminal bench and vals index, both in
+' separate") ───────────────────────────────────────────────────────────────
+'   Terminal-Bench   the current "Terminal-Bench <digit>…" board in Category
+'                    Coding (not Terminal-Bench-Science): agentic terminal
+'                    work, one harness (Mini-SWE-agent). 4.0 on 2026-11-19.
+'   Vals Index       the current "Vals Index": finance, coding, legal and tax,
+'                    weighted by share of US GDP. 2026-11-25.
+' Ranks are never averaged. A provider's pick on a board is its best-ranked
+' entry there; a tie keeps the feed's order (TB 4.0: Fable 5.2 and Opus 5.5
+' both 65.15%, Fable listed first).
+' FEED ONLY: the feed lists a board's top 10, so a provider outside both top
+' tens has no pick. MEASURED: TB 4.0's top 10 holds anthropic, kimi, openai and
+' google; across all current boards 24 vendors appear.
+'
+' ── VENDOR → PROVIDER ──────────────────────────────────────────────────────
+' A Vals slug is <vendor>_<model-id>. Vendors map to proveo's registry names:
+' kimi→moonshot, grok→xai, mistralai→mistral; anthropic, openai, google,
+' deepseek, zai and minimax keep their names. A vendor with no registry entry
+' (meta, alibaba, decision, thinkingmachines, …) has no pick.
+'
+' ── HARNESSES ──────────────────────────────────────────────────────────────
+'   claudecode   anthropic   --model <id>            (claude-fable-5-2)
+'   codex        openai      --model <id>            (gpt-6.2-astra)
+'   opencode     the best-ranked entry among providers the run detected,
+'                -m <models.dev provider>/<id>; moonshot is "moonshotai"
+'   hermes, cursor   no pick (operator: "Exclude for now"): proveo has no
+'                remote-model path for either; cursor is vendor-pinned.
+' [Unverified] a Vals model id equals the provider's API id. It holds for
+' claude-fable-5-2 and gpt-6.2-astra (models.dev lists both); it fails for
+' deepseek-v4.1-flash-1017 (models.dev: deepseek-v4.1-flash).
+'
+' ── WHERE A PICK APPLIES (operator: "Reviews + model-row option") ──────────
+'   reviews      `proveo schedule review` pins the Terminal-Bench pick, else
+'                the Vals Index pick, else nothing (the harness default).
+'                Operator: "TB4, else Vals Index".
+'   model row    the API keys and plan cells open a single-choice list:
+'                default, then each board's pick. Default stays selected.
+'                wireframe.puml (MODEL ROW BEST-MODEL LIST).
+'
+' ── FRESHNESS (operator: "Runtime, ≤1/day"; "Cache the last accessed .txt
+' file and use that cache") ────────────────────────────────────────────────
+'   1. <state dir>/vals/llms-full.txt, when checked < 24 h ago.
+'   2. A conditional GET (If-None-Match), 3 s timeout; 304 renews the check,
+'      a 200 that parses into both boards replaces the cache.
+'   3. Any failure keeps the cache and retries after 1 h.
+'   4. No cache: the embedded internal/vals/llms-full.txt.
+' PROVEO_VALS=off skips the network; cache, then snapshot.
+' The state dir is run.StateDir(), beside agent-update.json, not ~/.proveo.
+' A 200 that lacks either board is refused: a format change keeps the last
+' good copy rather than emptying every pick.
+'
+' ── SNAPSHOT (operator: "Tracked file, PR refresh") ─────────────────────────
+' internal/vals/llms-full.txt is tracked and embedded. `mise run build --vals`
+' (fleet -vals) fetches, refuses a feed without both boards, and rewrites it;
+' a PR lands it before `deploy --cli`. The release owns no source commit
+' (_spec/internal/cdn/distribution-update.puml), so deploy cannot refresh it.
+
+component "vals.ai\nllms-full.txt" as FEED <<external>>
+component "internal/vals\nParse · Board.Best · Picks · ReviewPick" as V <<app>>
+database "<state dir>/vals\nllms-full.txt + state.json" as CACHE
+artifact "internal/vals/llms-full.txt\n(go:embed)" as SNAP
+component "proveo schedule review" as REV <<app>>
+component "model row\nAPI keys ▾ · plan ▾" as ROW <<app>>
+component "mise run build --vals" as REFRESH <<app>>
+
+FEED --> V : ≤ 1 GET / 24 h\nIf-None-Match
+CACHE <--> V : last good copy
+SNAP --> V : no cache
+REFRESH --> SNAP : rewrite, then PR
+V --> REV : TB pick, else Vals Index pick
+V --> ROW : one entry per board
+@enduml

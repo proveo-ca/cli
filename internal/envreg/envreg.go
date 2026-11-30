@@ -206,6 +206,8 @@ var Vars = []Var{
 		Doc: "Apply proveo's Claude Code theme and UI setting defaults"},
 	{Name: "PROVEO_UNINSTALL_ASSUME_YES", Scope: Operator, Where: Binary | Installer, Default: "off",
 		Doc: "Skip the `proveo uninstall` confirmation"},
+	{Name: "PROVEO_VALS", Scope: Operator, Where: Binary, Default: "fetch vals.ai at most once a day",
+		Doc: "Rank best models on the cached or built-in Vals AI feed only; off skips the daily fetch"},
 	{Name: "PROVEO_WIZARD", Scope: Operator, Where: Binary, Default: "on",
 		Doc: "Show interactive pickers and prompts on a TTY; 0 skips them"},
 

@@ -4,6 +4,7 @@ package schedule
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,7 @@ import (
 func TestAReviewJobIsHeadlessAndTicketedToItsPR(t *testing.T) {
 	home, cwd := t.TempDir(), t.TempDir()
 	url := "https://github.com/acme/app/pull/3975"
-	name, j, err := NewReviewJob(home, cwd, "claudecode", url, "Review #3975: Move cloud accounts", "HEAD is read-only review mode for "+url)
+	name, j, err := NewReviewJob(home, cwd, "claudecode", url, "Review #3975: Move cloud accounts", "HEAD is read-only review mode for "+url, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,18 +38,41 @@ func TestAReviewJobIsHeadlessAndTicketedToItsPR(t *testing.T) {
 	if err != nil || c.Jobs[name].Ticket != url {
 		t.Errorf("the dashboard job does not load with its ticket: %v", err)
 	}
-	if _, _, err := NewReviewJob(home, cwd, "claudecode", "https://github.com/acme/app/issues/1", "x", "p"); err == nil {
+	if _, _, err := NewReviewJob(home, cwd, "claudecode", "https://github.com/acme/app/issues/1", "x", "p", ""); err == nil {
 		t.Error("an issue URL made a review job")
 	}
-	if _, _, err := NewReviewJob(home, cwd, "claudecode", url, "x", "  "); err == nil {
+	if _, _, err := NewReviewJob(home, cwd, "claudecode", url, "x", "  ", ""); err == nil {
 		t.Error("an empty prompt made a review job")
+	}
+}
+
+func TestAReviewRunsOnTheModelItWasGiven(t *testing.T) {
+	home, cwd := t.TempDir(), t.TempDir()
+	url := "https://github.com/acme/app/pull/4001"
+	_, j, err := NewReviewJob(home, cwd, "claudecode", url, "Review #4001", "read-only review", " claude-fable-5-2 ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	argv := j.RunArgv("proveo")
+	if got := strings.Join(argv[len(argv)-2:], " "); got != "--model claude-fable-5-2" {
+		t.Errorf("argv = %q; a review pins its pick, not the account's default model", strings.Join(argv, " "))
+	}
+	if slices.Contains(argv, "--local-model") {
+		t.Errorf("argv = %q; a bare model id is a remote pin, never an Ollama tag", strings.Join(argv, " "))
+	}
+	_, none, err := NewReviewJob(home, cwd, "hermes", url, "Review #4001", "read-only review", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(none.RunArgv("proveo"), "--model") {
+		t.Errorf("argv = %q; no pick keeps the harness default", strings.Join(none.RunArgv("proveo"), " "))
 	}
 }
 
 func TestDroppingAReviewJobForgetsItsQueueEntryAndSnapshot(t *testing.T) {
 	home, cwd := t.TempDir(), t.TempDir()
 	url := "https://github.com/acme/app/pull/3995"
-	name, j, err := NewReviewJob(home, cwd, "claudecode", url, "Review #3995", "read-only review")
+	name, j, err := NewReviewJob(home, cwd, "claudecode", url, "Review #3995", "read-only review", "")
 	if err != nil {
 		t.Fatal(err)
 	}

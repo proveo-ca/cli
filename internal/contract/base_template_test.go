@@ -307,7 +307,7 @@ func TestE2EIsTheOneE2ETask(t *testing.T) {
 // imageTasks are the tasks that reach the fleet main, each with its exact run line.
 var imageTasks = map[string]string{
 	"build": "go run ./internal/maintain/fleet -tag={{ usage.tag | quote }} {% if usage.no_cache %}-no-cache {% endif %}" +
-		"{% if usage.print %}-print {% endif %}{% if usage.cli %}-cli {% endif %}build{% for t in usage.target %} {{ t | quote }}{% endfor %}",
+		"{% if usage.print %}-print {% endif %}{% if usage.cli %}-cli {% endif %}{% if usage.vals %}-vals {% endif %}build{% for t in usage.target %} {{ t | quote }}{% endfor %}",
 	"deploy": "go run ./internal/maintain/fleet -tag={{ usage.tag | quote }} {% if usage.print %}-print {% endif %}" +
 		"{% if usage.cli %}-cli -cli-version={{ usage.cli | quote }} {% endif %}{% if usage.yes %}-yes {% endif %}" +
 		"deploy{% for t in usage.target %} {{ t | quote }}{% endfor %}",
