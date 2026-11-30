@@ -33,6 +33,9 @@ type Task struct {
 	Job                                                          string           // the schedule job this task runs; empty for an instance alone
 	DashboardJob                                                 bool             // the dashboard made the job, so clean up may forget it
 	Report, Summary                                              string           // the report the run that ended it left on the host, and its RESULT line
+	Notes                                                        annotations      // the report's references and inline review comments
+	stackParent                                                  string           // a stacked PR's view: the task whose stack it belongs to
+	stackBase                                                    int              // the PR below it in the stack, whose head its diff starts from; 0 at the bottom
 	DependsOn                                                    []string
 	State                                                        schedule.QueueState
 }
@@ -129,6 +132,11 @@ func Read(home, state, cwd string) (Data, error) {
 	}
 	d.Tasks = append(d.Tasks, discoveredSandboxes(cwd, instances, inventory)...)
 	slices.SortFunc(d.Tasks, sortTasks)
+	for i, t := range d.Tasks {
+		if b, err := os.ReadFile(t.Report); t.Report != "" && err == nil {
+			d.Tasks[i].Notes = parseAnnotations(string(b), filepath.Dir(t.Report))
+		}
+	}
 	return d, nil
 }
 

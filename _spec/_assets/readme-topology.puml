@@ -48,7 +48,7 @@
 ' _FALLBACK: Menlo, Apple Symbols) draws the text, and box and block
 ' runes are drawn as geometry so frames join. A caption strip names each step.
 ' ffmpeg (concat with per-frame holds, palettegen 128, no dither) and gifsicle
-' -O3 pack it: 15 frames, 330 KiB. No pyte, no Pillow, no VHS:
+' -O3 pack it: 15 frames, 324 KiB. No pyte, no Pillow, no VHS:
 ' the host had neither VHS nor ttyd, and the model needs no terminal.
 ' The README's schedule sample must load and name real verbs: a cmd test reads it.
 

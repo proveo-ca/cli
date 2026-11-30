@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -32,40 +33,12 @@ func hint(k, action string) string {
 }
 
 func (m *dashModel) View() tea.View {
-	if m.exitConfirm != nil {
-		v := m.exitConfirm.View()
-		v.BackgroundColor = dashBG
-		return v
-	}
-	if m.confirm != nil && !m.sbxTab {
-		v := m.confirm.View()
-		v.BackgroundColor = dashBG
-		return v
-	}
-	if m.helpModal != nil && !m.sbxTab {
-		v := m.helpModal.View()
-		v.BackgroundColor = dashBG
-		return v
-	}
-	if m.taskPicker != nil && !m.sbxTab {
-		v := m.taskPicker.View()
-		v.BackgroundColor = dashBG
-		return v
-	}
-	if m.reviewModal != nil && !m.sbxTab {
-		v := m.reviewModal.View()
-		v.BackgroundColor = dashBG
-		return v
-	}
-	if m.verdictModal != nil && !m.sbxTab {
-		v := m.verdictModal.View()
-		v.BackgroundColor = dashBG
-		return v
-	}
-	if m.pauseChoice != nil && !m.sbxTab {
-		v := m.pauseChoice.View()
-		v.BackgroundColor = dashBG
-		return v
+	if o := m.top(); o != nil {
+		if c, exit := o.(*confirmOverlay); !m.sbxTab || (exit && c.exit) {
+			v := o.view()
+			v.BackgroundColor = dashBG
+			return v
+		}
 	}
 	m.lay = newLayout(m.width, m.height, m.sbxSplit)
 	var content string
@@ -133,22 +106,7 @@ func (m *dashModel) renderDashboard() string {
 			rows = append(rows, pad(line, l.w))
 		}
 	}
-	right := func(w, h int) []string {
-		if m.preview {
-			return m.renderPreview(w, h)
-		}
-		if m.report != nil {
-			return m.renderReport(w, h)
-		}
-		if m.view == scheduleView {
-			return m.renderSchedule(w, h)
-		}
-		return m.renderTasks(w, h)
-	}
-	left := m.renderFiles
-	if m.view == scheduleView {
-		left = m.renderJob
-	}
+	right, left := m.right().render, m.left().render
 	leftFocus := m.focus == 1
 	switch {
 	case l.single:
@@ -393,6 +351,9 @@ func short(rev string) string { return rev[:min(7, len(rev))] }
 
 // treeLine draws one row in w cells; a folded folder shortens its name from the left to keep its counts.
 func (m *dashModel) treeLine(r treeRow, selected, flat bool, w int) string {
+	if r.node.report {
+		return m.reportLine(selected)
+	}
 	var b strings.Builder
 	reading := m.preview && !r.node.dir && r.node.path == m.previewPath
 	if (selected && m.focus == 1) || reading {
@@ -479,6 +440,9 @@ func (m *dashModel) treeLine(r treeRow, selected, flat bool, w int) string {
 		}
 		b.WriteString(muted.Render(" ← " + safeText(old)))
 	}
+	if n := m.fileTree().notes[r.node.path]; n > 0 {
+		b.WriteString(warnText.Render(" " + m.noteGlyph() + strconv.Itoa(n)))
+	}
 	return b.String()
 }
 
@@ -497,6 +461,7 @@ func (m *dashModel) renderTasks(w, h int) []string {
 		height := m.cardHeight()
 		m.cardPos = map[int]cardPos{}
 		prev, button := -1, false
+		deckAt := -1
 		var cards [][]string
 		var idx []int
 		flush := func() {
@@ -531,12 +496,25 @@ func (m *dashModel) renderTasks(w, h int) []string {
 				rows = append(rows, groupHeader(labels[g], w))
 				prev = g
 			}
+			if m.unfoldedStack(t) {
+				flush()
+				m.cardPos[i] = cardPos{line: len(rows)}
+				rows = append(rows, placeCards([][]string{m.taskCard(i, t, w)}, 1, w, cardGap, w)...)
+				if i == m.selected && m.stackAt >= 0 {
+					deckAt = len(rows)
+				}
+				rows = append(rows, m.deckRows(i, t, w)...)
+				continue
+			}
 			cards, idx = append(cards, m.taskCard(i, t, width)), append(idx, i)
 		}
 		addButton()
 		flush()
 		if p, ok := m.cardPos[m.selected]; ok {
 			anchor, rowH = p.line, height
+		}
+		if deckAt >= 0 {
+			anchor, rowH = deckAt+(m.stackAt/max(1, m.deckCols))*height, height
 		}
 	}
 	start := max(0, anchor-max(0, (h-1-rowH)/2))
@@ -632,113 +610,12 @@ func (m *dashModel) previewTitle(w int) string {
 // footer leads with quit, then adds keys by priority while the status tail keeps its room.
 func (m *dashModel) footer(w int) string {
 	hints := []string{hint("Ctrl+C", "quit")}
-	add := func(k, action string) { hints = append(hints, hint(k, action)) }
-	tree := m.tree
-	switch {
-	case m.focus == 1 && tree != nil && tree.editing:
-		add("↵", "keep filter")
-		add("Esc", "clear")
-		add("↑↓", "move")
-	case m.report != nil && !m.preview && m.focus == 2 && m.sel.on:
-		add("y", "copy")
-		add("↑↓", "extend")
-		add("Esc", "clear")
-		add("Y", "copy all")
-	case m.report != nil && !m.preview && m.focus == 2:
-		add("Esc", "back to tasks")
-		add("↑↓", "scroll")
-		add("n p", "next / previous reference")
-		if r := m.report; m.reportAt >= 0 && m.reportAt < len(r.refs) {
-			add("↵", "open "+safeText(r.refs[m.reportAt].label))
-		}
-		add("v", "select")
-		add("Y", "copy all")
-		add("o", "open in the system viewer")
-		if t := m.task(); t.ID == m.report.task && m.endedRun(t) && m.canFollowUp(t) {
-			add("s", "follow up")
-		}
-	case m.preview && m.focus == 2:
-		add("Esc", "back to files")
-		add("↑↓", "scroll")
-		add("n p", "next / previous file")
-		if isDiagram(m.previewPath) {
-			if m.diagramSource {
-				add("s", "sketch")
-			} else {
-				add("s", "source")
-			}
-			add("o", "open SVG")
-		}
-		if m.patch {
-			add("d", "file")
-			if m.split {
-				add("u", "unified")
-			} else {
-				add("i", "side by side")
-			}
-		} else {
-			add("d", "diff")
-		}
-	case m.inSchedule():
-		m.scheduleHints(add)
-	case m.focus == 1:
-		add("Esc", "back to tasks")
-		add("↑↓", "move")
-		if n := m.fileTree().selected(); n != nil && n.dir {
-			add("↵", "Fold")
-		} else if n != nil {
-			add("↵", "Open file")
-		}
-		add("/", "filter")
-		add("←→", "fold")
-		add("`", "tree/flat")
-		add("n p", "open next / previous")
-	default:
-		add("↑↓", "move")
-		t := m.task()
-		switch {
-		case t.Review != nil:
-			add("↵", "Agentic review")
-		case m.endedRun(t):
-			switch {
-			case t.Report != "":
-				add("↵", "Report")
-				if m.canFollowUp(t) {
-					add("s", "follow up")
-				}
-			case m.canFollowUp(t):
-				add("↵", "Follow up")
-			}
-			if canRetry(t) {
-				add("r", "retry")
-			}
-			if canCleanUp(t) {
-				add("x", "clean up")
-			}
-		case t.ID != "" && m.groupOf(t) == 1:
-			add("↵", "Follow up")
-		case t.Live:
-			add("↵", "Attach")
-		}
-		if t.ID != "" {
-			action := "See details"
-			if m.details {
-				action = "close details"
-			}
-			add("t", action)
-		}
-		if t := m.task(); t.Guest && t.Sandbox != "" {
-			add("p", "ports")
-		}
-		if _, ok := m.runningReview(); ok && m.preview {
-			add("a", "attach review")
-		}
-		if _, ok := m.verdictFor(m.task()); ok {
-			add("v", "verdict")
-		}
-		add("f", "files")
-		add("g", "changes")
+	tab := m.tabHint()
+	if tab != "" {
+		hints = append(hints, tab)
 	}
+	add := func(k, action string) { hints = append(hints, hint(k, action)) }
+	m.focused().hints(add)
 	if t := m.task(); !m.inSchedule() && t.Guest && m.guest.id == t.ID && m.guest.sandbox == t.Sandbox && m.guest.vmid == t.VMID && m.guest.fresh {
 		add("e", "Fresh")
 	}
@@ -752,6 +629,12 @@ func (m *dashModel) footer(w int) string {
 	reserve := 0
 	if status != "" {
 		reserve = len(sep) + min(ansi.StringWidth(status), max(0, w-ansi.StringWidth(out)-len(sep)))
+	}
+	if tab != "" && len(hints) > 2 {
+		lead := strings.Join(append([]string{hints[0]}, hints[2:min(len(hints), 5)]...), sep)
+		if ansi.StringWidth(lead)+len(sep)+ansi.StringWidth(tab)+reserve > w {
+			hints = slices.Delete(hints, 1, 2)
+		}
 	}
 	for _, h := range hints[1:] {
 		if ansi.StringWidth(out)+len(sep)+ansi.StringWidth(h)+reserve > w {

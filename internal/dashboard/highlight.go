@@ -208,10 +208,12 @@ type previewDoc struct {
 	deleted       bool
 	truncated     bool
 	numW          int
-	mark          int      // the line a report reference points at; 0 marks none
-	raw           string   // a diagram's source, for its sketch and its SVG
-	sketch        []string // the diagram as plantuml -tutxt draws it; nil until it lands
-	sketchNote    string   // why no sketch could be drawn
+	mark          int         // the line a report reference points at; 0 marks none
+	notes         map[int]int // each line a review comment covers, to that comment's index
+	noteGlyph     string      // the gutter mark of a commented line, at the session's glyph tier
+	raw           string      // a diagram's source, for its sketch and its SVG
+	sketch        []string    // the diagram as plantuml -tutxt draws it; nil until it lands
+	sketchNote    string      // why no sketch could be drawn
 }
 
 func newPreviewDoc(path string, s Sides) previewDoc {
@@ -281,10 +283,14 @@ func (d previewDoc) lines(mode previewMode, from, n, w int, gap, base string) []
 		}
 		for i := from; i < min(len(src), from+n); i++ {
 			num := muted.Render(fmt.Sprintf("%*d ", d.numW, i+1))
+			code := ansi.Truncate(src[i], max(1, w-d.numW-1), "…")
+			if _, noted := d.notes[i+1]; noted && !d.deleted {
+				num, code = muted.Render(fmt.Sprintf("%*d", d.numW, i+1))+warnText.Render(d.noteGlyph), underlined(code)
+			}
 			if i+1 == d.mark {
 				num = brand.Bold(true).Render(fmt.Sprintf("%*d›", d.numW, i+1))
 			}
-			out = append(out, num+ansi.Truncate(src[i], max(1, w-d.numW-1), "…"))
+			out = append(out, num+code)
 		}
 	case len(d.rows) == 0:
 		return []string{muted.Render("no changes " + base)}
@@ -326,5 +332,10 @@ func (d previewDoc) cell(r diffRow, num, w int) string {
 		tone, sign = successText, "+"
 	}
 	gutter := tone.Render(fmt.Sprintf("%*d %s ", d.numW, num, sign))
-	return gutter + ansi.Truncate(r.text, max(1, w-d.numW-3), "…")
+	code := ansi.Truncate(r.text, max(1, w-d.numW-3), "…")
+	if _, noted := d.notes[r.new]; noted && r.op != '-' && r.new > 0 {
+		gutter = tone.Render(fmt.Sprintf("%*d", d.numW, num)) + warnText.Render(d.noteGlyph) + tone.Render(sign+" ")
+		code = underlined(code)
+	}
+	return gutter + code
 }

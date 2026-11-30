@@ -2716,6 +2716,62 @@
         "internal/schedule/dashboard_job.go"
       ],
       "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/dashboard/review-comments.puml",
+      "covers": [
+        "internal/dashboard/annotations.go",
+        "internal/dashboard/data.go",
+        "internal/dashboard/filetree.go",
+        "internal/dashboard/highlight.go",
+        "internal/dashboard/model.go",
+        "internal/dashboard/panes.go",
+        "internal/dashboard/pr_threads.go",
+        "internal/dashboard/report.go",
+        "internal/dashboard/review_comments.go",
+        "internal/dashboard/review_comments_test.go",
+        "internal/dashboard/review_live.md",
+        "internal/dashboard/review_templates.json",
+        "internal/dashboard/view.go"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/dashboard/dashboard-structure.puml",
+      "covers": [
+        "internal/dashboard/ended.go",
+        "internal/dashboard/model.go",
+        "internal/dashboard/mouse.go",
+        "internal/dashboard/overlay_test.go",
+        "internal/dashboard/overlay.go",
+        "internal/dashboard/panes.go",
+        "internal/dashboard/ports.go",
+        "internal/dashboard/review.go",
+        "internal/dashboard/schedule_edit.go",
+        "internal/dashboard/schedule_view.go",
+        "internal/dashboard/tasksources.go",
+        "internal/dashboard/verdict.go",
+        "internal/dashboard/view.go"
+      ],
+      "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/dashboard/pr-stacks.puml",
+      "covers": [
+        "internal/dashboard/cards.go",
+        "internal/dashboard/dag.go",
+        "internal/dashboard/data.go",
+        "internal/dashboard/deck.go",
+        "internal/dashboard/model.go",
+        "internal/dashboard/panes.go",
+        "internal/dashboard/pr_threads.go",
+        "internal/dashboard/provider.go",
+        "internal/dashboard/review.go",
+        "internal/dashboard/stack_test.go",
+        "internal/dashboard/stack.go",
+        "internal/dashboard/view.go"
+      ],
+      "fingerprint": null
     }
   ],
   "unresolved": []

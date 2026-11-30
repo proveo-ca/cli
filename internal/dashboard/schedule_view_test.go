@@ -144,7 +144,7 @@ func TestScheduleKeysMoveAndPauseAJob(t *testing.T) {
 		t.Fatalf("down selects the next job, got %q", got)
 	}
 	m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
-	if m.pauseChoice == nil {
+	if !showing[*choiceOverlay](m) {
 		t.Fatal("p must ask how long to pause")
 	}
 	m.Update(tea.KeyPressMsg{Code: 'w', Text: "w"})
@@ -162,7 +162,7 @@ func TestScheduleKeysMoveAndPauseAJob(t *testing.T) {
 		t.Errorf("a paused job says so and offers resume:\n%s", out)
 	}
 	m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
-	if m.confirm == nil {
+	if confirmOf(m) == nil {
 		t.Fatal("p on a paused job must ask to resume")
 	}
 	m.Update(tea.KeyPressMsg{Code: 'r', Text: "r"})
@@ -192,7 +192,7 @@ func TestAnEditIsSavedOnlyWhenTheDraftIsValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.receiveEdit(editedEvent{})
-	if m.confirm == nil {
+	if confirmOf(m) == nil {
 		t.Fatal("an invalid draft must be refused with its reason")
 	}
 	if b, _ := os.ReadFile(path); string(b) != string(before) {

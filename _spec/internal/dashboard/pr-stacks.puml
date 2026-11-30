@@ -1,0 +1,91 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: a task whose PR sits in a stack unfolds into a deck of PR cards; each scopes files, diff and comments
+' covers: internal/dashboard/stack.go
+' covers: internal/dashboard/deck.go
+' covers: internal/dashboard/stack_test.go
+' covers: internal/dashboard/review.go
+' covers: internal/dashboard/pr_threads.go
+' covers: internal/dashboard/provider.go
+' covers: internal/dashboard/model.go
+' covers: internal/dashboard/view.go
+' covers: internal/dashboard/cards.go
+' covers: internal/dashboard/panes.go
+' covers: internal/dashboard/dag.go
+' covers: internal/dashboard/data.go
+'
+' "A task with several PRs gets GitHub threads from its first PR only." → "Ah~
+' consequence of showing a single card for a stacked PR. Even the files changed
+' get the same treatment; we need to visually make this intuitive as stacks are
+' common. It should be possible to navigate within the stack." (2026-11-28)
+' Three proposals: https://claude.ai/artifact/5nJTdDXc5jeBUDb7ViptEk
+' CHOSEN: "C · Stack deck". NOT CHOSEN: A, a stack rail with a [ ] scope mode;
+' B, the Changes tree grouped by PR (the recommendation). C makes each PR a card
+' with its own actions, at the cost of screen and a second selection level.
+' BEFORE: the picker folded a stack into one task, whose instance works on the
+' top branch; the task read PRs only for its branches (the top PR's threads), and
+' its Changes diffed the top against main, so five PRs read as one.
+'
+' ── FINDING THE STACK (stack.go, in the metadata fetch) ────────────────────
+' The task's PR (its ticket when that is a PR, else its branch's) → gh pr list
+' --state open --limit 200 (prListFields, decodePRList shared with review
+' requests; cached per repository for a minute) → stackOf: down through each base
+' that is another PR's head, up through the lowest-numbered PR on each head; one
+' PR alone is no stack. The walk never steps onto a PR whose head is a
+' long-lived base: dashboard.yml stacks.bases (path.Match), default main, master,
+' develop, release/*, release-*. MEASURED 2026-11-28: the PLUV-1402 deck opened
+' with #3922 "Release v2026…" (100 files, +57,899), the release branch's own PR
+' into main; CHOSEN "Stop at release bases"; NOT CHOSEN: stop at another author,
+' or keep it dim with a base chip. Threads: one gh api graphql call, an alias per PR
+' (pr131: pullRequest(number: 131) { reviewThreads … }), parsed as before.
+' seedStack gives each PR its own metadata (pr, threads) under its view's key.
+'
+' ── THE DECK (deck.go) ─────────────────────────────────────────────────────
+' A stacked card's ages line becomes its stack bar: ▸/▾, a segment per PR in its
+' state's tone (▯ for a draft), ◆N for every comment across the stack, then the
+' count of each state, most blocking first (conflicts, CI failed, checking,
+' draft, ready, approved), so a narrow card keeps what stops the merge.
+'   ␣       unfold / fold the deck (view 1 only; elsewhere space keeps its use);
+'           the card's actions read "␣ unfold" where "f files" was
+'   ← →     walk the deck: -1 is the card itself, then each PR base first
+'   ↵       on a PR: its agentic review card (the PR view is a review task)
+'   o       on a PR: open it on GitHub
+'   ↑ ↓     leave the deck for the next card, which resets the walk
+' Unfolded, the card takes the whole row and the PRs follow in the queue's own
+' grid as full cards, like a review request's but solid: state mark, title and
+' #N; @author · age · draft; head → #below base; files and size and ◆N; what
+' blocks the merge; ↵ agentic review · o on GitHub · t details · f files; a k/n
+' chip on the edge. The scroll keeps the selected PR card in view.
+' FIXED 2026-11-28 ("seems like the cards failed to expand to full row when
+' representing a stack ... The one thing missing is for each PR in the stack to
+' as a full task card"): the first build kept the card at its grid width beside
+' empty space and drew each PR as a three-line card of 24 cells.
+'
+' ── A PR AS A TASK (stackView) ───────────────────────────────────────────
+' task() returns the selected PR as a task of its own: ID parent#N, Ticket the
+' PR URL, Review the PR (so changes, files, preview, verdict and ↵ take the PR
+' path), stackBase the PR below. readChanges fetches the PR below into
+' refs/proveo/review/<below> and diffs from there, so a PR's files and diff are
+' its own; the bottom PR diffs from its base as before. Its comments are its own
+' threads plus the task's report comments on its files; the card edge names the
+' PR's k/n. The graph (view 2) draws the stack as a chain of PR nodes into the task.
+title PR stacks — one card, a deck of PRs, each PR scoped on its own
+
+component "task card\nstack bar ▸ ▮▮▮▮▯ ◆N" as CARD <<app>>
+component "deck\na card per PR" as DECK <<app>>
+component "PR view\nReview · stackBase" as VIEW <<app>>
+cloud "gh\npr list · graphql threads" as GH <<cloud>>
+component "files · diff · t\nscoped to the PR" as SCOPE <<app>>
+
+GH ARROW_CLOUD CARD : stackOf · seedStack
+CARD ARROW_MAIN DECK : space
+DECK ARROW_MAIN VIEW : ← →
+VIEW ARROW_MAIN SCOPE : task()
+
+note right of VIEW
+  **A PR is a review task in disguise.**
+  Every pane already knows how to read
+  a PR; the deck only picks which one,
+  and the PR below sets the diff's base.
+end note
+@enduml

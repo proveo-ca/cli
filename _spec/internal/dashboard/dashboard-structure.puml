@@ -1,0 +1,81 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: how the dashboard model routes keys and draws: an overlay stack over a left and a right pane
+' covers: internal/dashboard/overlay.go
+' covers: internal/dashboard/overlay_test.go
+' covers: internal/dashboard/panes.go
+' covers: internal/dashboard/model.go
+' covers: internal/dashboard/view.go
+' covers: internal/dashboard/mouse.go
+' covers: internal/dashboard/ended.go
+' covers: internal/dashboard/ports.go
+' covers: internal/dashboard/review.go
+' covers: internal/dashboard/verdict.go
+' covers: internal/dashboard/tasksources.go
+' covers: internal/dashboard/schedule_view.go
+' covers: internal/dashboard/schedule_edit.go
+'
+' "simplify code via Go design patterns" (2026-11-28). CHOSEN: "Index + modals
+' + panes". NOT CHOSEN: the annotation index alone, or index + modal stack.
+' BEFORE: twelve fields held the dialogs (confirm, exitConfirm, helpModal,
+' taskPicker, reviewModal + reviewFor, verdictModal + verdictPR, pauseChoice +
+' pauseFor, onConfirm, onDecline, attachID, portsFor); View and key each walked
+' an if-chain over them, and resize and paste a third and fourth. The footer was
+' one switch over focus, preview, report and view; key() tested the same flags
+' before each mode's handler.
+'
+' ── OVERLAY STACK (command + stack) ───────────────────────────────────────
+'   type overlay interface { view() tea.View; key(KeyPressMsg) (done, cmd); resize(w, h) }
+'   confirmOverlay  yes/no or notice; yes()/no() closures carry the answer; attach,
+'                   ports and exit tag the cards other code finds
+'   helpOverlay · pickerOverlay · formOverlay (review start, verdict) · choiceOverlay
+' The top overlay takes every key; a finished one leaves the stack by identity,
+' so a card its answer opened (Not saved → the editor) stays. Ctrl+C stacks the
+' exit confirm over any card and it shows over the sbx tab; the rest hide there.
+' paster: an overlay with a text field takes a paste.
+'
+' ── PANES (strategy) ─────────────────────────────────────────────────────
+'   type pane interface { render(w, h) []string; key(k string) (cmd, bool); hints(add) }
+'   right(): previewPane > reportPane > schedulePane (view 3) > tasksPane (cards, graph)
+'   left():  jobPane (view 3) or treePane
+'   focused(): left when focus is 1, else right
+' renderDashboard draws right().render and left().render; the footer is
+' focused().hints plus the global keys; key() asks focused().key before the
+' dashboard's own switch, which keeps only what every pane shares (views, f g /,
+' tab, esc, ?). The state the panes read stays on the model: the strategy picks
+' the behaviour, it does not move the data.
+'
+' ── FOOTER (2026-11-28) ──────────────────────────────────────────────────
+' "Don't show the f files in the task cards in the dashboard, replace with
+' <spacebar icon> unfold. Hide it even in the bottom row of hint commands; When
+' in the right pane, remove showing f files and g changes and instead show <tab
+' icon> file-tree to the right of ctrl + c. And viceversa, when on the file-tree
+' pane show <tab icon> task dashboard."
+'   Ctrl+C quit   ⇥ <where tab goes>   <the focused pane's keys>   n   ?
+' tabHint names tab's target: file-tree from the right pane; from the tree, the
+' right pane's own name (task dashboard, task graph, file, report). None in view
+' 3 (its left pane is the job) or while the tree's filter takes the keys. The tab
+' hint shows second but is the first dropped when it would cut one of the
+' pane's first three keys. f and g show only on the tree's header ("f See files
+' g See changes"); cards and footers no longer offer them. A stacked card's
+' actions read "t details   ␣ unfold" (␣ fold when open). keyCap draws ⇥ and ␣;
+' the ASCII tier spells Tab and space.
+title Dashboard structure — overlays over panes
+
+component "key / View / resize / paste" as IN <<app>>
+component "overlay stack\ntop takes the keys" as OV <<app>>
+component "focused pane\nkey · hints" as FP <<app>>
+component "right(): preview · report\nschedule · tasks" as RP <<app>>
+component "left(): tree · job" as LP <<app>>
+
+IN ARROW_MAIN OV : when one is open
+IN ARROW_MAIN FP : otherwise
+FP ARROW_MAIN RP
+FP ARROW_MAIN LP
+
+note right of OV
+  **A card's answer is a closure.** It
+  holds what the card was opened for,
+  so no field waits for the answer.
+end note
+@enduml

@@ -18,6 +18,9 @@
 ' covers: internal/dashboard/links_test.go
 ' covers: internal/dashboard/popover.go
 ' covers: internal/dashboard/review.go
+' REVIEW COMMENTS (2026-11-28): references now come from parseAnnotations, shared
+' with the anchored comments, the preview underline and the tree's pinned
+' report; an anchor may carry :col and -end: review-comments.puml.
 '
 ' "the review finished but it exited the sandbox; i cannot attach to see the
 ' results. Now, sbx can output reports, perhaps this is what the sbx community

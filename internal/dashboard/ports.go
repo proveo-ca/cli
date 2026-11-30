@@ -27,7 +27,7 @@ func (m *dashModel) openPorts(t Task) tea.Cmd {
 	if !t.Guest || t.Sandbox == "" {
 		return nil
 	}
-	m.portsFor, m.confirm = t.ID, m.portsNotice(t, nil, nil)
+	m.ask(m.portsNotice(t, nil, nil), nil).ports = t.ID
 	root := t.Repo
 	if root == "" {
 		root = m.CWD

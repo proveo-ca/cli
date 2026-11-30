@@ -80,8 +80,8 @@ func TestABlankSbxFrameShowsLoadingOnlyAfterADelay(t *testing.T) {
 func TestConfirmingAnAttachHandsOffBehindACard(t *testing.T) {
 	m := sampleModel(120, 40, ui.GlyphsSafe)
 	m.selected = 2
-	m.enter()
-	if m.confirm == nil {
+	pressEnter(m)
+	if confirmOf(m) == nil {
 		t.Fatal("enter on a live task asks first")
 	}
 	m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
@@ -204,7 +204,7 @@ func TestQuestionMarkOpensTheKeysAsAModalAndClosesIt(t *testing.T) {
 	m := sampleModel(120, 40, ui.GlyphsSafe)
 	press := func(code rune, text string) { m.Update(tea.KeyPressMsg{Code: code, Text: text}) }
 	press('?', "?")
-	if m.helpModal == nil {
+	if !showing[*helpOverlay](m) {
 		t.Fatal("? opened nothing")
 	}
 	out := ansi.Strip(m.View().Content)
@@ -217,16 +217,16 @@ func TestQuestionMarkOpensTheKeysAsAModalAndClosesIt(t *testing.T) {
 		t.Errorf("the modal draws over a cleared frame like the confirmations:\n%s", out)
 	}
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 24})
-	if m.helpModal == nil || !strings.Contains(ansi.Strip(m.View().Content), "Anywhere") {
+	if !showing[*helpOverlay](m) || !strings.Contains(ansi.Strip(m.View().Content), "Anywhere") {
 		t.Error("a resize lost the help or its last section")
 	}
 	press('?', "?")
-	if m.helpModal != nil {
+	if showing[*helpOverlay](m) {
 		t.Error("? did not close the help")
 	}
 	press('?', "?")
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
-	if m.helpModal != nil {
+	if showing[*helpOverlay](m) {
 		t.Error("esc did not close the help")
 	}
 }
@@ -236,9 +236,9 @@ func TestASandboxHostedInARunSessionAttachesToThatSession(t *testing.T) {
 	task := &m.data.Tasks[2]
 	task.Live, task.Session, task.Sandbox = true, "proveo-run-claudecode-abc123", "proveo-claudecode-1b3fcb7f"
 	m.selected = 2
-	m.enter()
-	if m.confirm == nil || m.attachID != "proveo-run-claudecode-abc123" {
-		t.Fatalf("enter on a run-hosted sandbox: confirm %v, attach %q", m.confirm != nil, m.attachID)
+	pressEnter(m)
+	if confirmOf(m) == nil || confirmOf(m).attach != "proveo-run-claudecode-abc123" {
+		t.Fatalf("enter on a run-hosted sandbox: confirm %v", confirmOf(m) != nil)
 	}
 	m.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	if _, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil {

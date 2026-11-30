@@ -238,7 +238,7 @@ func TestNewInstancePicksATaskAndHandsItsPromptToProveoRun(t *testing.T) {
 	m.Binary = "/usr/local/bin/proveo"
 	m.runner = func(_ string, args ...string) tea.Cmd { ran = args; return nil }
 	_, cmd := m.Update(tea.KeyPressMsg{Code: 'n', Text: "n"})
-	if m.taskPicker == nil {
+	if !showing[*pickerOverlay](m) {
 		t.Fatal("n opened no picker")
 	}
 	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "Ops") || !strings.Contains(view, "loading…") || strings.Contains(view, "Plans") {
@@ -258,7 +258,7 @@ func TestNewInstancePicksATaskAndHandsItsPromptToProveoRun(t *testing.T) {
 		t.Fatalf("the prompt step:\n%s", view)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if m.taskPicker != nil || len(ran) < 5 || ran[0] != "run" || ran[1] != "--queue" || ran[2] != "--prompt-file" || ran[4] != "--task" || ran[5] != "OPS-7 Rotate keys" {
+	if showing[*pickerOverlay](m) || len(ran) < 5 || ran[0] != "run" || ran[1] != "--queue" || ran[2] != "--prompt-file" || ran[4] != "--task" || ran[5] != "OPS-7 Rotate keys" {
 		t.Fatalf("ran %q", ran)
 	}
 	b, err := os.ReadFile(ran[3])

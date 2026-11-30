@@ -214,7 +214,7 @@ func hostClipboard(text string) error {
 
 // noModal is true when no card sits over the dashboard to take the mouse.
 func (m *dashModel) noModal() bool {
-	return m.confirm == nil && m.exitConfirm == nil && m.helpModal == nil && m.reviewModal == nil && m.verdictModal == nil && m.taskPicker == nil
+	return len(m.overlays) == 0
 }
 
 // point is a screen cell the pointer pressed or released on; ok is false when a key acted instead.

@@ -75,11 +75,23 @@ func readReviewRequests(dir string) ([]ReviewRequest, error) {
 	if ghPath() != nil {
 		return nil, errors.New("install gh to see review requests")
 	}
-	out, err := reviewCommand(dir, "pr", "list", "--search", reviewSearch, "--state", "open", "--limit", "30",
-		"--json", "number,url,title,author,headRefName,baseRefName,body,files,additions,deletions,createdAt,isDraft,mergeable,statusCheckRollup,reviewDecision,latestReviews")
+	out, err := reviewCommand(dir, "pr", "list", "--search", reviewSearch, "--state", "open", "--limit", "30", "--json", prListFields)
 	if err != nil {
 		return nil, err
 	}
+	reviews, err := decodePRList(out)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(reviews, func(a, b ReviewRequest) int { return b.Created.Compare(a.Created) })
+	return reviews, nil
+}
+
+// prListFields are what gh pr list reports for a review card or a stacked PR.
+const prListFields = "number,url,title,author,headRefName,baseRefName,body,files,additions,deletions,createdAt,isDraft,mergeable,statusCheckRollup,reviewDecision,latestReviews"
+
+// decodePRList reads gh pr list's JSON for prListFields.
+func decodePRList(out []byte) ([]ReviewRequest, error) {
 	var raw []struct {
 		Number                   int
 		URL, Title, Body         string
@@ -114,7 +126,6 @@ func readReviewRequests(dir string) ([]ReviewRequest, error) {
 		}
 		reviews = append(reviews, r)
 	}
-	slices.SortStableFunc(reviews, func(a, b ReviewRequest) int { return b.Created.Compare(a.Created) })
 	return reviews, nil
 }
 
@@ -296,7 +307,8 @@ func (m *dashModel) openReview(t Task) {
 	r := t.Review
 	pr := fmt.Sprintf("#%d %s · @%s", r.Number, safeText(r.Title), safeText(r.Author))
 	agent := agentLabel(reviewAgent) + " · headless · read-only · live app in host Chrome · up to " + schedule.ReviewBudget
-	m.reviewFor, m.reviewModal = t, choiceui.NewReviewStart(pr, agent, choices, m.width, m.height)
+	m.open(&formOverlay{r: choiceui.NewReviewStart(pr, agent, choices, m.width, m.height),
+		submit: func(template int, notes string) tea.Cmd { return m.startReview(t, template, notes) }})
 }
 
 // startReview queues the review through `proveo schedule review`; the run's ticket claims the ghost.

@@ -190,7 +190,7 @@ func TestPreviewKeysSwitchModesAndStepFiles(t *testing.T) {
 	m.runner = func(_ string, args ...string) tea.Cmd { ran = args; return nil }
 	m.preview, m.focus = false, 0
 	press("n")
-	if m.taskPicker == nil || len(ran) != 0 {
+	if !showing[*pickerOverlay](m) || len(ran) != 0 {
 		t.Errorf("n away from a file ran %q; it should open the new-instance picker", ran)
 	}
 }
@@ -272,7 +272,7 @@ func TestTabThenNOpensTheFirstFileAndTheTreeUnderlinesIt(t *testing.T) {
 	m.runner = func(_ string, args ...string) tea.Cmd { ran = args; return nil }
 	m.preview = false
 	m.Update(tea.KeyPressMsg{Code: 'n', Text: "n"})
-	if m.taskPicker == nil || len(ran) != 0 {
+	if !showing[*pickerOverlay](m) || len(ran) != 0 {
 		t.Errorf("n on the task cards ran %q; it should open the new-instance picker", ran)
 	}
 }

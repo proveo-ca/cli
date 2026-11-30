@@ -174,11 +174,10 @@ func (m *dashModel) attachJob(j scheduledJob) {
 		return
 	}
 	name := j.name
-	m.confirm = choiceui.NewAttachConfirm(safeText(j.job.Target), safeText(name), m.width, m.height)
-	m.onConfirm = func() tea.Cmd {
+	m.ask(choiceui.NewAttachConfirm(safeText(j.job.Target), safeText(name), m.width, m.height), func() tea.Cmd {
 		return m.handoffTo("Attaching to "+safeText(name), j.job.Target, hint("Ctrl+B d", "detaches back here"), "Back from "+safeText(name),
 			m.Binary, "attach", name)
-	}
+	}).attach = name
 }
 
 // openPause asks how long the job holds its runs back, or whether a paused one runs again.
@@ -188,20 +187,17 @@ func (m *dashModel) openPause(j scheduledJob) {
 	}
 	name := j.name
 	if held := pauseText(j.job, m.now()); held != "" {
-		m.confirm = choiceui.NewResumeConfirm(safeText(name), []string{held}, m.width, m.height)
-		m.onConfirm = func() tea.Cmd { return m.setPause(name, schedule.Pause{}) }
+		m.ask(choiceui.NewResumeConfirm(safeText(name), []string{held}, m.width, m.height), func() tea.Cmd { return m.setPause(name, schedule.Pause{}) })
 		return
 	}
-	m.pauseFor = name
-	m.pauseChoice = choiceui.NewPauseChoice(safeText(name), []string{
+	m.open(&choiceOverlay{c: choiceui.NewPauseChoice(safeText(name), []string{
 		"Writes paused or paused_until into its block of " + ui.Tilde(m.sched.path) + ".",
 		"A run already under way keeps going.",
-	}, m.width, m.height)
+	}, m.width, m.height), answer: func(a int) tea.Cmd { return m.pauseAnswer(name, a) }})
 }
 
 // pauseAnswer writes the pause the choice named.
-func (m *dashModel) pauseAnswer(answer int) tea.Cmd {
-	name := m.pauseFor
+func (m *dashModel) pauseAnswer(name string, answer int) tea.Cmd {
 	var p schedule.Pause
 	switch answer {
 	case choiceui.PauseWeek:

@@ -109,14 +109,12 @@ func (m *dashModel) receiveEdit(ev editedEvent) tea.Cmd {
 }
 
 func (m *dashModel) refuseEdit(e *scheduleEdit, lines []string, line int) {
-	m.confirm = choiceui.NewEditRefused(ui.Tilde(e.path), lines, m.width, m.height)
-	m.onConfirm = func() tea.Cmd {
+	m.ask(choiceui.NewEditRefused(ui.Tilde(e.path), lines, m.width, m.height), func() tea.Cmd {
 		if line > 0 {
 			e.line = line
 		}
 		return m.runEditor(e)
-	}
-	m.onDecline = m.dropEdit
+	}).no = m.dropEdit
 }
 
 func (m *dashModel) dropEdit() {

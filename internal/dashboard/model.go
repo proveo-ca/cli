@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,38 +29,30 @@ type dashModel struct {
 	width, height, sbxSplit                           int
 	view, focus, selected, previewScroll              int
 	showFiles, details, preview, patch, graphExpanded bool
-	helpModal                                         *choiceui.Confirmation
-	reviewModal                                       *choiceui.ReviewStart
-	reviewFor                                         Task // the ghost the review card starts
 	reviews                                           []ReviewRequest
-	reviewStarting                                    map[string]bool      // PR URLs a review is being queued for
-	dropping                                          map[string]bool      // failed review runs being cleaned up
-	dropFailed                                        map[string]bool      // failed review runs whose clean-up failed; never retried this session
-	reviewFailures                                    map[string]string    // why the last review of a PR URL failed
-	portsFor                                          string               // the task whose ports the open notice lists
-	diagramSource                                     bool                 // a diagram shows its source, not its sketch
-	ending                                            map[string]bool      // ended runs a retry or clean-up is under way for
-	onConfirm                                         func() tea.Cmd       // what accepting the open confirm does; nil attaches
-	report                                            *reportDoc           // the ended run report the right pane shows
-	reportScroll, reportAt                            int                  // the report row at the top, the selected reference (-1 none)
-	previewLine                                       int                  // the line a report reference opens the file at
-	previewLineFor                                    uint64               // the preview request that line belongs to
-	opener                                            func(string) error   // hands a file to the OS viewer; nil uses open or xdg-open
-	clipboard                                         func(string) error   // the host clipboard tool; nil uses pbcopy, wl-copy or xclip
-	leftPane, rightPane                               rect                 // where the panes sat on screen at the last draw, for the mouse
-	sel                                               reportSelection      // the report rows a drag or v marks
-	links                                             []linkSpot           // the hyperlinks of the last frame drawn, for a click to copy
-	pointer                                           point                // where the last press or release landed; reset by any key
-	tip                                               tooltip              // the note over the dashboard, such as Copied to clipboard
-	configRead                                        bool                 // dashboard.yml has been read at least once
-	configCache                                       configCache          // dashboard.yml as last read
-	taskPicker                                        *choiceui.TaskPicker // the new-instance card: pick a task, edit its prompt
-	pickGen                                           int                  // which opening of the picker a source's answer belongs to
+	reviewStarting                                    map[string]bool    // PR URLs a review is being queued for
+	dropping                                          map[string]bool    // failed review runs being cleaned up
+	dropFailed                                        map[string]bool    // failed review runs whose clean-up failed; never retried this session
+	reviewFailures                                    map[string]string  // why the last review of a PR URL failed
+	diagramSource                                     bool               // a diagram shows its source, not its sketch
+	ending                                            map[string]bool    // ended runs a retry or clean-up is under way for
+	report                                            *reportDoc         // the ended run report the right pane shows
+	reportScroll, reportAt                            int                // the report row at the top, the selected reference (-1 none)
+	previewLine                                       int                // the line a report reference opens the file at
+	previewLineFor                                    uint64             // the preview request that line belongs to
+	opener                                            func(string) error // hands a file to the OS viewer; nil uses open or xdg-open
+	clipboard                                         func(string) error // the host clipboard tool; nil uses pbcopy, wl-copy or xclip
+	leftPane, rightPane                               rect               // where the panes sat on screen at the last draw, for the mouse
+	sel                                               reportSelection    // the report rows a drag or v marks
+	links                                             []linkSpot         // the hyperlinks of the last frame drawn, for a click to copy
+	pointer                                           point              // where the last press or release landed; reset by any key
+	tip                                               tooltip            // the note over the dashboard, such as Copied to clipboard
+	configRead                                        bool               // dashboard.yml has been read at least once
+	configCache                                       configCache        // dashboard.yml as last read
+	pickGen                                           int                // which opening of the picker a source's answer belongs to
 	pickCache                                         map[string]pickCached
 	promptTemp                                        string // the prompt file a new instance was handed; removed when it returns
 	tipSeq                                            int
-	verdictModal                                      *choiceui.ReviewStart
-	verdictPR                                         verdictTarget // the PR the open verdict card judges
 	exit, sbxTab, prefix, alert                       bool
 	child                                             childTerminal
 	childBlankAt                                      time.Time // when the sbx frame last went blank
@@ -72,8 +65,7 @@ type dashModel struct {
 	glyphs                                            ui.GlyphTier
 	lay                                               layout
 	clock                                             func() time.Time
-	confirm, exitConfirm                              *choiceui.Confirmation
-	attachID                                          string
+	overlays                                          []overlay // the dialogs over the dashboard, the top one taking the keys
 	changes                                           []Change
 	taskFiles                                         []Change
 	changesBase, changesMB                            string
@@ -93,14 +85,17 @@ type dashModel struct {
 	metadataPending                                   bool
 	metadata                                          map[string]taskMetadata
 	runner                                            func(binary string, args ...string) tea.Cmd
-	sched                                             scheduleData     // schedule.yml as view 3 last read it
-	schedSel                                          int              // the job view 3 has selected
-	graphOrder                                        []int            // the tasks in the order view 2 last drew them
-	schedSpots                                        []schedSpot      // where each job showed in the last frame, for a click
-	schedEdit                                         *scheduleEdit    // the editor's draft of schedule.yml, while one is open or refused
-	pauseChoice                                       *choiceui.Choice // how long the job pauseFor holds its runs back
-	pauseFor                                          string
-	onDecline                                         func()                               // what declining the open confirm does
+	sched                                             scheduleData                         // schedule.yml as view 3 last read it
+	schedSel                                          int                                  // the job view 3 has selected
+	graphOrder                                        []int                                // the tasks in the order view 2 last drew them
+	reviewOpen                                        bool                                 // the review comment card shows over the open file
+	reviewAt                                          int                                  // which of the task's comments it shows
+	reportPos                                         int                                  // the source offset, plus one, a report opens at; 0 opens at the top
+	unfolded                                          map[string]bool                      // the stacked tasks whose PRs show as a deck under their card
+	stackAt                                           int                                  // the PR of the selected task's deck that is selected; -1 for the card itself
+	deckCols                                          int                                  // how many stacked PR cards the last deck drew in a row
+	schedSpots                                        []schedSpot                          // where each job showed in the last frame, for a click
+	schedEdit                                         *scheduleEdit                        // the editor's draft of schedule.yml, while one is open or refused
 	tickStatus                                        func() schedule.Tick                 // the tick as the service manager holds it; nil asks launchctl or systemctl
 	editor                                            func(file string, line int) []string // the editor argv; nil uses $VISUAL or $EDITOR
 }
@@ -146,7 +141,7 @@ type freshEvent struct {
 }
 
 func newModel(opts Options, glyphs ui.GlyphTier) *dashModel {
-	m := &dashModel{Options: opts, width: 80, height: 24, status: "Loading workspace", metadata: make(map[string]taskMetadata), glyphs: glyphs}
+	m := &dashModel{Options: opts, width: 80, height: 24, status: "Loading workspace", metadata: make(map[string]taskMetadata), glyphs: glyphs, stackAt: -1}
 	if opts.StartupError != nil {
 		m.fail(opts.StartupError)
 	}
@@ -206,7 +201,11 @@ func nextGuestPoll() tea.Cmd {
 
 func (m *dashModel) task() Task {
 	if m.selected < len(m.data.Tasks) {
-		return m.withGuestWork(m.data.Tasks[m.selected])
+		t := m.withGuestWork(m.data.Tasks[m.selected])
+		if c, ok := m.deckPick(t); ok {
+			return c
+		}
+		return t
 	}
 	return Task{}
 }
@@ -374,9 +373,9 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, tea.Batch(m.readReviews(), m.nextMetadata())
 	case portsEvent:
-		if m.confirm != nil && m.portsFor == event.id {
+		if o, ok := topOf[*confirmOverlay](m); ok && o.ports == event.id {
 			if i := slices.IndexFunc(m.data.Tasks, func(t Task) bool { return t.ID == event.id }); i >= 0 {
-				m.confirm = m.portsNotice(m.data.Tasks[i], event.labels, event.live)
+				o.c = m.portsNotice(m.data.Tasks[i], event.labels, event.live)
 			}
 		}
 		return m, nil
@@ -439,6 +438,7 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case taskMetadata:
 		m.metadataPending = false
 		m.metadata[event.key] = event
+		m.seedStack(event)
 		if t := m.task(); event.id == t.ID && event.pr.Base != "" && m.changesBase != event.pr.Base && m.changesBase != "origin/"+event.pr.Base {
 			return m, tea.Batch(m.readChanges(t), m.nextMetadata())
 		}
@@ -461,8 +461,10 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.previewDoc = event.doc
+		m.previewDoc.notes, m.previewDoc.noteGlyph = m.notesIn(m.task(), event.doc.path), m.noteGlyph()
 		if m.previewLine > 0 && m.previewLineFor == event.request {
-			m.previewDoc.mark, m.previewScroll = m.previewLine, max(0, m.previewLine-4)
+			m.previewDoc.mark = m.previewLine
+			m.scrollTo(m.previewLine)
 		}
 		m.previewLine = 0
 		return m, m.sketch(event.request, event.doc)
@@ -506,38 +508,15 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.child != nil {
 			m.child.Resize(m.width, max(1, m.height-1))
 		}
-		if m.confirm != nil {
-			m.confirm.Update(event)
-		}
-		if m.helpModal != nil {
-			m.helpModal = choiceui.NewHelp("Keys", helpSections(), m.width, m.height)
-		}
-		if m.reviewModal != nil {
-			m.reviewModal.Update(event)
-		}
-		if m.taskPicker != nil {
-			m.taskPicker.Update(event)
-		}
-		if m.verdictModal != nil {
-			m.verdictModal.Update(event)
-		}
-		if m.exitConfirm != nil {
-			m.exitConfirm.Update(event)
+		for _, o := range m.overlays {
+			o.resize(m.width, m.height)
 		}
 		return m, nil
 	case tea.KeyPressMsg:
 		return m.key(event)
 	case tea.PasteMsg:
-		if m.taskPicker != nil {
-			m.taskPicker.Update(event)
-			return m, nil
-		}
-		if m.verdictModal != nil {
-			m.verdictModal.Update(event)
-			return m, nil
-		}
-		if m.reviewModal != nil {
-			m.reviewModal.Update(event)
+		if p, ok := m.top().(paster); ok && !m.sbxTab {
+			p.paste(event)
 			return m, nil
 		}
 		if m.sbxTab && m.child != nil {
@@ -582,21 +561,17 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	m.pointer = point{}
-	if m.exitConfirm != nil {
-		if done, exit := m.exitConfirm.Update(msg); done {
-			m.exitConfirm = nil
-			if exit {
-				m.exit = true
-				return m, tea.Quit
-			}
-		}
-		return m, nil
+	if o, ok := topOf[*confirmOverlay](m); ok && o.exit {
+		return m, m.keyOverlay(msg)
 	}
 	k := msg.String()
 	if k == "ctrl+c" {
 		m.prefix = false
 		if !m.sbxTab {
-			m.exitConfirm = choiceui.NewDashboardExitConfirm(m.width, m.height)
+			m.ask(choiceui.NewDashboardExitConfirm(m.width, m.height), func() tea.Cmd {
+				m.exit = true
+				return tea.Quit
+			}).exit = true
 			return m, nil
 		}
 		m.exit = true
@@ -632,98 +607,14 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.forwardKey(msg)
 		return m, nil
 	}
-	if m.confirm != nil {
-		done, attach := m.confirm.Update(msg)
-		if !done {
-			return m, nil
-		}
-		m.confirm = nil
-		m.portsFor = ""
-		then, decline := m.onConfirm, m.onDecline
-		m.onConfirm, m.onDecline = nil, nil
-		if !attach && decline != nil {
-			decline()
-		}
-		if then != nil {
-			if attach {
-				return m, then()
-			}
-			return m, nil
-		}
-		if i := slices.IndexFunc(m.data.Tasks, func(t Task) bool { return (t.ID == m.attachID || t.Session == m.attachID) && t.Live }); attach && i >= 0 {
-			t := m.data.Tasks[i]
-			title := safeText(m.titleFor(t))
-			return m, m.handoffTo("Attaching to "+title, strings.Join(nonEmpty(t.Sandbox, agentLabel(t.Agent)), " · "),
-				hint("Ctrl+B d", "detaches back here"), "Back from "+title, m.Binary, "attach", m.attachID)
-		}
-		return m, nil
-	}
-	if m.verdictModal != nil {
-		if done, submit := m.verdictModal.Update(msg); done {
-			choice, body := m.verdictModal.Result()
-			m.verdictModal = nil
-			if submit {
-				m.say("Submitting the review…")
-				return m, m.submitVerdict(m.verdictPR, choice, body)
-			}
-		}
-		return m, nil
-	}
-	if m.taskPicker != nil {
-		if done, start := m.taskPicker.Update(msg); done {
-			task, prompt, branch := m.taskPicker.Result()
-			ticket := m.taskPicker.Ticket()
-			m.taskPicker = nil
-			if start {
-				return m, m.startInstance(task, prompt, branch, ticket)
-			}
-		}
-		return m, nil
-	}
-	if m.reviewModal != nil {
-		if done, start := m.reviewModal.Update(msg); done {
-			template, notes := m.reviewModal.Result()
-			m.reviewModal = nil
-			if start {
-				return m, m.startReview(m.reviewFor, template, notes)
-			}
-		}
-		return m, nil
-	}
-	if m.pauseChoice != nil {
-		if m.pauseChoice.Update(msg) {
-			answer := m.pauseChoice.Answer()
-			m.pauseChoice = nil
-			return m, m.pauseAnswer(answer)
-		}
-		return m, nil
-	}
-	if m.helpModal != nil {
-		if done, _ := m.helpModal.Update(msg); done || k == "?" {
-			m.helpModal = nil
-		}
-		return m, nil
+	if m.top() != nil {
+		return m, m.keyOverlay(msg)
 	}
 	if m.focus == 1 && m.tree != nil && m.tree.editing {
 		return m, m.filterKey(msg)
 	}
-	if m.report != nil && !m.preview && m.focus == 2 {
-		if cmd, ok := m.reportKey(k); ok {
-			return m, cmd
-		}
-	}
-	if m.preview && m.focus == 2 {
-		if cmd, ok := m.readingKey(k); ok {
-			return m, cmd
-		}
-	}
-	if m.inSchedule() {
-		if cmd, ok := m.scheduleKey(k); ok {
-			return m, cmd
-		}
-	}
-	if m.focus == 1 && (k == "n" || k == "p") {
-		return m, m.treeOpen(k)
+	if cmd, ok := m.focused().key(k); ok {
+		return m, cmd
 	}
 	switch k {
 	case "n":
@@ -738,6 +629,7 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(m.readChanges(m.task()), m.readFiles(m.task()), m.readGuest(m.task()), m.readMetadata(m.task()))
 	case "f", "g":
 		m.showFiles, m.focus, m.preview, m.tree, m.details = k == "f", 1, false, nil, false
+		m.reviewOpen = false
 		return m, m.readFiles(m.task())
 	case "/":
 		m.focus, m.preview = 1, false
@@ -779,8 +671,6 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, m.move(k)
 	case " ", "space":
 		m.graphExpanded = !m.graphExpanded
-	case "enter":
-		return m, m.enter()
 	case "esc":
 		switch {
 		case m.details:
@@ -793,22 +683,6 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.tree.filter = ""
 		case m.focus != 0:
 			m.focus = 0
-		}
-	case "p":
-		if m.focus == 0 && !m.preview {
-			return m, m.openPorts(m.task())
-		}
-	case "s":
-		if t := m.task(); m.focus == 0 && !m.preview && m.endedRun(t) && m.canFollowUp(t) {
-			m.openFollowUp(t)
-		}
-	case "r":
-		if m.focus == 0 && !m.preview {
-			return m, m.retry(m.task())
-		}
-	case "x":
-		if m.focus == 0 && !m.preview {
-			m.openCleanUp(m.task())
 		}
 	case "v":
 		m.openVerdict()
@@ -837,7 +711,7 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m, func() tea.Msg { return freshEvent{t, verifiedGuest(t)} }
 		}
 	case "?":
-		m.helpModal = choiceui.NewHelp("Keys", helpSections(), m.width, m.height)
+		m.open(&helpOverlay{c: choiceui.NewHelp("Keys", helpSections(), m.width, m.height)})
 	}
 	return m, nil
 }
@@ -881,6 +755,11 @@ func (m *dashModel) readChanges(t Task) tea.Cmd {
 			if base == "" && t.Review != nil {
 				base = t.Review.Base
 			}
+			if t.stackBase > 0 {
+				if _, err := fetchPR(cwd, t.stackBase); err == nil {
+					base = "refs/proveo/review/" + strconv.Itoa(t.stackBase)
+				}
+			}
 			set, err := Changes(prView(t, h), base, h.repo)
 			return changesEvent{t.ID, t.Tip, set, err, req}
 		}, m.loadTick())
@@ -921,6 +800,7 @@ func (m *dashModel) fileTree() *fileTree {
 			t.decided = false
 		}
 	}
+	m.pinReport(t)
 	return t
 }
 
@@ -983,6 +863,8 @@ func (m *dashModel) move(key string) tea.Cmd {
 		}
 		m.selected = m.neighbor(key, delta, order)
 		m.preview = false
+		m.reviewOpen = false
+		m.stackAt = -1
 		m.changes, m.taskFiles, m.filesSource = nil, nil, ""
 		m.changesLoad.err, m.filesLoad.err = "", ""
 		t := m.task()
@@ -991,19 +873,27 @@ func (m *dashModel) move(key string) tea.Cmd {
 	return nil
 }
 
-func (m *dashModel) enter() tea.Cmd {
-	if m.focus == 1 {
-		t := m.fileTree()
-		switch n := t.selected(); {
-		case n == nil:
-		case n.dir:
-			t.toggle(n)
-		default:
-			m.preview, m.patch, m.previewScroll, m.focus = true, false, 0, 2
-			return m.openFile()
-		}
+// treeEnter folds the selected folder or opens the selected file.
+func (m *dashModel) treeEnter() tea.Cmd {
+	t := m.fileTree()
+	if n := t.selected(); n != nil && n.report {
+		m.openReport(m.task())
 		return nil
 	}
+	m.reviewOpen = false
+	switch n := t.selected(); {
+	case n == nil:
+	case n.dir:
+		t.toggle(n)
+	default:
+		m.preview, m.patch, m.previewScroll, m.focus = true, false, 0, 2
+		return m.openFile()
+	}
+	return nil
+}
+
+// taskEnter is ↵ on a task: its review, an attach, its report or a follow up, by what the task is.
+func (m *dashModel) taskEnter() tea.Cmd {
 	if t := m.task(); t.Review != nil {
 		m.openReview(t)
 		return nil
@@ -1016,7 +906,7 @@ func (m *dashModel) enter() tea.Cmd {
 	case m.endedRun(t):
 		m.openFollowUp(t)
 	case t.ID != "" && m.groupOf(t) == 1:
-		m.confirm = m.followUpNotice(t)
+		m.ask(m.followUpNotice(t), nil)
 	}
 	return nil
 }
@@ -1222,12 +1112,12 @@ func helpSections() []choiceui.HelpSection {
 			{"t", "task details"}, {"click link", "copy it"}, {"p", "sbx ports of a sandbox"}, {"v", "verdict on its PR"}, {"n", "new instance"}, {"c", "host capacity"}, {"3: e n p r", "edit · add · pause · run a job"},
 		}},
 		{Title: "Files", Keys: [][2]string{
-			{"f g", "files · changes"}, {"Tab", "tasks or files"}, {"↵", "open file or fold"},
+			{"f g", "See files · See changes"}, {"Tab", "tasks or files"}, {"↵", "open file or fold"},
 			{"n p", "open next / previous file"}, {"/", "filter files"}, {"← → - =", "fold, collapse, expand"}, {"`", "tree or flat list"},
 		}},
 		{Title: "Reading a file or report", Keys: [][2]string{
 			{"n p", "next · previous file or reference"}, {"↵", "open the reference under ›"}, {"o", "open as SVG or in the viewer"},
-			{"s", "diagram source · follow up"}, {"v y Y", "select rows · copy · copy all"}, {"a", "attach the agentic review"}, {"d", "file or diff"}, {"u i", "unified · side by side"}, {"↑↓", "scroll"},
+			{"s", "diagram source · follow up"}, {"v y Y", "select rows · copy · copy all"}, {"a t", "attach the agentic review · its ◆ comment"}, {"d", "file or diff"}, {"u i", "unified · side by side"}, {"↑↓", "scroll"},
 		}},
 		{Title: "Anywhere", Keys: [][2]string{
 			{"e", "Fresh in the sandbox"}, {"Ctrl+G Tab", "proveo or sbx"}, {"Esc", "back"}, {"Ctrl+C", "quit"},
@@ -1282,9 +1172,18 @@ func (m *dashModel) attachTask(t Task) {
 	if !t.Live {
 		return
 	}
-	m.attachID = t.ID
+	id := t.ID
 	if t.Session != "" {
-		m.attachID = t.Session
+		id = t.Session
 	}
-	m.confirm = choiceui.NewAttachConfirm(safeText(t.Agent), safeText(t.Title), m.width, m.height)
+	m.ask(choiceui.NewAttachConfirm(safeText(t.Agent), safeText(t.Title), m.width, m.height), func() tea.Cmd {
+		i := slices.IndexFunc(m.data.Tasks, func(t Task) bool { return (t.ID == id || t.Session == id) && t.Live })
+		if i < 0 {
+			return nil
+		}
+		t := m.data.Tasks[i]
+		title := safeText(m.titleFor(t))
+		return m.handoffTo("Attaching to "+title, strings.Join(nonEmpty(t.Sandbox, agentLabel(t.Agent)), " · "),
+			hint("Ctrl+B d", "detaches back here"), "Back from "+title, m.Binary, "attach", id)
+	}).attach = id
 }

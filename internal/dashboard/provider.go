@@ -28,6 +28,8 @@ type taskMetadata struct {
 	linear           linearIssue
 	plan             planInfo            // the plan the task follows, with what it waits on
 	planRefs         map[string]planInfo // the plans it waits on, by graph key
+	threads          []comment           // the review threads of the task's PR on GitHub
+	stack            []stackPR           // the stack of PRs the task's PR sits in, base first; nil when it stands alone
 	at               time.Time
 }
 
@@ -75,13 +77,21 @@ func (m *dashModel) readMetadata(t Task) tea.Cmd {
 	if cached, ok := m.metadata[cacheKey]; ok && time.Since(cached.at) < time.Minute {
 		return nil
 	}
-	cwd, plans := m.CWD, m.planSource()
+	cwd, plans, bases := m.CWD, m.planSource(), m.stackBases()
 	m.metadataPending = true
 	return func() tea.Msg {
 		meta := taskMetadata{id: t.ID, key: cacheKey, at: time.Now(), branches: strings.Join(t.Branches, ",")}
 		meta.excerpt = issueExcerpt(t.Ticket)
 		meta.prs, meta.pr = branchPRs(t, cwd)
 		meta.plan, meta.planRefs = readTaskPlan(cwd, plans, t.Ticket, meta.pr.Plan)
+		prURL := meta.pr.URL
+		if strings.Contains(t.Ticket, "/pull/") {
+			prURL = t.Ticket
+		}
+		meta.threads = prThreads(cwd, prURL)
+		if _, _, n, ok := prParts(prURL); ok {
+			meta.stack = readStack(cwd, n, bases)
+		}
 		if linear == "" && len(meta.pr.Tickets) > 0 {
 			linear = meta.pr.Tickets[0]
 		}

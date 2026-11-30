@@ -61,7 +61,7 @@ func TestAFinishedRunLeadsWithItsReport(t *testing.T) {
 		t.Errorf("footer = %q", foot)
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	if m.report == nil || m.focus != 2 || m.confirm != nil {
+	if m.report == nil || m.focus != 2 || confirmOf(m) != nil {
 		t.Fatalf("enter did not open the report: report %v focus %d", m.report != nil, m.focus)
 	}
 	pane := ansi.Strip(strings.Join(m.renderReport(90, 60), "\n"))
@@ -149,7 +149,7 @@ func TestReportImagesAndTheReportOpenInTheSystemViewer(t *testing.T) {
 		t.Errorf("status = %q", m.status)
 	}
 	m.Update(tea.KeyPressMsg{Code: 's', Text: "s"})
-	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View().Content), "--continue") {
+	if confirmOf(m) == nil || !strings.Contains(ansi.Strip(m.View().Content), "--continue") {
 		t.Error("s in the report did not ask to follow up")
 	}
 }
