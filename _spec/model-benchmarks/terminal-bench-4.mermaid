@@ -1,0 +1,51 @@
+---
+config:
+  xyChart:
+    width: 980
+    height: 460
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#22c55e, #f59e0b, #eab308, #ef4444, #ffffff"
+---
+%% purpose: Terminal-Bench 4.0 for the selected presets, plus cloud-class references (2026-11-30).
+%% TB 4.0 SWITCH (2026-11-30): this chart replaces terminal-bench-2.1.mermaid. Owner: "Switch to TB 4.0".
+%% Grouped by memory class, mini → large; one bar series per class, keyed in the title. non-CN / CN: developer origin.
+%% No pico or nano preset has a TB 4.0 score, so the chart carries no pico or nano series.
+%% Presets show Vals' score where Vals runs the base model (V), else a TB 4.0 score from a card (†); the abliterated
+%% builds publish none.
+%% small is 96–256 GB (its presets also serve larger hosts). medium (256–512 GB) and large (512 GB+) are
+%% references with no preset, picked by memory, then by score (sources.md).
+%% † a score from another vendor's card. V: Vals' Terminal-Bench 4.0 board (mini-swe-agent, avg@3, 66 tasks, as of
+%% 2026-11-19), shared by Inkling 2 Mini and all four references.
+%% Harnesses differ between V and † bars, so cross-source comparisons are approximate. Notes per bar:
+%%   Inkling 2 Mini: Vals, mini-swe-agent, avg@3; its card reports 5.6 (mini-swe-agent v2.4.6)
+%%   Qwen 3.8 27B: Thinking Machines' run on the Inkling 2 Mini card, mini-swe-agent v2.4.6; absent from Qwen's card and Vals' TB 4.0 board
+%%   Qwen3.8-Flash-Next: NVIDIA's run on the Nemotron 3.5 Super card, row "Terminal Bench 4 [offline]", harness not stated; absent from Qwen's card
+%%   Gemini 3.8 Flash: Vals; size [Speculation] ~250–300B params (Gemini 3.5 Flash estimate), ~250–300 GB at FP8
+%%   DeepSeek V4.1 Flash: Vals; snapshot deepseek-v4.1-flash-1017 scores 31.82; FP4/FP8 checkpoint 510.3 GB, counted by weights (under 512)
+%%   Claude Opus 5.5: Vals; size [Speculation] Opus-class estimates start at 0.6T params
+%%   Kimi K3: Vals; official checkpoint 1,560.9 GB
+%% Not published: LFM3-1.7B, MiniCPM5-2B, MiMo-V2.6 9B, Ripple-65B, Bolt E4B (no TB 4.0 row on any card; not on Vals).
+%% Source per bar, card or Vals (xychart draws no notes or links, so they live here):
+%%   Inkling 2 Mini: Vals thinkingmachines/inkling-mini-1117 · https://vals.ai/benchmarks/terminal-bench-4
+%%   Qwen 3.8 27B †: card · https://huggingface.co/thinkingmachines/Inkling-2-Mini (Thinking Machines' run)
+%%   Qwen3.8-Flash-Next †: card · https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16 (NVIDIA's run)
+%%   Gemini 3.8 Flash: Vals google/gemini-3.8-flash · https://vals.ai/benchmarks/terminal-bench-4 · size estimate https://gigazine.net/gsc_news/en/20260520-gemini-3-5-flash-parameter
+%%   DeepSeek V4.1 Flash: Vals deepseek/deepseek-v4.1-flash · https://vals.ai/benchmarks/terminal-bench-4 · checkpoint https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+%%   Claude Opus 5.5: Vals anthropic/claude-opus-5-5 · https://vals.ai/benchmarks/terminal-bench-4 · size estimate https://eigenigma.io/en/articles/estimating-parameter-counts-of-claude-5-and-gpt-5-6/
+%%   Kimi K3: Vals kimi/kimi-k3 · https://vals.ai/benchmarks/terminal-bench-4 · checkpoint https://huggingface.co/moonshotai/Kimi-K3
+%% Sources: _spec/model-benchmarks/sources.md · presets: internal/run/model_row.go (localModels)
+xychart-beta horizontal
+  title "TB 4.0 % · 🟩mini 🟧small 🟨medium 🟥large · †other vendor · V Vals"
+  x-axis ["mini · Inkling 2 Mini · non-CN · 6.57 V", "mini · Qwen 3.8 27B · CN · 5.6 †", "small · Qwen3.8-Flash-Next · CN · 20.71 †", "medium · Gemini 3.8 Flash · non-CN · 19.7 V", "medium · DeepSeek V4.1 Flash · CN · 19.7 V", "large · Claude Opus 5.5 · non-CN · 65.15 V", "large · Kimi K3 · CN · 17.17 V"]
+  y-axis "score" 0 --> 100
+  %% mini
+  bar [6.57, 5.6, 0, 0, 0, 0, 0]
+  %% small
+  bar [0, 0, 20.71, 0, 0, 0, 0]
+  %% medium
+  bar [0, 0, 0, 19.7, 19.7, 0, 0]
+  %% large
+  bar [0, 0, 0, 0, 0, 65.15, 17.17]
+  %% mask: zero bars still draw at a minimum width; this background-coloured series hides them
+  bar [0, 0, 0, 0, 0, 0, 0]
