@@ -49,15 +49,15 @@ func TestAStackIsTheChainOfBasesBaseFirst(t *testing.T) {
 		return out
 	}
 	for _, from := range []int{131, 133, 135} {
-		if got := numbers(stackOf(acmeStack(), from)); !slices.Equal(got, []int{131, 132, 133, 134, 135}) {
+		if got := numbers(stackOf(acmeStack(), from, defaultStackBases)); !slices.Equal(got, []int{131, 132, 133, 134, 135}) {
 			t.Errorf("from #%d the stack reads %v", from, got)
 		}
 	}
-	if got := stackOf(acmeStack(), 140); got != nil {
+	if got := stackOf(acmeStack(), 140, defaultStackBases); got != nil {
 		t.Errorf("a PR on its own is no stack: %v", numbers(got))
 	}
 	forked := append(acmeStack(), ReviewRequest{Number: 139, Head: "fork", Base: "keys"})
-	if got := numbers(stackOf(forked, 131)); !slices.Equal(got, []int{131, 132, 133, 134, 135}) {
+	if got := numbers(stackOf(forked, 131, defaultStackBases)); !slices.Equal(got, []int{131, 132, 133, 134, 135}) {
 		t.Errorf("where two PRs build on one head the lower number continues the stack: %v", got)
 	}
 }
@@ -79,7 +79,7 @@ func TestReadStackAsksForEveryPRsThreadsInOneCall(t *testing.T) {
 		return []byte(`{"data":{"repository":{"pr131":{"reviewThreads":{"nodes":[]}},"pr132":{"reviewThreads":{"nodes":[
 			{"isResolved":false,"isOutdated":false,"path":"api/bucket.go","line":4,"comments":{"nodes":[{"body":"Why Redis?","url":"u","author":{"login":"spolk","__typename":"User","name":"Spencer Polk"}}]}}]}}}}}`), nil
 	}
-	stack := readStack("/repo", 132)
+	stack := readStack("/repo", 132, defaultStackBases)
 	if len(stack) != 2 || stack[0].Number != 131 || len(stack[1].threads) != 1 || stack[1].threads[0].author != "Spencer Polk" {
 		t.Fatalf("stack = %+v", stack)
 	}
@@ -97,7 +97,7 @@ func stackedModel(t *testing.T) (*dashModel, Task) {
 	m.Binary = "/usr/local/bin/proveo"
 	parent := m.data.Tasks[m.selected]
 	var stack []stackPR
-	for _, r := range stackOf(acmeStack(), 135) {
+	for _, r := range stackOf(acmeStack(), 135, defaultStackBases) {
 		s := stackPR{ReviewRequest: r}
 		if r.Number == 133 {
 			s.threads = []comment{{path: "api/limiter/keys.go", line: 42, pos: -1, author: "Spencer Polk", body: "Key by account.", url: r.URL + "#r1"}}
@@ -113,14 +113,14 @@ func stackedModel(t *testing.T) (*dashModel, Task) {
 func TestAStackedCardUnfoldsIntoItsPRsAndScopesEachOne(t *testing.T) {
 	m, parent := stackedModel(t)
 	out := ansi.Strip(m.View().Content)
-	for _, want := range []string{"▸ ▮▮▮▮▯ ◆1  1 conflicts · 1 CI failed", "space unfold 5 PRs"} {
+	for _, want := range []string{"▸ ▮▮▮▮▯ ◆1  1 conflicts · 1 CI failed", "␣ unfold 5 PRs"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the folded card lacks %q:\n%s", want, out)
 		}
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
 	out = ansi.Strip(m.View().Content)
-	for _, want := range []string{"▾ ▮▮▮▮▯", "#131 Extract limiter", "3/5", "#133 Per-account keys", "conflicts  ◆1", "on #132", "← → PR"} {
+	for _, want := range []string{"▾ ▮▮▮▮▯ ◆1  1 conflicts · 1 CI failed · 1 draft · 1 ready · 1 approved", "✓ Extract limiter interface", "#131", "3/5", "× Per-account keys", "keys → #132 bucket", "2 files · +10 -2  ◆1", "↵ agentic review", "← → PR"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the deck lacks %q:\n%s", want, out)
 		}
@@ -139,7 +139,7 @@ func TestAStackedCardUnfoldsIntoItsPRsAndScopesEachOne(t *testing.T) {
 		t.Errorf("#133's comments are its own threads: %+v", cs)
 	}
 	foot := ansi.Strip(m.footer(150))
-	for _, want := range []string{"↵ Agentic review", "o on GitHub", "space fold"} {
+	for _, want := range []string{"↵ Agentic review", "o on GitHub", "␣ fold"} {
 		if !strings.Contains(foot, want) {
 			t.Errorf("the footer lacks %q: %s", want, foot)
 		}
@@ -292,5 +292,72 @@ func TestEveryUnfoldedDeckFrameFillsTheTerminal(t *testing.T) {
 				t.Errorf("%dx%d row %d is %d cells: %q", size[0], size[1], i, got, ansi.Strip(l))
 			}
 		}
+	}
+}
+
+func TestAnUnfoldedStackCardSpansItsRow(t *testing.T) {
+	m, _ := stackedModel(t)
+	m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	const w = 100
+	for _, row := range m.renderTasks(w, 60) {
+		if plain := strings.TrimRight(ansi.Strip(row), " "); strings.Contains(plain, "Persist instance history") {
+			if ansi.StringWidth(plain) != w || !strings.HasSuffix(plain, "│") {
+				t.Errorf("the unfolded card is %d of %d cells: %q", ansi.StringWidth(plain), w, plain)
+			}
+			return
+		}
+	}
+	t.Fatal("no stacked card drawn")
+}
+
+func TestAStackStopsBeforeALongLivedBase(t *testing.T) {
+	t.Parallel()
+	prs := append(acmeStack(), ReviewRequest{Number: 120, Head: "release/v2026.11", Base: "main", Title: "Release v2026.11"})
+	for i := range prs {
+		if prs[i].Number == 131 {
+			prs[i].Base = "release/v2026.11"
+		}
+	}
+	var got []int
+	for _, r := range stackOf(prs, 133, defaultStackBases) {
+		got = append(got, r.Number)
+	}
+	if !slices.Equal(got, []int{131, 132, 133, 134, 135}) {
+		t.Errorf("the release PR is the stack's base, not part of it: %v", got)
+	}
+	if s := stackOf(prs, 133, []string{"main"}); len(s) != 6 || s[0].Number != 120 {
+		t.Errorf("with only main as a base the release PR joins the stack: %d PRs", len(s))
+	}
+	if isBase("feature/x", defaultStackBases) || !isBase("release/v1", defaultStackBases) {
+		t.Error("release/* is a base; a feature branch is not")
+	}
+}
+
+func TestDashboardYmlSetsTheStackBases(t *testing.T) {
+	m := sampleModel(120, 40, ui.GlyphsSafe)
+	m.Home = t.TempDir()
+	if got := m.stackBases(); !slices.Equal(got, defaultStackBases) {
+		t.Fatalf("with no file the defaults hold: %v", got)
+	}
+	body := "stacks:\n  bases: [main, \"release/*\", \"hotfix/*\"]\n"
+	if err := os.WriteFile(filepath.Join(m.Home, dashboardConfigFile), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.stackBases(); !slices.Equal(got, []string{"main", "release/*", "hotfix/*"}) {
+		t.Errorf("dashboard.yml's stacks.bases replace the defaults: %v", got)
+	}
+}
+
+func TestAStackedCardOffersSpaceWhereFilesWas(t *testing.T) {
+	m, parent := stackedModel(t)
+	if got := ansi.Strip(m.cardActions(parent, true, 60)); !strings.Contains(got, "t details   ␣ unfold") || strings.Contains(got, "f files") {
+		t.Errorf("folded = %q", got)
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if got := ansi.Strip(m.cardActions(parent, true, 60)); !strings.Contains(got, "␣ fold") {
+		t.Errorf("unfolded = %q", got)
+	}
+	if card := ansi.Strip(strings.Join(m.deckCard(parent, m.stackFor(parent), 0, true, 60), "\n")); strings.Contains(card, "f files") {
+		t.Errorf("a PR card no longer offers f files:\n%s", card)
 	}
 }

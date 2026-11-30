@@ -1112,7 +1112,7 @@ func helpSections() []choiceui.HelpSection {
 			{"t", "task details"}, {"click link", "copy it"}, {"p", "sbx ports of a sandbox"}, {"v", "verdict on its PR"}, {"n", "new instance"}, {"c", "host capacity"}, {"3: e n p r", "edit · add · pause · run a job"},
 		}},
 		{Title: "Files", Keys: [][2]string{
-			{"f g", "files · changes"}, {"Tab", "tasks or files"}, {"↵", "open file or fold"},
+			{"f g", "See files · See changes"}, {"Tab", "tasks or files"}, {"↵", "open file or fold"},
 			{"n p", "open next / previous file"}, {"/", "filter files"}, {"← → - =", "fold, collapse, expand"}, {"`", "tree or flat list"},
 		}},
 		{Title: "Reading a file or report", Keys: [][2]string{

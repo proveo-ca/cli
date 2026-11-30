@@ -2,9 +2,11 @@
 package dashboard
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/proveo-ca/proveo/internal/choiceui"
 	"github.com/proveo-ca/proveo/internal/ui"
@@ -57,4 +59,32 @@ func TestCtrlCAsksOverAnyOpenCardAndItsAnswerQuits(t *testing.T) {
 func pressEnter(m *dashModel) tea.Cmd {
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	return cmd
+}
+
+func TestTheFooterNamesThePaneTabReachesAndNoLongerOffersFAndG(t *testing.T) {
+	m := sampleModel(140, 44, ui.GlyphsSafe)
+	foot := ansi.Strip(m.footer(140))
+	if !strings.HasPrefix(foot, "Ctrl+C quit   ⇥ file-tree   ") || strings.Contains(foot, "f files") || strings.Contains(foot, "g changes") {
+		t.Errorf("on the tasks: %s", foot)
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	if foot = ansi.Strip(m.footer(140)); !strings.HasPrefix(foot, "Ctrl+C quit   ⇥ task dashboard   ") {
+		t.Errorf("on the file tree: %s", foot)
+	}
+	if tree := ansi.Strip(strings.Join(m.renderFiles(60, 20), "\n")); !strings.Contains(tree, "f See files  g See changes") {
+		t.Errorf("f and g live on the tree's header:\n%s", tree)
+	}
+	m.preview = true
+	if foot = ansi.Strip(m.footer(140)); !strings.HasPrefix(foot, "Ctrl+C quit   ⇥ file   ") {
+		t.Errorf("from the tree back to an open file: %s", foot)
+	}
+	a := sampleModel(140, 44, ui.GlyphsASCII)
+	if foot = ansi.Strip(a.footer(140)); !strings.HasPrefix(foot, "Ctrl+C quit   Tab file-tree") {
+		t.Errorf("the ASCII tier spells the key: %s", foot)
+	}
+	for _, card := range m.taskCard(m.selected, m.data.Tasks[m.selected], 60) {
+		if strings.Contains(ansi.Strip(card), "f files") {
+			t.Errorf("a card no longer offers f files: %q", ansi.Strip(card))
+		}
+	}
 }

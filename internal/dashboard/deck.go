@@ -105,16 +105,17 @@ func (m *dashModel) stackLine(t Task, w int) string {
 	return ansi.Truncate(line, w, "…")
 }
 
-// deckRows are an unfolded stack's PRs as a row of small cards under its card, base first.
+// unfoldedStack says whether t shows its stack as a deck under its card.
+func (m *dashModel) unfoldedStack(t Task) bool {
+	return m.view == 0 && m.unfolded[t.ID] && len(m.stackFor(t)) > 1
+}
+
+// deckRows are an unfolded stack's PRs as full cards in the queue's grid under its card, base first.
 func (m *dashModel) deckRows(i int, t Task, w int) []string {
 	stack := m.stackFor(t)
-	if len(stack) < 2 || !m.unfolded[t.ID] || m.view != 0 {
-		return nil
-	}
-	const indent, deckMin = 3, 24
-	room := max(deckMin, w-indent)
-	cols := max(1, min(len(stack), (room+cardGap)/(deckMin+cardGap)))
-	width := (room - (cols-1)*cardGap) / cols
+	const indent = 3
+	room := max(cardMinWidth, w-indent)
+	cols, width := cardGrid(room)
 	m.deckCols = cols
 	cards := make([][]string, 0, len(stack))
 	for k := range stack {
@@ -127,25 +128,59 @@ func (m *dashModel) deckRows(i int, t Task, w int) []string {
 	return out
 }
 
-// deckCard is one stacked PR: number and title, its state and comments, its size and the PR below it.
+// deckCard is one stacked PR as a full card: state mark, title and number; author and age; head onto the PR below;
+// size and comments; what blocks the merge; its keys. A k/n chip rides the top edge.
 func (m *dashModel) deckCard(parent Task, stack []stackPR, k int, selected bool, w int) []string {
 	inner := max(1, w-4)
 	r := stack[k].ReviewRequest
 	word, style := prState(r)
+	mark := glyph(m.glyphs, markQueued)
+	switch word {
+	case "conflicts", "CI failed":
+		mark = glyph(m.glyphs, markFailed)
+	case "approved", "ready":
+		mark = glyph(m.glyphs, markDone)
+	}
+	if mark != "" {
+		mark = style.Render(mark) + " "
+	}
+	num := "#" + strconv.Itoa(r.Number)
 	title := inkText
 	if selected {
 		title = title.Bold(true)
 	}
-	first := linked(r.URL, "#"+strconv.Itoa(r.Number)) + " " + title.Render(ansi.Truncate(safeText(r.Title), max(1, inner-len(strconv.Itoa(r.Number))-2), "…"))
-	state := style.Render(word)
-	if n := len(stack[k].threads) + len(stackView(parent, stack, k).Notes.comments); n > 0 {
-		state += "  " + warnText.Render(m.noteGlyph()+strconv.Itoa(n))
+	room := inner - ansi.StringWidth(num) - 2 - ansi.StringWidth(ansi.Strip(mark))
+	first := pad(mark+title.Render(ansi.Truncate(safeText(r.Title), max(1, room), "…")), inner-ansi.StringWidth(num)) + linked(r.URL, num)
+	var by []string
+	if r.Author != "" {
+		by = append(by, "@"+safeText(r.Author))
 	}
-	size := fmt.Sprintf("%d %s · +%d -%d", len(r.Files), plural(len(r.Files), "file", "files"), r.Additions, r.Deletions)
+	if !r.Created.IsZero() {
+		by = append(by, ago(r.Created, m.now()))
+	}
+	if r.Draft {
+		by = append(by, "draft")
+	}
+	who := strings.Join(by, " · ")
+	onto := safeText(r.Base)
 	if k > 0 {
-		size += fmt.Sprintf(" · on #%d", stack[k-1].Number)
+		onto = "#" + strconv.Itoa(stack[k-1].Number) + " " + onto
 	}
-	body := []string{first, state, muted.Render(ansi.Truncate(size, inner, "…"))}
+	branch := keepTail(safeText(r.Head), max(4, inner-ansi.StringWidth(onto)-3)) + " → " + onto
+	size := muted.Render(fmt.Sprintf("%d %s · +%d -%d", len(r.Files), plural(len(r.Files), "file", "files"), r.Additions, r.Deletions))
+	if n := len(stack[k].threads) + len(stackView(parent, stack, k).Notes.comments); n > 0 {
+		size += "  " + warnText.Render(m.noteGlyph()+strconv.Itoa(n))
+	}
+	state := r.statusLine()
+	actions := ruleText.Render("↵ agentic review   o on GitHub   t details")
+	if selected {
+		actions = hint("↵", "agentic review") + "   " + hint("o", "on GitHub") + "   " + hint("t", "details")
+	}
+	body := []string{first, cardDivider, muted.Render(ansi.Truncate(who, inner, "…")), muted.Render(ansi.Truncate(branch, inner, "…")),
+		ansi.Truncate(size, inner, "…"), ansi.Truncate(state, inner, "…"), cardDivider, ansi.Truncate(actions, inner, "…")}
+	if m.lay.short {
+		body = []string{first, ansi.Truncate(state, inner, "…"), ansi.Truncate(actions, inner, "…")}
+	}
 	return m.cardFrame(body, w, m.chip(fmt.Sprintf("%d/%d", k+1, len(stack))), selected)
 }
 
@@ -207,18 +242,15 @@ func (m *dashModel) deckHints(add func(k, action string)) {
 		return
 	}
 	if !m.unfolded[parent.ID] {
-		add("space", "unfold "+strconv.Itoa(n)+" PRs")
+		add(m.keyCap("space"), "unfold "+strconv.Itoa(n)+" PRs")
 		return
 	}
 	add("← →", "PR")
-	add("space", "fold")
+	add(m.keyCap("space"), "fold")
 	if m.stackAt >= 0 {
 		add("o", "on GitHub")
 	}
 }
-
-// deckCardH is a stacked PR's card: three lines and its frame.
-const deckCardH = 5
 
 // stateOrder lists a stack's PR states most blocking first, so a narrow card keeps what stops the merge.
 var stateOrder = []string{"conflicts", "CI failed", "checking", "draft", "ready", "approved"}

@@ -496,14 +496,17 @@ func (m *dashModel) renderTasks(w, h int) []string {
 				rows = append(rows, groupHeader(labels[g], w))
 				prev = g
 			}
-			cards, idx = append(cards, m.taskCard(i, t, width)), append(idx, i)
-			if deck := m.deckRows(i, t, w); deck != nil {
+			if m.unfoldedStack(t) {
 				flush()
+				m.cardPos[i] = cardPos{line: len(rows)}
+				rows = append(rows, placeCards([][]string{m.taskCard(i, t, w)}, 1, w, cardGap, w)...)
 				if i == m.selected && m.stackAt >= 0 {
 					deckAt = len(rows)
 				}
-				rows = append(rows, deck...)
+				rows = append(rows, m.deckRows(i, t, w)...)
+				continue
 			}
+			cards, idx = append(cards, m.taskCard(i, t, width)), append(idx, i)
 		}
 		addButton()
 		flush()
@@ -511,7 +514,7 @@ func (m *dashModel) renderTasks(w, h int) []string {
 			anchor, rowH = p.line, height
 		}
 		if deckAt >= 0 {
-			anchor, rowH = deckAt+(m.stackAt/max(1, m.deckCols))*deckCardH, deckCardH
+			anchor, rowH = deckAt+(m.stackAt/max(1, m.deckCols))*height, height
 		}
 	}
 	start := max(0, anchor-max(0, (h-1-rowH)/2))
@@ -607,6 +610,10 @@ func (m *dashModel) previewTitle(w int) string {
 // footer leads with quit, then adds keys by priority while the status tail keeps its room.
 func (m *dashModel) footer(w int) string {
 	hints := []string{hint("Ctrl+C", "quit")}
+	tab := m.tabHint()
+	if tab != "" {
+		hints = append(hints, tab)
+	}
 	add := func(k, action string) { hints = append(hints, hint(k, action)) }
 	m.focused().hints(add)
 	if t := m.task(); !m.inSchedule() && t.Guest && m.guest.id == t.ID && m.guest.sandbox == t.Sandbox && m.guest.vmid == t.VMID && m.guest.fresh {
@@ -622,6 +629,12 @@ func (m *dashModel) footer(w int) string {
 	reserve := 0
 	if status != "" {
 		reserve = len(sep) + min(ansi.StringWidth(status), max(0, w-ansi.StringWidth(out)-len(sep)))
+	}
+	if tab != "" && len(hints) > 2 {
+		lead := strings.Join(append([]string{hints[0]}, hints[2:min(len(hints), 5)]...), sep)
+		if ansi.StringWidth(lead)+len(sep)+ansi.StringWidth(tab)+reserve > w {
+			hints = slices.Delete(hints, 1, 2)
+		}
 	}
 	for _, h := range hints[1:] {
 		if ansi.StringWidth(out)+len(sep)+ansi.StringWidth(h)+reserve > w {

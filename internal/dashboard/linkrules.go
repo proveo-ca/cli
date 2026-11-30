@@ -21,8 +21,9 @@ const dashboardConfigFile = "dashboard.yml"
 
 // dashboardConfig is dashboard.yml.
 type dashboardConfig struct {
-	Links linkRules   `yaml:"links"`
-	Tasks *taskConfig `yaml:"tasks"` // the new-instance picker's sources; nil keeps proveo's defaults
+	Links  linkRules    `yaml:"links"`
+	Tasks  *taskConfig  `yaml:"tasks"`  // the new-instance picker's sources; nil keeps proveo's defaults
+	Stacks *stackConfig `yaml:"stacks"` // where a stack of PRs ends; nil keeps proveo's defaults
 }
 
 // linkRules decide which PR description links Task Details shows: a link a block rule matches is hidden unless an

@@ -1,7 +1,11 @@
 // SPEC: _spec/internal/dashboard/dashboard-structure.puml
 package dashboard
 
-import tea "charm.land/bubbletea/v2"
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/proveo-ca/proveo/internal/ui"
+)
 
 // pane is one mode of a dashboard pane: it draws itself, takes the keys it owns, and names them in the footer.
 type pane interface {
@@ -109,8 +113,6 @@ func (p tasksPane) hints(add func(k, action string)) {
 		add("v", "verdict")
 	}
 	m.deckHints(add)
-	add("f", "files")
-	add("g", "changes")
 }
 
 // schedulePane is view 3: schedule.yml as a week grid and its jobs.
@@ -264,4 +266,43 @@ func (p treePane) hints(add func(k, action string)) {
 	add("←→", "fold")
 	add("`", "tree/flat")
 	add("n p", "open next / previous")
+}
+
+// keyCap is a key's cap in the footer: ⇥ for tab and ␣ for space, spelled out at the ASCII tier.
+func (m *dashModel) keyCap(k string) string {
+	ascii := m.glyphs == ui.GlyphsASCII || m.glyphs == ui.GlyphsOff
+	switch k {
+	case "tab":
+		if ascii {
+			return "Tab"
+		}
+		return "⇥"
+	case "space":
+		if ascii {
+			return "space"
+		}
+		return "␣"
+	}
+	return k
+}
+
+// tabHint names the pane tab moves the keys to: the file tree from the right, the right pane's own name from the tree.
+func (m *dashModel) tabHint() string {
+	if m.view == scheduleView || (m.tree != nil && m.tree.editing && m.focus == 1) {
+		return ""
+	}
+	to := "file-tree"
+	if m.focus == 1 {
+		switch {
+		case m.preview:
+			to = "file"
+		case m.report != nil:
+			to = "report"
+		case m.view == 1:
+			to = "task graph"
+		default:
+			to = "task dashboard"
+		}
+	}
+	return hint(m.keyCap("tab"), to)
 }

@@ -77,7 +77,7 @@ func (m *dashModel) readMetadata(t Task) tea.Cmd {
 	if cached, ok := m.metadata[cacheKey]; ok && time.Since(cached.at) < time.Minute {
 		return nil
 	}
-	cwd, plans := m.CWD, m.planSource()
+	cwd, plans, bases := m.CWD, m.planSource(), m.stackBases()
 	m.metadataPending = true
 	return func() tea.Msg {
 		meta := taskMetadata{id: t.ID, key: cacheKey, at: time.Now(), branches: strings.Join(t.Branches, ",")}
@@ -90,7 +90,7 @@ func (m *dashModel) readMetadata(t Task) tea.Cmd {
 		}
 		meta.threads = prThreads(cwd, prURL)
 		if _, _, n, ok := prParts(prURL); ok {
-			meta.stack = readStack(cwd, n)
+			meta.stack = readStack(cwd, n, bases)
 		}
 		if linear == "" && len(meta.pr.Tickets) > 0 {
 			linear = meta.pr.Tickets[0]

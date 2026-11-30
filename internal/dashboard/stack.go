@@ -4,6 +4,7 @@ package dashboard
 import (
 	"encoding/json"
 	"fmt"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -51,8 +52,9 @@ func readOpenPRs(dir string) ([]ReviewRequest, error) {
 }
 
 // stackOf is the chain of open pull requests that number sits in, base first: down through each base that is
-// another PR's head, up through the lowest-numbered PR based on each head. One PR alone is no stack.
-func stackOf(prs []ReviewRequest, number int) []ReviewRequest {
+// another PR's head, up through the lowest-numbered PR based on each head, never onto a PR whose head is one of
+// the long-lived bases. One PR alone is no stack.
+func stackOf(prs []ReviewRequest, number int, bases []string) []ReviewRequest {
 	at := slices.IndexFunc(prs, func(r ReviewRequest) bool { return r.Number == number })
 	if at < 0 {
 		return nil
@@ -63,7 +65,7 @@ func stackOf(prs []ReviewRequest, number int) []ReviewRequest {
 	}
 	chain := []ReviewRequest{prs[at]}
 	seen := map[int]bool{number: true}
-	for below, ok := byHead[chain[0].Base]; ok && !seen[below.Number]; below, ok = byHead[chain[0].Base] {
+	for below, ok := byHead[chain[0].Base]; ok && !seen[below.Number] && !isBase(below.Head, bases); below, ok = byHead[chain[0].Base] {
 		seen[below.Number] = true
 		chain = append([]ReviewRequest{below}, chain...)
 	}
@@ -71,7 +73,7 @@ func stackOf(prs []ReviewRequest, number int) []ReviewRequest {
 		top := chain[len(chain)-1]
 		next := -1
 		for i, r := range prs {
-			if r.Base == top.Head && !seen[r.Number] && (next < 0 || r.Number < prs[next].Number) {
+			if r.Base == top.Head && !seen[r.Number] && !isBase(r.Head, bases) && (next < 0 || r.Number < prs[next].Number) {
 				next = i
 			}
 		}
@@ -88,7 +90,7 @@ func stackOf(prs []ReviewRequest, number int) []ReviewRequest {
 }
 
 // readStack is the stack the pull request number sits in, each PR with its review threads; nil when it stands alone.
-func readStack(dir string, number int) []stackPR {
+func readStack(dir string, number int, bases []string) []stackPR {
 	if ghPath() != nil || number <= 0 {
 		return nil
 	}
@@ -96,7 +98,7 @@ func readStack(dir string, number int) []stackPR {
 	if err != nil {
 		return nil
 	}
-	chain := stackOf(prs, number)
+	chain := stackOf(prs, number, bases)
 	if chain == nil {
 		return nil
 	}
@@ -160,4 +162,30 @@ func stackView(parent Task, stack []stackPR, k int) Task {
 		}
 	}
 	return c
+}
+
+// stackConfig is dashboard.yml's stacks block.
+type stackConfig struct {
+	Bases []string `yaml:"bases"` // branch patterns (path.Match) a stack never walks onto: its long-lived bases
+}
+
+// defaultStackBases are the long-lived branches a stack builds on rather than holds.
+var defaultStackBases = []string{"main", "master", "develop", "release/*", "release-*"}
+
+// stackBases are the base patterns dashboard.yml sets, else the defaults.
+func (m *dashModel) stackBases() []string {
+	if s := m.config().Stacks; s != nil && len(s.Bases) > 0 {
+		return s.Bases
+	}
+	return defaultStackBases
+}
+
+// isBase says whether a PR's head is a long-lived base: a stack stops before it.
+func isBase(head string, bases []string) bool {
+	for _, p := range bases {
+		if ok, err := path.Match(p, head); err == nil && ok {
+			return true
+		}
+	}
+	return false
 }

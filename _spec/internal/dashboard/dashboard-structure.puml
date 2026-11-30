@@ -44,6 +44,22 @@
 ' dashboard's own switch, which keeps only what every pane shares (views, f g /,
 ' tab, esc, ?). The state the panes read stays on the model: the strategy picks
 ' the behaviour, it does not move the data.
+'
+' ── FOOTER (2026-11-28) ──────────────────────────────────────────────────
+' "Don't show the f files in the task cards in the dashboard, replace with
+' <spacebar icon> unfold. Hide it even in the bottom row of hint commands; When
+' in the right pane, remove showing f files and g changes and instead show <tab
+' icon> file-tree to the right of ctrl + c. And viceversa, when on the file-tree
+' pane show <tab icon> task dashboard."
+'   Ctrl+C quit   ⇥ <where tab goes>   <the focused pane's keys>   n   ?
+' tabHint names tab's target: file-tree from the right pane; from the tree, the
+' right pane's own name (task dashboard, task graph, file, report). None in view
+' 3 (its left pane is the job) or while the tree's filter takes the keys. The tab
+' hint shows second but is the first dropped when it would cut one of the
+' pane's first three keys. f and g show only on the tree's header ("f See files
+' g See changes"); cards and footers no longer offer them. A stacked card's
+' actions read "t details   ␣ unfold" (␣ fold when open). keyCap draws ⇥ and ␣;
+' the ASCII tier spells Tab and space.
 title Dashboard structure — overlays over panes
 
 component "key / View / resize / paste" as IN <<app>>

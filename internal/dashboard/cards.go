@@ -269,7 +269,14 @@ func (s guestSample) bandUsage() string {
 // cardActions is the card's keys; only the selected card lights its mnemonics.
 func (m *dashModel) cardActions(t Task, selected bool, w ...int) string {
 	type action struct{ key, word string }
-	actions := []action{{"t", "details"}, {"f", "files"}}
+	actions := []action{{"t", "details"}}
+	if m.view == 0 && len(m.stackFor(t)) > 1 {
+		word := "unfold"
+		if m.unfolded[t.ID] {
+			word = "fold"
+		}
+		actions = append(actions, action{m.keyCap("space"), word})
+	}
 	if t.Guest && t.Sandbox != "" {
 		actions = append(actions, action{"p", "ports"})
 	}
@@ -317,10 +324,7 @@ func (m *dashModel) cardActions(t Task, selected bool, w ...int) string {
 		}
 	}
 	for len(parts) > 1 && ansi.StringWidth(strings.Join(parts, "  ")) > w[0] {
-		drop := slices.IndexFunc(actions, func(a action) bool { return a.key == "f" })
-		if drop < 0 {
-			drop = len(parts) - 1
-		}
+		drop := len(parts) - 1
 		parts, actions = slices.Delete(parts, drop, drop+1), slices.Delete(actions, drop, drop+1)
 	}
 	return strings.Join(parts, "  ")

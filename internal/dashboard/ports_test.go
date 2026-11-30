@@ -69,13 +69,16 @@ func TestPOnARunningCardListsItsSbxPortsAndWhatAnswers(t *testing.T) {
 	}
 }
 
-func TestCardActionsMakeRoomByDroppingFilesFirst(t *testing.T) {
+func TestCardActionsMakeRoomByDroppingTheLast(t *testing.T) {
 	m := sampleModel(120, 40, ui.GlyphsSafe)
 	task := Task{ID: "x", Guest: true, Sandbox: "sb", Live: true}
-	if got := ansi.Strip(m.cardActions(task, true, 60)); got != "↵ attach   t details   f files   p ports" {
+	if got := ansi.Strip(m.cardActions(task, true, 60)); got != "↵ attach   t details   p ports" {
 		t.Errorf("wide = %q", got)
 	}
-	if got := ansi.Strip(m.cardActions(task, true, 34)); got != "↵ attach  t details  p ports" || ansi.StringWidth(got) > 34 {
+	if got := ansi.Strip(m.cardActions(task, true, 29)); got != "↵ attach  t details  p ports" {
 		t.Errorf("narrow = %q", got)
+	}
+	if got := ansi.Strip(m.cardActions(task, true, 27)); got != "↵ attach  t details" {
+		t.Errorf("narrower = %q", got)
 	}
 }
