@@ -151,3 +151,20 @@ func TestFleetMainBuildsSeveralTargetsInOneWavePlan(t *testing.T) {
 		t.Errorf("all with an unknown name: code %d, stderr %q, stdout %q", code, stderr.String(), stdout.String())
 	}
 }
+
+func TestFleetMainRefreshesTheValsSnapshotWhenAsked(t *testing.T) {
+	t.Parallel()
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"-vals", "-print", "build"}, noEnv, repoRoot, &stdout, &stderr); code != 0 {
+		t.Fatalf("run(-vals -print build) = %d; stderr:\n%s", code, stderr.String())
+	}
+	want := "# vals\nGET https://www.vals.ai/llms-full.txt > " + filepath.Join(repoRoot, "internal", "vals", "llms-full.txt") + "\n"
+	if stdout.String() != want {
+		t.Errorf("run(-vals -print build) printed\n%s\nwant\n%s", stdout.String(), want)
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"-vals", "deploy", "all"}, noEnv, repoRoot, &stdout, &stderr); code != 2 {
+		t.Errorf("run(-vals deploy all) = %d, want 2: the snapshot refreshes on build only", code)
+	}
+}

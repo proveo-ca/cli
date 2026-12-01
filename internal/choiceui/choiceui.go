@@ -96,6 +96,7 @@ type More struct {
 	ReadOnly bool
 	Filter   bool              // `/` narrows the list by typing
 	Bare     bool              // entries draw without tick boxes
+	Radio    bool              // exactly one entry is on; space moves it
 	Help     map[string]string // an entry's help line; Row.Help answers for an entry it lacks
 	query    string
 	typing   bool
@@ -154,10 +155,15 @@ func (m *More) close() {
 
 // tick is an entry's tick box, or "" on a bare list.
 func (m *More) tick(i int) string {
+	on := i < len(m.On) && m.On[i]
 	switch {
 	case m.Bare:
 		return ""
-	case i < len(m.On) && m.On[i]:
+	case m.Radio && on:
+		return "(•) "
+	case m.Radio:
+		return "( ) "
+	case on:
 		return "[x] "
 	}
 	return "[ ] "
@@ -572,6 +578,25 @@ func (f *Form) Selections(label string) []string {
 		return out
 	}
 	return nil
+}
+
+// ListChoice is the first entry ticked in the list cell opens on the row labelled label; "" when none.
+func (f *Form) ListChoice(label string, cell int) string {
+	for i := range f.Rows {
+		r := &f.Rows[i]
+		if r.Label != label {
+			continue
+		}
+		if m := r.cellMore(cell); m != nil {
+			for j, opt := range m.Options {
+				if j < len(m.On) && m.On[j] && !m.offAt(j) {
+					return opt
+				}
+			}
+		}
+		return ""
+	}
+	return ""
 }
 
 func (f *Form) Selection(label string) string {
@@ -1228,7 +1253,12 @@ func (f *Form) toggleMore(r *Row) {
 	for len(m.On) < len(m.Options) {
 		m.On = append(m.On, false)
 	}
-	m.On[m.At] = !m.On[m.At]
+	if m.Radio {
+		clear(m.On)
+		m.On[m.At] = true
+	} else {
+		m.On[m.At] = !m.On[m.At]
+	}
 	for len(r.On) <= m.Cell {
 		r.On = append(r.On, false)
 	}
@@ -1619,7 +1649,11 @@ func listParts(list *More, esc hintPart) []hintPart {
 	if list.Filter {
 		parts = append(parts, hintPart{"/", "filter", 2})
 	}
-	if !list.ReadOnly {
+	switch {
+	case list.ReadOnly:
+	case list.Radio:
+		parts = append(parts, hintPart{"space", "pick", 2})
+	default:
 		parts = append(parts, hintPart{"space", "toggle", 2})
 	}
 	return append(parts, hintPart{"enter", "close", 9}, esc)

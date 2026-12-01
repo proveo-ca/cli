@@ -76,11 +76,16 @@ func TestAutoLocalModelChecksOnlyTheActiveTier(t *testing.T) {
 	rs := &Spec{Man: manifest.Manifest{Name: "hermes"}}
 	p := &Params{Target: "hermes"}
 	getenv := func(string) string { return "" }
-	if got := autoLocalModel(rs, p, getenv, func() uint64 { return 96 << 30 }); got != want[1] {
-		t.Errorf("96 GB auto-pick = %q, want %q", got, want[1])
+	if got := autoLocalModel(rs, p, getenv, func() uint64 { return 128 << 30 }); got != want[1] {
+		t.Errorf("128 GB auto-pick = %q, want %q", got, want[1])
 	}
 	if !slices.Equal(*asked, want) {
 		t.Errorf("fit candidates = %v, want %v", *asked, want)
+	}
+	*asked = nil
+	autoLocalModel(rs, p, getenv, func() uint64 { return 96 << 30 })
+	if !slices.Equal(*asked, want[:1]) {
+		t.Errorf("96 GB fit candidates = %v; Flash Next waits for 128 GiB, so only Ripple is asked", *asked)
 	}
 	*asked = nil
 	autoLocalModel(rs, p, getenv, func() uint64 { return 16 << 30 })

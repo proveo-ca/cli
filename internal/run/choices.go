@@ -80,6 +80,7 @@ func (p *Params) promptChoices(man manifest.Manifest, lookup func(string) string
 	}
 	if v := form.Selection(rowModel); v != "" {
 		p.applySource(v, hasAuth)
+		p.applyBestModel(form, v)
 	}
 	if v := form.Selection(evidenceLabel); v != "" {
 		p.Evidence = evidenceOf(v)
@@ -98,6 +99,7 @@ func (p *Params) runRows(man manifest.Manifest, lookup func(string) string, home
 	agent := []choiceui.Row{credentialsRow(inv)}
 	auth, hasAuth := authRow(man, lookup, p.Target, homeRoot, p.HostEnvFile, p.AuthVar)
 	if r, ok := sourceRow(man, auth, hasAuth, p.LocalModel, tier); ok {
+		p.attachBestModels(&r, provider.Detect(lookup))
 		agent = append(agent, r)
 	}
 	execution := append(p.addonRow(man, rowExecution), repoTrustRow(p.MiseTrust, p.MiseTrustSet))

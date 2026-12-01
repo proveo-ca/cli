@@ -1,0 +1,58 @@
+---
+config:
+  xyChart:
+    width: 980
+    height: 720
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#8b5cf6, #0a84ff, #06b6d4, #22c55e, #eab308, #ef4444, #ffffff"
+---
+%% purpose: GPQA Diamond, % accuracy, for every model selection, two per memory class, pico → large (2026-11-30).
+%% FOURTH CHART (2026-11-30): owner: "If we can get a 2nd non-coding benchmark that'd be ideal, 4 benchmarks total",
+%% then picked "GPQA Diamond". It had the widest coverage of the candidates checked: 8/12 with one variant (Diamond),
+%% against τ²-bench 4/12, BrowseComp 4/12 and HLE ~5/12 (its cards mix no-tools, with-tools and Diamond-only runs).
+%% Not agentic: it measures graduate-level science reasoning, and frontier models crowd 88–96%.
+%% ALL SELECTIONS (2026-11-30): the 12 bars match terminal-bench-4.mermaid; a model with no score draws a 0 bar.
+%% FLAGS (2026-11-30): 🇺🇸 Liquid AI, NVIDIA, Thinking Machines, Ricursive, Google, Anthropic ·
+%% 🇨🇳 OpenBMB, Xiaomi, Alibaba, Z.ai, Moonshot.
+%% Each bar shows Vals' score where Vals runs the model (V), else its own card's, else another vendor's card (†).
+%% V: Vals' GPQA board (Diamond, as of 2026-09-01). The abliterated builds publish none.
+%% Vendor-reported scores use each vendor's own settings, so cross-card comparisons are approximate. Notes per bar:
+%%   LFM3-1.7B: its card; LFM3's table also lists MiniCPM5-2B at 65.15
+%%   MiniCPM5-2B: its card marks the score †, unexplained in the excerpt read
+%%   Qwen 3.8 27B: Vals 88.89; its card reports 89.2
+%%   Ripple-65B: post-trained table; the base model's 5-shot CoT EM row reads 38.4
+%%   Qwen3.8-Flash-Next: its card, which also lists Qwen 3.8 27B at 89.2
+%%   GLM-5.3: Vals 88.13; Kimi K3.1 Pro's card lists 91.7 (max effort)
+%%   Claude Opus 5.5 †: Moonshot's run on the Kimi K3.1 Pro card (max effort, with fallback); Anthropic's post lists none
+%%   Kimi K3.1 Pro: its card (max effort)
+%% No data (0 bar), checked 2026-11-30: Bolt E4B, MiMo-V2.6 9B, Inkling 2 Mini (no GPQA row on their cards; not on Vals'
+%% GPQA board, which froze before Inkling 2 Mini), Gemini 4 Hydrogen (its card defers to Gemini 4 Carbon's).
+%% Source per bar, card or Vals (xychart draws no notes or links, so they live here):
+%%   LFM3-1.7B: card · https://huggingface.co/LiquidAI/LFM3-1.7B
+%%   MiniCPM5-2B: card · https://huggingface.co/openbmb/MiniCPM5-2B
+%%   Qwen 3.8 27B: Vals alibaba/qwen3.8-27b · https://vals.ai/benchmarks/gpqa
+%%   Ripple-65B: card · https://huggingface.co/ricursiveAI/Ripple-65B-Preview
+%%   Qwen3.8-Flash-Next: card · https://huggingface.co/Qwen/Qwen3.8-Flash-Next
+%%   GLM-5.3: Vals zai/glm-5.3 · https://vals.ai/benchmarks/gpqa
+%%   Claude Opus 5.5 †: card · https://huggingface.co/moonshotai/Kimi-K3.1-Pro (Moonshot's run)
+%%   Kimi K3.1 Pro: card · https://huggingface.co/moonshotai/Kimi-K3.1-Pro
+%% Sources: _spec/model-benchmarks/sources.md · ranges: _spec/model-ranges.md
+xychart-beta horizontal
+  title "GPQA Diamond % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 3.8 27B · 88.89 V", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium · 🇺🇸 Gemini 4 Hydrogen · no data", "medium · 🇨🇳 GLM-5.3 · 88.13 V", "large · 🇺🇸 Claude Opus 5.5 · 93.9 †", "large · 🇨🇳 Kimi K3.1 Pro · 94.2"]
+  y-axis "score" 0 --> 100
+  %% pico
+  bar [63.37, 70.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  %% nano
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  %% mini
+  bar [0, 0, 0, 0, 0, 88.89, 0, 0, 0, 0, 0, 0]
+  %% small
+  bar [0, 0, 0, 0, 0, 0, 85.2, 91.7, 0, 0, 0, 0]
+  %% medium
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 88.13, 0, 0]
+  %% large
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 93.9, 94.2]
+  %% mask: zero bars still draw at a minimum width; this background-coloured series hides them
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

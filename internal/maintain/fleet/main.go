@@ -3,19 +3,23 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/proveo-ca/proveo/internal/cdn/release"
 	"github.com/proveo-ca/proveo/internal/maintain"
 	"github.com/proveo-ca/proveo/internal/ui"
+	"github.com/proveo-ca/proveo/internal/vals"
 )
 
-const usage = "usage: fleet [-tag=<tag>] [-no-cache] [-print] [-cli [-cli-version=<vX.Y.Z>] [-yes]] build|deploy|test [<target>...|all]"
+const usage = "usage: fleet [-tag=<tag>] [-no-cache] [-print] [-vals] [-cli [-cli-version=<vX.Y.Z>] [-yes]] build|deploy|test [<target>...|all]"
 
 func main() {
 	cwd, err := os.Getwd()
@@ -37,6 +41,7 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 	cli := fs.Bool("cli", false, "build: go install the CLI; deploy: publish and tag from an approved commit")
 	cliVersion := fs.String("cli-version", "", "deploy -cli: explicit vX.Y.Z")
 	yes := fs.Bool("yes", false, "deploy -cli: answer the release confirmation")
+	refreshVals := fs.Bool("vals", false, "build: first rewrite internal/vals/llms-full.txt from Vals AI's feed")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -45,11 +50,21 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 	}
 	rest := fs.Args()
 	if len(rest) == 0 || (rest[0] != "build" && rest[0] != "deploy" && rest[0] != "test") ||
-		(len(rest) == 1 && !*cli && rest[0] != "test") || (*cli && rest[0] == "test") {
+		(len(rest) == 1 && !*cli && !*refreshVals && rest[0] != "test") || (*cli && rest[0] == "test") ||
+		(*refreshVals && rest[0] != "build") {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
 	pr := ui.New(stderr)
+	if *refreshVals {
+		if err := valsVerb(*printOnly, cwd, stdout, pr); err != nil {
+			pr.Failf("%v", err)
+			return 1
+		}
+		if len(rest) == 1 && !*cli {
+			return 0
+		}
+	}
 	if *cli && rest[0] == "deploy" {
 		if err := release.ValidVersion(*cliVersion); err != nil {
 			pr.Failf("%v; use mise run deploy [<target>] --cli vX.Y.Z", err)
@@ -82,6 +97,28 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 		return 1
 	}
 	return 0
+}
+
+// valsVerb rewrites the tracked Vals AI snapshot, or prints the request it would make.
+// SPEC: _spec/internal/vals/best-models.puml (SNAPSHOT)
+func valsVerb(printOnly bool, root string, stdout io.Writer, pr *ui.Printer) error {
+	path := filepath.Join(root, "internal", "vals", "llms-full.txt")
+	if printOnly {
+		fmt.Fprintln(stdout, "# vals")
+		fmt.Fprintf(stdout, "GET %s > %s\n", vals.URL, path)
+		return nil
+	}
+	f, err := vals.Refresh(context.Background(), http.DefaultClient, vals.URL, path)
+	if err != nil {
+		return err
+	}
+	var dates []string
+	for _, family := range vals.Families {
+		b, _ := f.Current(family)
+		dates = append(dates, b.Name+" "+b.Updated)
+	}
+	pr.Okf("rewrote %s (%s); land it by PR before deploy --cli", path, strings.Join(dates, ", "))
+	return nil
 }
 
 // cliVerb runs or previews the requested CLI operation.

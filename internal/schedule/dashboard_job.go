@@ -86,16 +86,22 @@ var ReviewArgs = []string{"--read-only-shares", "--addon", "chrome"}
 // ReviewBudget is how long a review run may take: a review map and a demo recording outrun the default budget.
 const ReviewBudget = "90m"
 
-// NewReviewJob snapshots a headless review of a pull request: the PR as the ticket, the rendered prompt as plain input.
-func NewReviewJob(home, cwd, target, prURL, label, prompt string) (string, Job, error) {
+// NewReviewJob snapshots a headless review of a pull request: the PR as the ticket, the rendered prompt as plain input,
+// and model as the run's --model; "" keeps the harness default.
+// SPEC: _spec/internal/dashboard/review-requests.puml (REVIEW MODEL)
+func NewReviewJob(home, cwd, target, prURL, label, prompt, model string) (string, Job, error) {
 	if !strings.Contains(prURL, "/pull/") {
 		return "", Job{}, fmt.Errorf("%q is not a pull request URL", prURL)
 	}
 	if strings.TrimSpace(prompt) == "" {
 		return "", Job{}, fmt.Errorf("a review needs a prompt")
 	}
+	args := slices.Clone(ReviewArgs)
+	if model = strings.TrimSpace(model); model != "" {
+		args = append(args, "--model", model)
+	}
 	return newJob(home, prompt, Job{Target: target, New: true, Task: strings.TrimSpace(label), Ticket: prURL, Workdir: cwd,
-		Mode: "plain", Phase: "Review", Budget: ReviewBudget, Args: slices.Clone(ReviewArgs)})
+		Mode: "plain", Phase: "Review", Budget: ReviewBudget, Args: args})
 }
 
 // DropReviewJob forgets a dashboard review job: its queue entry and its job snapshot. The logs stay.

@@ -1,0 +1,61 @@
+---
+config:
+  xyChart:
+    width: 980
+    height: 720
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#8b5cf6, #0a84ff, #06b6d4, #22c55e, #eab308, #ef4444, #ffffff"
+---
+%% purpose: Terminal-Bench 4.0 for every model selection, two per memory class, pico → large (2026-11-30).
+%% TB 4.0 SWITCH (2026-11-30): this chart replaces terminal-bench-2.1.mermaid. Owner: "Switch to TB 4.0".
+%% ALL SELECTIONS (2026-11-30): owner: "Always show all our model selections (2 for each range), and show a `0` value
+%% bar if it has no data (attach no data next to the name)". Every chart draws the same 12 bars in the same order,
+%% non-CN then CN per class.
+%% FLAGS (2026-11-30): a flag before each name marks the developer's country; owner: "<emoji country of origin> +
+%% model name skip CN and non-cn". 🇺🇸 Liquid AI, NVIDIA, Thinking Machines, Ricursive, Google, Anthropic ·
+%% 🇨🇳 OpenBMB, Xiaomi, Alibaba, Z.ai, Moonshot.
+%% RE-TABLE (2026-11-30): classes measure weights in RAM at ~4.5 bits per parameter, as the presets run; owner chose
+%% "4-bit, like the presets". medium is 256–512 GB (~455–910B params), large 512 GB–2 TB (~0.9–3.6T params).
+%% References: Gemini 4 Hydrogen and GLM-5.3 (medium); Claude Opus 5.5 and Kimi K3.1 Pro (large). The ranges, sizes
+%% and evidence are tabled in sources.md (RE-TABLE).
+%% Presets show Vals' score where Vals runs the base model (V), else a TB 4.0 score from a card (†); the abliterated
+%% builds publish none.
+%% † a score from another vendor's card. V: Vals' Terminal-Bench 4.0 board (mini-swe-agent, avg@3, 66 tasks, as of
+%% 2026-11-19).
+%% Harnesses differ between V and † bars, so cross-source comparisons are approximate. Notes per bar:
+%%   Inkling 2 Mini: Vals, mini-swe-agent, avg@3; its card reports 5.6 (mini-swe-agent v2.4.6)
+%%   Qwen 3.8 27B: Thinking Machines' run on the Inkling 2 Mini card, mini-swe-agent v2.4.6; absent from Qwen's card and Vals' TB 4.0 board
+%%   Qwen3.8-Flash-Next: NVIDIA's run on the Nemotron 3.5 Super card, row "Terminal Bench 4 [offline]", harness not stated
+%%   Gemini 4 Hydrogen: Vals; Google's fast tier; size [Speculation] 0.6–2.3T by price, so it may sit in large
+%%   GLM-5.3: Vals; 744B total, 40B active [Inference], ~420 GB at 4.5 bits
+%%   Claude Opus 5.5: Vals; size [Speculation] ~3T (Opus 5 estimate), ~116B active by price, ~1.7 TB at 4.5 bits
+%%   Kimi K3.1 Pro: Vals; its card reports a Claude Code run; 2.78T total, 104B active, 1,561 GB native INT4 checkpoint
+%% No data (0 bar): LFM3-1.7B, MiniCPM5-2B, Bolt E4B, MiMo-V2.6 9B, Ripple-65B (no TB 4.0 row on any card; not on Vals).
+%% Source per bar, card or Vals (xychart draws no notes or links, so they live here):
+%%   Inkling 2 Mini: Vals thinkingmachines/inkling-mini-1117 · https://vals.ai/benchmarks/terminal-bench-4
+%%   Qwen 3.8 27B †: card · https://huggingface.co/thinkingmachines/Inkling-2-Mini (Thinking Machines' run)
+%%   Qwen3.8-Flash-Next †: card · https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16 (NVIDIA's run)
+%%   Gemini 4 Hydrogen: Vals google/gemini-4-hydrogen · https://vals.ai/benchmarks/terminal-bench-4
+%%   GLM-5.3: Vals zai/glm-5.3 · https://vals.ai/benchmarks/terminal-bench-4 · weights https://huggingface.co/zai-org/GLM-5.3
+%%   Claude Opus 5.5: Vals anthropic/claude-opus-5-5 · https://vals.ai/benchmarks/terminal-bench-4
+%%   Kimi K3.1 Pro: Vals kimi/kimi-k3.1-pro · https://vals.ai/benchmarks/terminal-bench-4 · weights https://huggingface.co/moonshotai/Kimi-K3.1-Pro
+%% Sources: _spec/model-benchmarks/sources.md · presets: internal/run/model_row.go (localModels)
+xychart-beta horizontal
+  title "TB 4.0 % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · no data", "pico · 🇨🇳 MiniCPM5-2B · no data", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · 6.57 V", "mini · 🇨🇳 Qwen 3.8 27B · 5.6 †", "small · 🇺🇸 Ripple-65B · no data", "small · 🇨🇳 Qwen3.8-Flash-Next · 20.71 †", "medium · 🇺🇸 Gemini 4 Hydrogen · 54.04 V", "medium · 🇨🇳 GLM-5.3 · 38.89 V", "large · 🇺🇸 Claude Opus 5.5 · 65.15 V", "large · 🇨🇳 Kimi K3.1 Pro · 63.64 V"]
+  y-axis "score" 0 --> 100
+  %% pico
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  %% nano
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  %% mini
+  bar [0, 0, 0, 0, 6.57, 5.6, 0, 0, 0, 0, 0, 0]
+  %% small
+  bar [0, 0, 0, 0, 0, 0, 0, 20.71, 0, 0, 0, 0]
+  %% medium
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 54.04, 38.89, 0, 0]
+  %% large
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65.15, 63.64]
+  %% mask: zero bars still draw at a minimum width; this background-coloured series hides them
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

@@ -73,6 +73,7 @@ type localModel struct {
 	floors                  map[string]string // "" any version; ollamaUnreleased none yet
 	imports                 map[string]sbx.Import
 	tier, column            int
+	minGiB                  uint64 // host capacity the model needs above its tier's floor; 0 is the floor
 }
 
 // localModels are the row's local choices; per tier and column the first one the host's Ollama serves wins.
@@ -86,7 +87,7 @@ var localModels = []localModel{
 		lead: "Qwen3.8-Flash-Next 125B-A6B abliterated v2 (huihui), a ~87 GiB import", released: "2026-08-24", abliterated: true,
 		tags:    map[string]string{"": "proveo/qwen3.8-flash-next-abliterated:125b-a6b-ud-iq4_xs"},
 		builds:  map[string]string{"": "GGUF"},
-		imports: map[string]sbx.Import{"": importFlashNextAbliterated}, tier: tierSmall, column: 3},
+		imports: map[string]sbx.Import{"": importFlashNextAbliterated}, tier: tierSmall, column: 3, minGiB: 128},
 	{name: "Inkling", repo: "inkling-2-mini", short: "inkling", size: "26B-A5B",
 		lead: "Inkling 2 Mini 26B-A5B uncensored (AtomicChat)", released: "2026-11-20", abliterated: true,
 		tags:   map[string]string{"": "hf.co/AtomicChat/Inkling-2-Mini-Uncensored-GGUF:IQ3_S"},
@@ -216,12 +217,14 @@ func ollamaRelease(version string) ([]int, bool) {
 	return out, true
 }
 
-// lineupFor is what the row offers at tier: per column, the first model platform's Ollama at version serves.
-func lineupFor(tier int, platform, version string) []localModel {
+// lineupFor is what the row offers at tier: per column, the first model platform's Ollama at version serves
+// and a host of capacity bytes holds.
+// SPEC: _spec/internal/sbx/host-inference.puml (FLASH-NEXT FLOOR)
+func lineupFor(tier int, capacity uint64, platform, version string) []localModel {
 	var out []localModel
 	taken := map[int]bool{}
 	for _, m := range localModels {
-		if m.tier != tier || taken[m.column] || !m.servedBy(platform, version) {
+		if m.tier != tier || taken[m.column] || !m.servedBy(platform, version) || capacity < m.minGiB<<30 {
 			continue
 		}
 		taken[m.column] = true
@@ -230,7 +233,12 @@ func lineupFor(tier int, platform, version string) []localModel {
 	return out
 }
 
-func lineup(tier int) []localModel { return lineupFor(tier, ollamaPlatform(), hostOllamaVersion()) }
+// hostCapacity is the host's accelerator memory, read once per process.
+var hostCapacity = sync.OnceValue(sbx.HostAcceleratorCapacity)
+
+func lineup(tier int) []localModel {
+	return lineupFor(tier, hostCapacity(), ollamaPlatform(), hostOllamaVersion())
+}
 
 // preferred lists every preset, the ones this host's lineups serve first, so a label two builds share names the served one.
 func preferred() []localModel {

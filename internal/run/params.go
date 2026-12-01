@@ -50,7 +50,8 @@ type Params struct {
 	portsAsked                                                                   bool // the form drew the ports row
 	Apps                                                                         []devports.AndroidApp
 	discoveredApps                                                               []devports.AndroidApp
-	appsAsked                                                                    bool // the form drew the apps row
+	appsAsked                                                                    bool              // the form drew the apps row
+	bestFlags                                                                    map[string]string // a best-model list entry → its --model value
 }
 
 // clone copies p deeply enough that a later page cannot change the original.
@@ -63,6 +64,7 @@ func (p Params) clone() Params {
 	p.discoveredApps = slices.Clone(p.discoveredApps)
 	p.Roles = maps.Clone(p.Roles)
 	p.RolesRemembered = maps.Clone(p.RolesRemembered)
+	p.bestFlags = maps.Clone(p.bestFlags)
 	return p
 }
 

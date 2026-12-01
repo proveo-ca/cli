@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -20,10 +21,12 @@ import (
 
 	"github.com/proveo-ca/proveo/internal/backend/sandbox"
 	"github.com/proveo-ca/proveo/internal/proveohome"
+	"github.com/proveo-ca/proveo/internal/provider"
 	"github.com/proveo-ca/proveo/internal/results"
 	"github.com/proveo-ca/proveo/internal/run"
 	"github.com/proveo-ca/proveo/internal/schedule"
 	"github.com/proveo-ca/proveo/internal/ui"
+	"github.com/proveo-ca/proveo/internal/vals"
 )
 
 // EnvScheduleNow pins the scheduler's clock (RFC 3339); tests use it, operators never need to.
@@ -375,13 +378,13 @@ func printScheduledRun(argv []string, dir string) error {
 // scheduleReviewCmd queues a headless review of a pull request; the dashboard's review-required cards call it.
 // SPEC: _spec/internal/dashboard/review-requests.puml
 func scheduleReviewCmd() *cobra.Command {
-	var target, title, promptFile string
+	var target, title, promptFile, model string
 	cmd := &cobra.Command{
 		Use:    "review <pr-url>",
 		Short:  "Queue a headless, read-only review of a pull request",
 		Hidden: true,
 		Args:   cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			home := proveohome.Root(os.Getenv)
 			prompt, err := os.ReadFile(promptFile)
 			if err != nil {
@@ -394,7 +397,7 @@ func scheduleReviewCmd() *cobra.Command {
 			if real, err := filepath.EvalSymlinks(cwd); err == nil {
 				cwd = real
 			}
-			name, j, err := schedule.NewReviewJob(home, cwd, target, args[0], title, string(prompt))
+			name, j, err := schedule.NewReviewJob(home, cwd, target, args[0], title, string(prompt), reviewModel(cmd.Context(), target, model))
 			if err != nil {
 				return err
 			}
@@ -408,8 +411,25 @@ func scheduleReviewCmd() *cobra.Command {
 	cmd.Flags().StringVar(&target, "target", "claudecode", "harness that runs the review")
 	cmd.Flags().StringVar(&title, "title", "", "task label for the review")
 	cmd.Flags().StringVar(&promptFile, "prompt-file", "", "file holding the review's opening prompt")
+	cmd.Flags().StringVar(&model, "model", "", "the review's --model; empty takes the harness's best model on Vals AI's boards")
 	_ = cmd.MarkFlagRequired("prompt-file")
 	return cmd
+}
+
+// reviewModel is explicit when set, else target's Terminal-Bench pick, else its Vals Index pick, else "".
+// SPEC: _spec/internal/vals/best-models.puml (WHERE A PICK APPLIES)
+func reviewModel(ctx context.Context, target, explicit string) string {
+	if explicit = strings.TrimSpace(explicit); explicit != "" {
+		return explicit
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	feed := vals.NewLoader(filepath.Join(run.StateDir(), "vals")).Load(ctx)
+	if pick, ok := vals.ReviewPick(feed, target, provider.Detect(os.Getenv)); ok {
+		return pick.Flag
+	}
+	return ""
 }
 
 // scheduleDropReviewCmd forgets a review run that failed: its sandbox, its instance, its queue entry and its job.

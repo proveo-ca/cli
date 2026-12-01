@@ -58,6 +58,34 @@
 ' Claude Code runs reviews because /review-map and /review-demo are its skills.
 ' <proveo home>/review-templates.json replaces the three defaults.
 '
+' REVIEW MODEL (2026-11-30): "Reviews are being done with Sonnet, as it is the
+' default model. Have them be done by Fable latest version instead."
+'   cause      a review job launched `claude` with no --model, so the account's
+'              default (Sonnet) reviewed.
+'   pin        `proveo schedule review` resolves a model (reviewModel) and
+'              NewReviewJob appends `--model <id>` to the job's `proveo run`
+'              args; applyRemoteModel forwards it as the harness's native flag.
+'   pick       SUPERSEDED the same day: a hard-coded "fable" alias became the
+'              harness's Vals AI pick. The operator asked for "the best model
+'              available" per harness, and for "TB4, else Vals Index".
+'              Terminal-Bench decides, then the Vals Index, then no pin.
+'              Today claudecode → claude-fable-5-2. A hidden --model flag on
+'              `schedule review` overrides it. _spec/internal/vals/best-models.puml.
+'   alias      MEASURED in Claude Code 2.1.332: "fable" is an alias that
+'              resolves through ANTHROPIC_DEFAULT_FABLE_MODEL, else the build's
+'              fable52 entry (claude-fable-5-2). It is no longer used: the pick
+'              names an id that both Vals and models.dev list.
+'   Args       the pin rides in Args, not Job.Model: RunArgv routes a value
+'              without provider/ to --local-model, an Ollama tag.
+'   scope      the pick is per harness: an Anthropic id never reaches codex,
+'              and hermes or cursor get no pin. The adversarial-reviewer
+'              subagent is `model: inherit`, so it reviews on the pick too.
+'   MEASURED   `proveo run claudecode --print … --model fable` prints
+'              `claude --dangerously-skip-permissions --strict-mcp-config
+'              --model fable`. An id takes the same path.
+'   tests      TestAReviewRunsOnTheModelItWasGiven,
+'              TestAReviewTakesItsHarnessBestModelUnlessTold.
+'
 ' TEMPLATES, MEASURED 2026-11-25: of 412 proveo-saved Claude Code sessions
 ' (~/.proveo/.claude/projects), 214 carry the operator's own text and nearly
 ' all are review prompts; host ~/.claude had none about a PR; codex had 1;
