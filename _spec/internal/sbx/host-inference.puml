@@ -321,6 +321,13 @@ skinparam noteTextAlignment left
 ' hint recommends the 128 GB hardware class. The 96 GB menu threshold
 ' determines availability. Launch still sizes the chosen tag and context
 ' against memory free at the time of launch.
+' FLASH-NEXT FLOOR (2026-11-30): SUPERSEDES the 96 GB threshold for Flash Next.
+' MEASURED on Hugging Face: its UD-IQ4_XS weights are 93.68 GB, which need
+' ~128 GiB with KV cache and the OS. Owner chose "Gate Flash-Next at 128 GiB".
+' localModel.minGiB holds the floor, and lineupFor drops a model when the
+' host's capacity is below it. A 96–127 GiB host draws small's CN column
+' empty; Ripple (45.75 GB) still fits at 96. The auto-pick asks the same lineup.
+' Tests: TestFlashNextWaitsFor128GiB, TestAutoLocalModelChecksOnlyTheActiveTier.
 ' https://ollama.com/library/nemotron-3.5-super/tags
 ' https://ollama.com/library/qwen3.8-flash-next/tags
 ' https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4

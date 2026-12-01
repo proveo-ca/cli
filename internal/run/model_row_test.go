@@ -433,11 +433,11 @@ func TestMiniColumnTwoIsTheInklingImportOnAppleSilicon(t *testing.T) {
 		{"linux/amd64", "99.0.0", []string{"Qwen 3.8"}},
 		{"darwin/amd64", "0.40.17", []string{"Qwen 3.8"}},
 	} {
-		if got := names(lineupFor(tierMini, c.platform, c.version)); !slices.Equal(got, c.want) {
+		if got := names(lineupFor(tierMini, 512<<30, c.platform, c.version)); !slices.Equal(got, c.want) {
 			t.Errorf("Ollama %q on %s offers %v, want %v", c.version, c.platform, got, c.want)
 		}
 	}
-	if got := lineupFor(tierMini, "darwin/arm64", "0.40.17"); got[0].repo != "inkling-2-mini-mlx" {
+	if got := lineupFor(tierMini, 512<<30, "darwin/arm64", "0.40.17"); got[0].repo != "inkling-2-mini-mlx" {
 		t.Errorf("column 2 = %s, want the MLX import, not the GGUF Ollama cannot load", got[0].repo)
 	}
 }
@@ -447,7 +447,7 @@ func TestEveryRangeOffersItsPair(t *testing.T) {
 	for tier, want := range map[int][]string{
 		tierSmall: {"Ripple", "Flash Next"}, tierNano: {"Bolt", "MiMo"}, tierPico: {"LFM3", "MiniCPM5"}, 0: nil,
 	} {
-		if got := names(lineupFor(tier, "linux/amd64", "0.40.17")); !slices.Equal(got, want) {
+		if got := names(lineupFor(tier, 512<<30, "linux/amd64", "0.40.17")); !slices.Equal(got, want) {
 			t.Errorf("%s offers %v, want %v", cmp.Or(tierName(tier), "below pico"), got, want)
 		}
 	}
@@ -631,8 +631,19 @@ func TestTheSmallRangeOffersRippleFromOllama0_40_16(t *testing.T) {
 	for version, want := range map[string][]string{
 		"0.40.16": {"Ripple", "Flash Next"}, "0.40.17-rc4": {"Ripple", "Flash Next"}, "0.40.15": {"Flash Next"}, "": {"Flash Next"},
 	} {
-		if got := names(lineupFor(tierSmall, "linux/amd64", version)); !slices.Equal(got, want) {
+		if got := names(lineupFor(tierSmall, 512<<30, "linux/amd64", version)); !slices.Equal(got, want) {
 			t.Errorf("Ollama %q offers %v in small, want %v", version, got, want)
+		}
+	}
+}
+
+func TestFlashNextWaitsFor128GiB(t *testing.T) {
+	t.Parallel()
+	for gib, want := range map[uint64][]string{
+		96: {"Ripple"}, 127: {"Ripple"}, 128: {"Ripple", "Flash Next"}, 512: {"Ripple", "Flash Next"},
+	} {
+		if got := names(lineupFor(tierSmall, gib<<30, "linux/amd64", "0.40.16")); !slices.Equal(got, want) {
+			t.Errorf("a %d GiB host offers %v in small, want %v: Flash Next's 93.7 GB of weights need ~128 GiB", gib, got, want)
 		}
 	}
 }
