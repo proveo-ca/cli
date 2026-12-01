@@ -25,16 +25,7 @@ Owner: "Re-table the ranges, their parameters their memory requirements and the 
 than Sonnet 5.5 on total and active params), Kimi K3.1 Pro over Qwen 4 Max for large 🇨🇳 (open weights fix its
 footprint; TB 4.0 63.64 vs 48.48), "4-bit, like the presets" as the one yardstick, and "Gate Flash-Next at 128 GiB".
 
-| | pico | nano | mini | small | medium | large |
-|---|---|---|---|---|---|---|
-| Bracket | 6–8 GiB host | 8–24 GiB host | 24–96 GiB host | 96–256 GiB host; Flash-Next from 128 | 256–512 GB of weights at ~4.5 bits | 512 GB–2 TB of weights at ~4.5 bits |
-| Params | 1.7–2.5B | 7.9–9.4B | 26–28B | 65–180B | ~455–910B | ~0.9–3.6T |
-| 🇺🇸 | LFM3-1.7B | Bolt E4B | Inkling 2 Mini | Ripple-65B | Gemini 4 Hydrogen | Claude Opus 5.5 |
-| 🇺🇸 size | 1.72B · Q8_0 1.84 GB | 7.9B · Q4_K_M 5.30 GB | 26.3B · IQ3_S ~13.4 GB (MLX 20.2 GB) | 64.7B · Q5_K_M 45.75 GB | [Speculation] 0.6–2.3T, 47B active → 0.34–1.3 TB | [Speculation] ~3T (1.5–5.6T), ~116B active → ~1.7 TB |
-| 🇨🇳 | MiniCPM5-2B | MiMo-V2.6 9B | Qwen 3.8 27B | Qwen3.8-Flash-Next | GLM-5.3 | Kimi K3.1 Pro |
-| 🇨🇳 size | 2.51B · Q6_K 2.07 GB | 9.4B · IQ4_XS 5.19 GB | 27.8B · Q4_K_M 16.55 GB | 125B-A6B (HF counts 180B) · UD-IQ4_XS 93.68 GB | 744B, 40B active → ~420 GB | 2.78T, 104B active → 1,561 GB (native INT4) |
-| RAM needed | ~3–4 GB | ~8 GB | ~20–28 GB | ~62 GB · ~128 GB | — | — |
-| Verdict | fits | at the floor | MLX Inkling needs >24 GiB | Flash-Next gated at 128 GiB | Hydrogen may be large | Opus within ±3× |
+The table lives in `_spec/model-ranges.md` (owner: "Keep this table in @_spec/"), with every benchmark as a row.
 
 Method: preset sizes are the GGUF files on Hugging Face (2026-11-30); params are safetensors totals. [Inference] RAM
 needed ≈ (weights + KV cache and runtime) ÷ ~0.75, the GPU's default share of macOS unified memory. Reference sizes at
@@ -88,6 +79,7 @@ Boards (read 2026-11-30):
 |---|---|---|---|
 | Terminal-Bench 4.0 https://vals.ai/benchmarks/terminal-bench-4 | 2026-11-19 | mini-swe-agent, avg@3 | 66, none shared with 2.1 |
 | SWE-bench Verified https://vals.ai/benchmarks/swebench | 2026-09-01 | bash-only agent | 500 |
+| GPQA Diamond https://vals.ai/benchmarks/gpqa | 2026-09-01 | multiple choice | 198 |
 
 Vals runs no instruction-following board: 0 of the 69 board pages name IFBench, IFEval or instruction following.
 
@@ -149,6 +141,7 @@ GPT-6 Luna's estimates (740–1,200 GB at FP8) put it in large.
 | terminal-bench-4.mermaid (agentic) | 3/8 | LFM3-1.7B, MiniCPM5-2B, MiMo-V2.6, Ripple-65B, Bolt E4B (no data bars) | Inkling 2 Mini + 4 references |
 | swe-bench-verified.mermaid (agentic coding) | 7/8 | Bolt E4B (no data bar) | Qwen 3.8 27B + GLM-5.3 |
 | ifbench.mermaid (instruction following) | 6/8 | Inkling 2 Mini, MiMo-V2.6 (no data bars) | none |
+| gpqa-diamond.mermaid (science reasoning) | 6/8 | Bolt E4B, MiMo-V2.6, Inkling 2 Mini (no data bars) | Qwen 3.8 27B + GLM-5.3; Opus 5.5 † from the Kimi K3.1 Pro card |
 
 No benchmark covers all 8 presets, from a vendor or a third party (checked 2026-11-21, incl. the Artificial
 Analysis Intelligence Index v5.0.1 at 5/8; Vals at 2/8 on 2026-11-30). Bolt's card has no coding or agentic rows, so
