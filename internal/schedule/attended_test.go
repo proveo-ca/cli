@@ -54,8 +54,11 @@ func TestNewAttendedJobSnapshotsTheCardFlags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(name, "codex-") || j.Task != name || j.Mode != ModeAttended || !j.New {
-		t.Fatalf("job %s = %+v", name, j)
+	if !strings.HasPrefix(name, "codex-") || j.Task != "" || j.Mode != ModeAttended || !j.New {
+		t.Fatalf("job %s = %+v; a blank card keeps a blank task, not its key", name, j)
+	}
+	if argv := j.RunArgv("/bin/proveo"); slices.Contains(argv, "--task") {
+		t.Errorf("argv %q: a blank task passes no --task, so the sandbox is named <harness>-adhoc-<id>", argv)
 	}
 	var stored Job
 	b, err := os.ReadFile(filepath.Join(home, "dashboard-jobs", name, "job.json"))
