@@ -980,6 +980,7 @@ func launchSandbox(rs *Spec, p *Params, d Deps, cdpEnv []string) error {
 			Text:   fmt.Sprintf("dependency trees — %d cross into the sandbox as the host built them", dropped),
 			Detail: []string{why}})
 	}
+	rs.Workspace.Items = append(rs.Workspace.Items, sandbox.MissingSkillsItems(rs.Man, proveohome.UserHome(os.Getenv))...)
 	browserOn := hasAddon(p.Addons, addonBrowser)
 	servedModel := p.LocalModel
 	if rs.Model.HostLLM {
