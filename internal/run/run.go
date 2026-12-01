@@ -1026,7 +1026,11 @@ func launchSandbox(rs *Spec, p *Params, d Deps, cdpEnv []string) error {
 			return true
 		})
 	}
-	ports, unpublished := planPorts(plans, rs.Choices.PortsRoot, p.PrintOnly)
+	own := ""
+	if rs.Backend.Instance != nil {
+		own = rs.Backend.Instance.Name
+	}
+	ports, unpublished := planPorts(plans, rs.Choices.PortsRoot, p.PrintOnly, own)
 	rs.Interface = append(rs.Interface, unpublished...)
 	in := sandbox.Input{
 		AgentEnv: agentEnv,
@@ -1192,18 +1196,28 @@ func portsToRemember(chosen []devports.Candidate) []agentsettings.Port {
 	return out
 }
 
-// planPorts maps each selected port to a free host port.
-func planPorts(chosen []devports.Candidate, root string, printOnly bool) (kept []sandbox.PublishedPort, unpublished []sandbox.Item) {
-	free := sandbox.LoopbackFree
+// reservedHostPorts and loopbackFree are sandbox.ReservedHostPorts and sandbox.LoopbackFree; tests replace them.
+var (
+	reservedHostPorts = sandbox.ReservedHostPorts
+	loopbackFree      = sandbox.LoopbackFree
+)
+
+// planPorts maps each selected port to a free host port that no other sandbox recorded; own names the sandbox this run resumes.
+// SPEC: _spec/internal/sbx/kept-sandbox-ports.puml
+func planPorts(chosen []devports.Candidate, root string, printOnly bool, own string) (kept []sandbox.PublishedPort, unpublished []sandbox.Item) {
+	free := loopbackFree
+	var reserved []int
 	if printOnly {
 		free = func(int) bool { return true }
+	} else if len(chosen) > 0 {
+		reserved = reservedHostPorts(own)
 	}
 	out := make([]sandbox.PublishedPort, 0, len(chosen))
 	for _, c := range chosen {
 		dir, cmd := devports.Launch(c, root)
 		out = append(out, sandbox.PublishedPort{Guest: c.Port, What: c.Tool + " · " + c.Source, Dir: dir, Cmd: cmd})
 	}
-	kept, dropped := sandbox.PlanPorts(out, free)
+	kept, dropped := sandbox.PlanPorts(out, free, reserved...)
 	for _, d := range dropped {
 		unpublished = append(unpublished, sandbox.Item{Warn: true, Text: fmt.Sprintf("port %d — not published", d.Guest),
 			Detail: []string{devports.HostPortWhy(d.Guest)}})
