@@ -628,7 +628,10 @@
         "cmd/proveo/init_frames_test.go",
         "cmd/proveo/testdata/init.txtar",
         "cmd/proveo/init_credentials.go",
-        "cmd/proveo/init_credentials_test.go"
+        "cmd/proveo/init_credentials_test.go",
+        "internal/sbx/settings.go",
+        "internal/sbx/settings_test.go",
+        "cmd/proveo/init_settings_test.go"
       ],
       "fingerprint": null
     },

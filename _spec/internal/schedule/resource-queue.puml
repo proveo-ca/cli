@@ -54,6 +54,8 @@
 ' Show unknown occupancy when a sample is absent. Keep totals visible.
 ' The HTML prototype (retired 2026-11-28, decisions taken) used a 512 GiB
 ' disk with 180 GiB of initial headroom and a 32g sandbox.disk.dockerVolume.
+' proveo init raises sandbox.disk.dockerVolume to 32g, never lower (2026-12-01;
+' _spec/cmd/proveo/init-sbx-bootstrap.puml, IMPLICIT SBX SETTINGS).
 '
 ' ADMISSION AND LIVENESS
 ' Serialize the disk reservation across Proveo queues on the same host.

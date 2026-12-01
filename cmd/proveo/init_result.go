@@ -20,7 +20,7 @@ type closedRow struct {
 }
 
 // stepRows are the rows pages 1 and 2 give the result, in run order.
-var stepRows = []string{rowInstall, rowPath, rowLogin, rowBaseline, rowGit, rowGh, rowPrompt}
+var stepRows = []string{rowInstall, rowPath, rowLogin, rowBaseline, rowSettings, rowGit, rowGh, rowPrompt}
 
 // checklist is the closed checklist's rows in run order, and the items that need the operator:
 // the checks still marked !, then what a step said that no row restates.
@@ -106,6 +106,8 @@ func (r *initReport) stepRow(rec *initRecord, label string, own []sandbox.Item) 
 	later, waits := rec.later[label]
 	st, ran := rec.rows[label]
 	switch {
+	case ran && label == rowSettings && st.outcome == "":
+		return row, false
 	case ran:
 		row.mark, row.outcome = st.mark, st.outcome
 	case slices.Contains(rec.notRun, label):
