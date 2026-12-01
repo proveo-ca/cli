@@ -2,22 +2,25 @@
 config:
   xyChart:
     width: 980
-    height: 540
+    height: 720
   themeVariables:
     xyChart:
-      plotColorPalette: "#8b5cf6, #0a84ff, #22c55e, #f59e0b, #eab308, #ef4444, #ffffff"
+      plotColorPalette: "#8b5cf6, #0a84ff, #06b6d4, #22c55e, #eab308, #ef4444, #ffffff"
 ---
-%% purpose: SWE-Bench Verified, % resolved, for the selected memory-range presets, plus two cloud-class references
-%% (2026-11-21; Vals re-source 2026-11-30).
-%% Grouped by memory range, pico → large; one bar series per range, keyed in the title. non-CN / CN: developer origin.
-%% Each preset shows Vals' score where Vals runs the base model (V), else its official base model's published score;
-%% the abliterated builds publish none.
-%% † marks a score from another vendor's card, used where the model's own card has none.
+%% purpose: SWE-Bench Verified, % resolved, for every model selection, two per memory class, pico → large
+%% (2026-11-21; Vals re-source and all selections 2026-11-30).
+%% ALL SELECTIONS (2026-11-30): owner: "Always show all our model selections (2 for each range), and show a `0` value
+%% bar if it has no data (attach no data next to the name)". The 12 bars match terminal-bench-4.mermaid. Gemini 3.8
+%% Flash (80.0 V) and Kimi K3 (93.4 V) left with the reference change; sources.md keeps their scores.
+%% FLAGS (2026-11-30): a flag before each name marks the developer's country (owner: "<emoji country of origin> +
+%% model name skip CN and non-cn"). 🇺🇸 Liquid AI, NVIDIA, Thinking Machines, Ricursive, Google, Anthropic ·
+%% 🇨🇳 OpenBMB, Xiaomi, Alibaba, Z.ai, Moonshot.
+%% RE-TABLE (2026-11-30): references are Gemini 4 Hydrogen and GLM-5.3 (medium), Claude Opus 5.5 and Kimi K3.1 Pro
+%% (large), classed by weights at ~4.5 bits (sources.md RE-TABLE). Sonnet 5.5, GLM-5.3-Flash and Qwen 4 Max left.
+%% Each bar shows Vals' score where Vals runs the model (V), else its own card's score, else another vendor's (†).
+%% The abliterated builds publish none.
 %% V: Vals' SWE-bench Verified board (500 tasks, bash-only harness, last updated 2026-09-01).
 %% VALS RE-SOURCE (2026-11-30): Qwen 3.8 27B moves from † 77.8 (Thinking Machines' run) to Vals 86.0 ±1.55.
-%% VALS RE-SOURCE (2026-11-30): Gemini 3.8 Flash (medium, 80.0) and Kimi K3 (large, 93.4) join as Vals references.
-%% VALS RE-SOURCE (2026-11-30): DeepSeek V4.1 Flash (released 2026-09-10) and Claude Opus 5.5 (2026-09-22) post-date
-%% the board's last update, so this chart carries two of the four references.
 %% VALS RE-SOURCE (2026-11-30): Inkling 2 Mini (on Vals since 2026-11-20) has no SWE-bench Verified row on Vals.
 %% Harnesses differ between cards, so cross-card comparisons are approximate. Notes per bar:
 %%   LFM3-1.7B: OpenCode harness
@@ -27,9 +30,12 @@ config:
 %%   Qwen 3.8 27B: Vals, bash only, Alibaba API, reasoning effort xhigh; Thinking Machines' run on the Inkling card 77.8
 %%   Ripple-65B: Ricursive's card
 %%   Qwen3.8-Flash-Next: NVIDIA's run on the Nemotron 3.5 Super card; absent from Qwen's card
-%%   Gemini 3.8 Flash: Vals, bash only; size [Speculation] ~250–300 GB at FP8 (sources.md)
-%%   Kimi K3: Vals, bash only; official checkpoint 1,560.9 GB
-%% Not published: Bolt E4B (no coding rows on its card; not on Vals).
+%%   GLM-5.3: Vals, bash only; its card lists no SWE-bench Verified row
+%% No data (0 bar), checked 2026-11-30:
+%%   Bolt E4B: no coding rows on its card; not on Vals
+%%   Gemini 4 Hydrogen: post-dates the board; its model card reports SWE-sweep, not SWE-bench Verified
+%%   Claude Opus 5.5: post-dates the board (2026-09-22); its launch post lists no SWE-bench Verified score
+%%   Kimi K3.1 Pro: post-dates the board; its card lists Terminal-Bench 4.0 and TB-Science only
 %% Source per bar, card or Vals (xychart draws no notes or links, so they live here):
 %%   LFM3-1.7B: card · https://huggingface.co/LiquidAI/LFM3-1.7B
 %%   MiniCPM5-2B: card · https://huggingface.co/openbmb/MiniCPM5-2B
@@ -38,24 +44,25 @@ config:
 %%   Qwen 3.8 27B: Vals alibaba/qwen3.8-27b · https://vals.ai/benchmarks/swebench
 %%   Ripple-65B: card · https://huggingface.co/ricursiveAI/Ripple-65B-Preview
 %%   Qwen3.8-Flash-Next †: card · https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16 (NVIDIA's run)
-%%   Gemini 3.8 Flash: Vals google/gemini-3.8-flash · https://vals.ai/benchmarks/swebench
-%%   Kimi K3: Vals kimi/kimi-k3 · https://vals.ai/benchmarks/swebench
+%%   GLM-5.3: Vals zai/glm-5.3 · https://vals.ai/benchmarks/swebench
+%%   No-data checks: https://deepmind.google/models/model-cards/gemini-4-hydrogen/ · https://www.anthropic.com/news/claude-opus-5-5 ·
+%%   https://huggingface.co/moonshotai/Kimi-K3.1-Pro
 %% Sources: _spec/model-benchmarks/sources.md · presets: internal/run/model_row.go (localModels)
 xychart-beta horizontal
-  title "SWE-Bench Verified % · 🟪pico 🟦nano 🟩mini 🟧small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · LFM3-1.7B · non-CN · 43.4", "pico · MiniCPM5-2B · CN · 46.4", "nano · MiMo-V2.6 9B · CN · 61.1", "mini · Inkling 2 Mini · non-CN · 79.2", "mini · Qwen 3.8 27B · CN · 86 V", "small · Ripple-65B · non-CN · 76.5", "small · Qwen3.8-Flash-Next · CN · 78.7 †", "medium · Gemini 3.8 Flash · non-CN · 80 V", "large · Kimi K3 · CN · 93.4 V"]
+  title "SWE-Bench Verified % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 43.4", "pico · 🇨🇳 MiniCPM5-2B · 46.4", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · 61.1", "mini · 🇺🇸 Inkling 2 Mini · 79.2", "mini · 🇨🇳 Qwen 3.8 27B · 86 V", "small · 🇺🇸 Ripple-65B · 76.5", "small · 🇨🇳 Qwen3.8-Flash-Next · 78.7 †", "medium · 🇺🇸 Gemini 4 Hydrogen · no data", "medium · 🇨🇳 GLM-5.3 · 95.4 V", "large · 🇺🇸 Claude Opus 5.5 · no data", "large · 🇨🇳 Kimi K3.1 Pro · no data"]
   y-axis "score" 0 --> 100
   %% pico
-  bar [43.4, 46.4, 0, 0, 0, 0, 0, 0, 0]
+  bar [43.4, 46.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% nano
-  bar [0, 0, 61.1, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 61.1, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mini
-  bar [0, 0, 0, 79.2, 86, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 79.2, 86, 0, 0, 0, 0, 0, 0]
   %% small
-  bar [0, 0, 0, 0, 0, 76.5, 78.7, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 76.5, 78.7, 0, 0, 0, 0]
   %% medium
-  bar [0, 0, 0, 0, 0, 0, 0, 80, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 95.4, 0, 0]
   %% large
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 93.4]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mask: zero bars still draw at a minimum width; this background-coloured series hides them
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
