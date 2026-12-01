@@ -203,33 +203,118 @@ func TestBrowserRowNamesAndSelections(t *testing.T) {
 	man := manifest.Manifest{Name: "hermes"}
 	man.Capabilities.HostBrowser = manifest.HostBrowserCDP
 	for _, tt := range []struct {
-		label   string
-		addon   string
+		ticked  []string
+		addons  []string
 		profile string
 	}{
-		{label: "off"},
-		{label: "isolated", addon: addonBrowser},
-		{label: "named", addon: addonBrowser, profile: "work"},
-		{label: "host", addon: addonHostCDP},
+		{ticked: []string{"off"}},
+		{ticked: []string{"isolated"}, addons: []string{addonBrowser}},
+		{ticked: []string{"named"}, addons: []string{addonBrowser}, profile: "work"},
+		{ticked: []string{"host bridge", "off"}, addons: []string{addonHostCDP}},
+		{ticked: []string{"host bridge", "isolated"}, addons: []string{addonBrowser, addonHostCDP}},
+		{ticked: []string{"host bridge", "named"}, addons: []string{addonBrowser, addonHostCDP}, profile: "work"},
 	} {
-		p := Params{BrowserProfile: tt.profile}
-		if tt.addon != "" {
-			p.Addons = []string{tt.addon}
-		}
+		p := Params{BrowserProfile: tt.profile, Addons: tt.addons, AddonsAnswered: true}
 		rows := p.browserRows(man)
-		if got := rows[0].Options; !slices.Equal(got, []string{"off", "isolated", "named", "host"}) {
-			t.Fatalf("browser options = %v", got)
+		r := rows[0]
+		if !slices.Equal(r.Options, []string{"host bridge", "off", "isolated", "named"}) || !slices.Equal(r.Cols, []int{0, 1, 2, 3}) {
+			t.Fatalf("browser options = %v at %v", r.Options, r.Cols)
+		}
+		if !r.Multi || !slices.Equal(r.RadioSet, []string{"off", "isolated", "named"}) {
+			t.Fatalf("browser row: multi %v, radio set %v; want the bridge checkbox beside three radios", r.Multi, r.RadioSet)
+		}
+		if want := []choiceui.ColumnGroup{{Label: "sandbox + playwright", First: 1, Last: 3}}; !slices.Equal(r.ColumnGroups, want) {
+			t.Errorf("browser underline = %+v, want %+v", r.ColumnGroups, want)
 		}
 		f := &choiceui.Form{Rows: rows}
-		if got := f.Selection(rowBrowser); got != tt.label {
-			t.Errorf("browser selection = %q, want %q", got, tt.label)
+		if got := f.Selections(rowBrowser); !slices.Equal(got, tt.ticked) {
+			t.Errorf("browser ticks = %v, want %v", got, tt.ticked)
 		}
-		if got := selectedAddons(f); !slices.Equal(got, p.Addons) {
-			t.Errorf("%s selected add-ons = %v, want %v", tt.label, got, p.Addons)
+		if got := selectedAddons(f); !slices.Equal(got, tt.addons) {
+			t.Errorf("%v selected add-ons = %v, want %v", tt.ticked, got, tt.addons)
 		}
 		if got := rows[1].When; got == nil || got.Row != rowBrowser || got.Option != "named" {
 			t.Errorf("profile name condition = %+v, want browser = named", got)
 		}
+	}
+}
+
+func TestTheHostBridgeIsOnUntilTheOperatorAnswers(t *testing.T) {
+	t.Parallel()
+	man := manifest.Manifest{Name: "claudecode", Images: map[string]string{"claudecode-browser": "img"}}
+	man.Capabilities.HostBrowser = manifest.HostBrowserCDP
+	for _, tt := range []struct {
+		answered bool
+		want     []string
+	}{
+		{answered: false, want: []string{"host bridge", "off"}},
+		{answered: true, want: []string{"off"}},
+	} {
+		p := Params{AddonsAnswered: tt.answered}
+		f := &choiceui.Form{Rows: p.browserRows(man)}
+		if got := f.Selections(rowBrowser); !slices.Equal(got, tt.want) {
+			t.Errorf("answered %v: ticks = %v, want %v", tt.answered, got, tt.want)
+		}
+	}
+}
+
+func TestPlaywrightRadiosKeepOneAnswerAndLeaveTheBridgeAlone(t *testing.T) {
+	t.Parallel()
+	man := manifest.Manifest{Name: "hermes"}
+	man.Capabilities.HostBrowser = manifest.HostBrowserCDP
+	p := Params{}
+	f := &choiceui.Form{Rows: p.browserRows(man)}
+	for _, step := range []struct {
+		press string
+		want  []string
+	}{
+		{press: "named", want: []string{"host bridge", "named"}},
+		{press: "named", want: []string{"host bridge", "named"}},
+		{press: "isolated", want: []string{"host bridge", "isolated"}},
+		{press: "host bridge", want: []string{"isolated"}},
+		{press: "off", want: []string{"off"}},
+	} {
+		f.Rows[0].Selected = slices.Index(f.Rows[0].Options, step.press)
+		f.Walk(rowBrowser, " ")
+		if got := f.Selections(rowBrowser); !slices.Equal(got, step.want) {
+			t.Fatalf("space on %s: ticks = %v, want %v", step.press, got, step.want)
+		}
+	}
+}
+
+func TestTheProfileFieldOpensOnlyWhileNamedIsTicked(t *testing.T) {
+	t.Parallel()
+	man := manifest.Manifest{Name: "hermes"}
+	man.Capabilities.HostBrowser = manifest.HostBrowserCDP
+	p := Params{AddonsAnswered: true}
+	f := &choiceui.Form{Rows: p.browserRows(man)}
+	named := slices.Index(f.Rows[0].Options, browserNamed)
+	f.Rows[0].Selected = named
+	if strings.Contains(f.RenderOn(rowBrowser, 120, 40), rowBrowserProfile) {
+		t.Error("profile name drew while the cursor only rests on named")
+	}
+	f.Walk(rowBrowser, " ")
+	if !strings.Contains(f.RenderOn(rowBrowser, 120, 40), rowBrowserProfile) {
+		t.Error("profile name hid while named is ticked")
+	}
+}
+
+func TestTheBridgeAndAPlaywrightBrowserCombineOnTheCommandLine(t *testing.T) {
+	t.Parallel()
+	man := manifest.Manifest{Name: "claudecode", Images: map[string]string{"claudecode": "a", "claudecode-browser": "b"}}
+	man.Capabilities.HostBrowser = manifest.HostBrowserCDP
+	p := Params{Target: "claudecode", AddonsSet: true, Addons: []string{"browser", "chrome"}, BrowserProfile: "work"}
+	if err := p.resolveAddonFlags(man); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.resolveBrowser(man); err != nil {
+		t.Fatalf("--addon browser --addon chrome --browser-profile work: %v", err)
+	}
+	if !slices.Equal(p.Addons, []string{addonBrowser, addonHostCDP}) || p.BrowserProfile != "work" {
+		t.Errorf("add-ons = %v, profile %q; want both browsers and the named profile", p.Addons, p.BrowserProfile)
+	}
+	if got := p.isolatedImage(man); got != "b" {
+		t.Errorf("image = %q, want the playwright variant", got)
 	}
 }
 
@@ -253,7 +338,7 @@ func TestBrowserChoicesAlignWithTheRunGrid(t *testing.T) {
 					t.Fatalf("missing %q on %q:\n%s", value, label, frame)
 					return 0
 				}
-				for _, cells := range [][2]string{{"off", "filtered"}, {"isolated", "verbose"}, {"named", "cloud"}} {
+				for _, cells := range [][2]string{{"host brid", "filtered"}, {"off", "verbose"}, {"isolated", "cloud"}} {
 					row := evidenceLabel
 					if cells[1] == "cloud" {
 						row = rowExecution

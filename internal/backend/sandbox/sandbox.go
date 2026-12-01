@@ -1361,10 +1361,10 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 	env = append(env, in.HomeEnv...)
 	browserMode := guestbrowser.Off
 	switch {
-	case in.Browser:
-		browserMode = guestbrowser.Isolated
 	case envValue(in.AgentEnv, hostdev.EnvCDPPort) != "":
 		browserMode = guestbrowser.HostChrome
+	case in.Browser:
+		browserMode = guestbrowser.Isolated
 	}
 	env = append(env, guestbrowser.ModeEnv+"="+browserMode)
 	if in.ScopeRel != "" {

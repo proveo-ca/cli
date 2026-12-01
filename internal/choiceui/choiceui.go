@@ -1159,9 +1159,18 @@ func (f *Form) stop(i int) bool {
 }
 
 // shown reports whether row i draws: its When answer holds, or it names none.
+// On a checkbox row the answer holds while its option is ticked.
 func (f *Form) shown(i int) bool {
 	w := f.Rows[i].When
-	return w == nil || f.Selection(w.Row) == w.Option
+	if w == nil {
+		return true
+	}
+	for j := range f.Rows {
+		if f.Rows[j].Label == w.Row && f.Rows[j].Multi {
+			return slices.Contains(f.Selections(w.Row), w.Option)
+		}
+	}
+	return f.Selection(w.Row) == w.Option
 }
 
 func (f *Form) move(cursor, delta int) int {
@@ -1203,7 +1212,16 @@ func (f *Form) toggle(cursor int) {
 	for len(r.On) < len(r.Options) {
 		r.On = append(r.On, false)
 	}
-	r.On[r.Selected] = !r.On[r.Selected]
+	if r.radioAt(r.Selected) {
+		for j := range r.Options {
+			if r.radioAt(j) && !r.offAt(j) {
+				r.On[j] = false
+			}
+		}
+		r.On[r.Selected] = true
+	} else {
+		r.On[r.Selected] = !r.On[r.Selected]
+	}
 	f.changed()
 }
 

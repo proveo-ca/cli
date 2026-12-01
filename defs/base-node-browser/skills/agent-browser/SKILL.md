@@ -13,7 +13,10 @@ snapshots with compact `@eN` element refs.
 
 - Use `agent-browser` directly. When `PROVEO_HOST_CDP_PORT` is set, the launcher connects
   to the operator's dedicated Chrome window over CDP. Use the configured connection.
-- The isolated browser choice attaches to Chromium inside the sandbox. The operator can take control temporarily. Retry browser commands after control returns.
+- Without the host bridge, the isolated browser choice attaches to Chromium inside the sandbox.
+  With the host bridge on, `PROVEO_BROWSER_MODE=isolated agent-browser …` reaches that Chromium.
+  The operator can take control temporarily. Retry browser commands after control returns.
+- Playwright and its Chromium are preinstalled for test runs.
 - Use the preinstalled binary and browser. Skip installation commands.
 - Bundled skills are served from `$AGENT_BROWSER_SKILLS_DIR`, version-matched to the binary.
 

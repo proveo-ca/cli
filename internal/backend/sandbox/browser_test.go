@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/proveo-ca/proveo/internal/guestbrowser"
+	"github.com/proveo-ca/proveo/internal/hostdev"
 	"github.com/proveo-ca/proveo/internal/sbx"
 )
 
@@ -32,6 +33,20 @@ func TestIsolatedBrowserUsesAnEphemeralSBXPublication(t *testing.T) {
 		if found != on || len(cfg.Publish) != 0 {
 			t.Errorf("browser %t: port capability found %t, pinned ports %v", on, found, cfg.Publish)
 		}
+	}
+}
+
+func TestTheHostBridgeKeepsAgentBrowserWhileThePlaywrightBrowserRuns(t *testing.T) {
+	in := Input{Target: "claudecode", Image: "example", Browser: true,
+		AgentEnv: []string{hostdev.EnvCDPPort + "=9222"}, Lookup: func(string) string { return "" }}
+	cfg, kit, _ := Spec(in)
+	if got := envValue(cfg.Env, guestbrowser.ModeEnv); got != guestbrowser.HostChrome {
+		t.Errorf("browser mode = %q, want %q: agent-browser stays on host Chrome", got, guestbrowser.HostChrome)
+	}
+	if !slices.ContainsFunc(kit.Descriptor.Capabilities, func(c sbx.CapabilityV3) bool {
+		return c.Type == sbx.CapPort && c.Config == (sbx.PortV3{Name: "browser-viewport", Container: guestbrowser.ViewportPort})
+	}) {
+		t.Error("the sandbox Chromium lost its viewport beside the host bridge")
 	}
 }
 

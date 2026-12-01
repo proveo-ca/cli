@@ -537,8 +537,8 @@ func TestEgressRowShowsTheHostBaseline(t *testing.T) {
 			t.Errorf("selected %q, want the host's actual baseline %q",
 				got.Options[got.Selected], sbx.BaselineBalanced)
 		}
-		if !slices.Equal(got.Cols, []int{0, 2, 3}) {
-			t.Errorf("egress cols = %v, want allow-all, gap, balanced, deny-all", got.Cols)
+		if !slices.Equal(got.Cols, []int{0, 1, 2}) {
+			t.Errorf("egress cols = %v, want allow-all, balanced, deny-all in the first three columns", got.Cols)
 		}
 	})
 

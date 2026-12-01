@@ -131,7 +131,7 @@ func TestInterfaceRowIsNamedDevicesUnderTheInterfaceHeading(t *testing.T) {
 
 func TestASectionOpensOnItsFirstPresentRow(t *testing.T) {
 	t.Parallel()
-	egress := pinCols(choiceui.Row{Label: "egress", Options: []string{"allow-all", "balanced", "deny-all"}, Locked: true}, egressColumn)
+	egress := pinSequence(choiceui.Row{Label: "egress", Options: []string{"allow-all", "balanced", "deny-all"}, Locked: true})
 	unreadable := choiceui.Row{Label: "egress", Options: []string{"unreadable"}, Locked: true}
 	mcp := choiceui.Row{Label: mcpLabel, Options: []string{mcpOn, mcpOff}, Selected: 1}
 	for _, c := range []struct {
