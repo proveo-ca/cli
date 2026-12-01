@@ -1722,6 +1722,49 @@ _proveo_config_skips() {
   d="$(printf '%s' "$d" | tr -d '[:space:]')"
   [[ -n "$d" ]] && printf '%s\n' "$d"
  done
+ local spec="${PROVEO_SBX_SKILLS:-}" skills name
+ skills="${spec#*|}"
+ [[ -n "$spec" && "$skills" != "$spec" && "$skills" == "$arel/"?* ]] || return 0
+ while IFS= read -r name; do
+  printf '%s\n' "${skills#"$arel/"}/$name"
+ done < <(_proveo_sbx_skill_names)
+}
+
+# SPEC: _spec/internal/sbx/agent-skills.puml
+# Each sbx skills store entry the seed links, one per line; synced stays Claude Code's.
+_proveo_sbx_skill_names() {
+ local spec="${PROVEO_SBX_SKILLS:-}" side entry
+ side="${spec%%|*}"
+ [[ -n "$spec" && -d "$side" ]] || return 0
+ for entry in "$side"/*; do
+  [[ -d "$entry" && "${entry##*/}" != synced ]] && printf '%s\n' "${entry##*/}"
+ done
+ return 0
+}
+
+# SPEC: _spec/internal/sbx/agent-skills.puml
+# Links each sbx store entry into the agent's skills dir, replacing a same-named copy; drops links the store lost.
+proveo_link_sbx_skills() {
+ local spec="${PROVEO_SBX_SKILLS:-}" side rel home dst link name n=0
+ side="${spec%%|*}" rel="${spec#*|}"
+ [[ -n "$spec" && -n "$rel" && "$rel" != "$spec" ]] || return 0
+ home="$(_proveo_agent_home)"
+ [[ -n "$home" ]] || return 0
+ dst="$home/$rel"
+ for link in "$dst"/*; do
+  [[ -L "$link" && "$(readlink "$link")" == "$side/"* && ! -e "$link" ]] && rm -f "$link"
+ done
+ [[ -d "$side" ]] || return 0
+ mkdir -p "$dst" 2>/dev/null || return 0
+ while IFS= read -r name; do
+  if [[ "$(readlink "$dst/$name" 2>/dev/null)" != "$side/$name" ]]; then
+   rm -rf "${dst:?}/$name" 2>/dev/null || continue
+   ln -s "$side/$name" "$dst/$name" 2>/dev/null || continue
+  fi
+  n=$((n + 1))
+ done < <(_proveo_sbx_skill_names)
+ ((n == 0)) || echo "🧩 skills: $n from the sbx store linked into ~/$rel"
+ return 0
 }
 
 # awk: newer(a, b) is true when find's %T@ stamp a is later than b, to the nanosecond.
@@ -2569,6 +2612,7 @@ proveo_seed() {
  proveo_sync_state restore || true
 
  proveo_seed_step setup "restoring configuration folders" "$target"
+ proveo_link_sbx_skills
  proveo_sync_config restore || true
 
  if proveo_env_on PROVEO_MISE_TRUST; then

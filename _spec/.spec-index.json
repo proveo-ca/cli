@@ -2772,6 +2772,26 @@
         "internal/dashboard/view.go"
       ],
       "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/sbx/agent-skills.puml",
+      "covers": [
+        "internal/backend/sandbox/skills.go",
+        "internal/backend/sandbox/skills_test.go",
+        "internal/backend/sandbox/sandbox.go",
+        "internal/sbx/kitv3.go",
+        "internal/manifest/manifest.go",
+        "internal/envreg/envreg.go",
+        "defs/claudecode/harness.manifest",
+        "packages/lib/entrypoint-lib.sh",
+        "internal/contract/sbx_skills_test.go",
+        "cmd/proveo/golden_test.go",
+        "e2e/skills_sbx_test.go",
+        "internal/sbx/skills.go",
+        "internal/sbx/skills_test.go",
+        "internal/run/run.go"
+      ],
+      "fingerprint": null
     }
   ],
   "unresolved": []

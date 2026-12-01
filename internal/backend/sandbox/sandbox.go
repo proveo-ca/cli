@@ -1492,6 +1492,10 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 	}
 
 	caps := []sbx.CapabilityV3{{Type: sbx.CapSbx}}
+	if c, env, ok := sharedSkills(in.Man.Capabilities.SkillsDir); ok {
+		caps = append(caps, c)
+		cfg.Env = append(cfg.Env, env)
+	}
 	if in.Browser {
 		caps = append(caps, sbx.CapabilityV3{Type: sbx.CapPort, Config: sbx.PortV3{
 			Name: "browser-viewport", Container: guestbrowser.ViewportPort,

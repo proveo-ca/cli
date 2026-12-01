@@ -1,0 +1,122 @@
+@startuml AgentSkills
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+skinparam noteTextAlignment left
+' purpose: how the operator's host skills reach a sandboxed agent through sbx's skills store, beside the proveo home's own
+' covers: internal/backend/sandbox/skills.go
+' covers: internal/backend/sandbox/skills_test.go
+' covers: internal/backend/sandbox/sandbox.go (Spec caps)
+' covers: internal/sbx/kitv3.go (CapAgentSkills, AgentSkillsV3)
+' covers: internal/manifest/manifest.go (Capabilities.SkillsDir)
+' covers: internal/envreg/envreg.go (PROVEO_SBX_SKILLS)
+' covers: defs/claudecode/harness.manifest
+' covers: packages/lib/entrypoint-lib.sh (proveo_link_sbx_skills, _proveo_sbx_skill_names, _proveo_config_skips)
+' covers: internal/contract/sbx_skills_test.go
+' covers: cmd/proveo/golden_test.go
+' covers: e2e/skills_sbx_test.go
+' covers: internal/sbx/skills.go
+' covers: internal/sbx/skills_test.go
+' covers: internal/run/run.go (MissingSkillsItems)
+' see: _spec/internal/sbx/ide-attach.puml (LINKED DIRS FOLLOW, READ-ONLY), _spec/internal/sbx/state-sync.puml
+title Host skills reach claudecode through sbx's skills store
+
+actor "Operator" as OP
+node "Host" {
+  folder "~/.agents/skills, ~/.claude/skills, …" as HOSTSKILLS
+  database "sbx skills store\n(sbx skills ls)" as STORE
+  folder "~/.proveo/.claude/skills\n(proveo home)" as PHOME
+}
+node "sbx sandbox" {
+  folder "/opt/proveo/sbx-skills\nread-only (agent-skills@1)" as SIDE
+  folder "~/.claude/skills\nwritable, VM disk" as AGENT
+  component "seed\nproveo_link_sbx_skills" as SEED
+  component "Claude Code" as CLAUDE
+}
+
+OP ARROW_MAIN HOSTSKILLS : installs skills
+OP ARROW_MAIN STORE : sbx skills import
+STORE ARROW_MAIN SIDE : sbx mounts the whole store
+SEED ARROW_MAIN AGENT : link each store entry
+PHOME ARROW_MAIN AGENT : config sync, store names skipped both ways
+CLAUDE ARROW_MAIN AGENT : reads skills
+
+note right of STORE
+  ── WHY (2026-12-01) ──
+  The owner: "Some of the sandboxed agents report no access to the
+  skills installed in the host's home when running claudecode."
+  A claudecode sandbox mounts ~/.proveo/.claude, never ~/.claude.
+  Host skills (review-demo, review-ticket) never reached it, and no
+  e2e covered skills. Picked "Adopt sbx agent-skills@1" over following
+  links under skills/ and over a read-only bind of ~/.claude/skills.
+  The operator fills the store: `sbx skills import`. Proveo never
+  writes sbx's global store.
+  ── THE MISSING-SKILLS NOTICE ──
+  A run of a harness with skillsDir reads `sbx skills ls --json` and
+  the dirs `sbx skills import` reads, in its order (v0.54.0 help):
+  ~/.agents/skills ~/.claude/skills ~/.config/opencode/skills
+  ~/.copilot/skills ~/.cursor/skills ~/.factory/skills
+  A skill is a top-level dir, symlinks followed, no dot name; sbx
+  imports synced/ with no SKILL.md, so a SKILL.md is not required.
+  The workspace block warns, five names then a count:
+    ⚠ host skills — 2 not in sbx's skills store
+      review-demo, review-ticket
+      run `sbx skills import`; a sandbox links the store when it starts
+  No notice when sbx cannot list its store (older sbx, no daemon).
+end note
+
+note right of SIDE
+  ── SBX#849 ON v0.54.0 (MEASURED 2026-12-01) ──
+  `sbx skills --help` promises store entries linked into a writable
+  skills dir. Both the stock claude kit and proveo's v3 kit with
+  agent-skills@1 mode: readonly got the opposite:
+    <store>:/home/agent/.claude/skills:ro   one virtiofs mount
+    touch ~/.claude/skills/x                Read-only file system
+  At ~/.claude/skills that mount would block the config sync, the
+  agent-browser seed and Claude Code's claude.ai synced/ skills.
+  So the kit declares the side path, and the seed does the linking.
+  When #849 ships: point path at the skills dir, delete the link
+  step and the skips (prefer upstream sbx).
+  https://github.com/docker/sbx-releases/issues/849
+end note
+
+note bottom of SEED
+  ── THE LINK STEP ──
+  PROVEO_SBX_SKILLS = /opt/proveo/sbx-skills|.claude/skills
+  1 drop links into the store whose entry is gone
+  2 per store entry (synced excluded): replace ~/.claude/skills/<n>
+    with a link to the store; "🧩 skills: N from the sbx store …"
+  3 then proveo_sync_config restore, which skips skills/<n> for every
+    linked n — on save too, so a store skill never lands in the
+    proveo home and the proveo home's same-named copy stays put
+  NAME CLASH: the store wins (owner, 2026-12-01). The proveo home's
+  copy is shadowed, not deleted. synced/ stays Claude Code's: it
+  writes claude.ai skills there.
+  STORE OFF (--skills=off, host setting, empty store): step 1 drops
+  the links and the restore brings the proveo home's copies back.
+end note
+
+note bottom of AGENT
+  ── KIT ──
+  manifest capabilities.skillsDir: .claude/skills (claudecode only)
+  - type: com.docker.sandbox/agent-skills@1
+    optional: true          composes on an sbx without it (< v0.45.0)
+    config: {path: /opt/proveo/sbx-skills, mode: readonly}
+  mode omitted would mean off: the kit must opt in. Access is the
+  narrower of the host's setting and mode, so the agent never gets
+  write to the store.
+  Pinned by TestAHarnessWithASkillsDirTakesTheSbxStoreBesideIt,
+  TestAHarnessWithoutASkillsDirTakesNoSbxStore,
+  TestTheRunNamesHostSkillsTheSbxStoreLacks,
+  TestTheMissingSkillsNoticeShowsFiveNamesAndACount (internal/backend/sandbox),
+  TestSkillsStoreReadsSbxSkillsLs (internal/sbx),
+  TestSbxStoreSkillsAreLinkedAndWinANameClash,
+  TestAnAbsentSbxStoreRestoresTheProveoHomeCopies (internal/contract),
+  TestSandboxPlanGolden (cmd/proveo) and
+  TestHostSkillsReachTheClaudeCodeSandbox (e2e).
+end note
+
+legend bottom
+  Sources: https://docs.docker.com/ai/sandboxes/workflows/agent-skills/
+  https://github.com/docker/sandbox-kit-spec/blob/main/docs/spec/capabilities/com.docker.sandbox/agent-skills@1.md
+  https://github.com/docker/sbx-releases/issues/812 (custom kits need v3 to receive the store)
+endlegend
+@enduml
