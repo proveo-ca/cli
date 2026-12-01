@@ -38,6 +38,7 @@ const (
 	rowGit      = "git identity"
 	rowPrompt   = "prompt kit"
 	rowBaseline = "network"
+	rowSettings = "sbx settings"
 	rowName     = "user.name"
 	rowEmail    = "user.email"
 
