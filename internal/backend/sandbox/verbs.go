@@ -89,6 +89,8 @@ func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool,
 			return notRemoved(name, fmt.Errorf("stop %s: %w: %s — it is kept", name, err, strings.TrimSpace(out)),
 				"sbx stop: "+failure(err, out), "`proveo rm --stop "+name+"` tries again")
 		}
+	} else if err := unpublishHeld(name, report); err != nil {
+		return notRemoved(name, err, ui.TildeIn(err.Error()), "`proveo rm "+name+"` tries again once the port is free")
 	}
 	in, cfg := keptInput(row, resultsDir)
 	in.Instance = i

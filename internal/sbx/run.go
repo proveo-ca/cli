@@ -401,6 +401,9 @@ func RemoveArgs(name string) []string {
 // StopArgs stops sandbox name and keeps it.
 func StopArgs(name string) []string { return []string{"stop", name} }
 
+// UnpublishArgs drops one recorded port mapping, spec [[ip:]host:]guest, from sandbox name; a stopped one included.
+func UnpublishArgs(name, spec string) []string { return []string{"port", "unpublish", name, spec} }
+
 func SetupSSHArgs() []string { return []string{"setup", "ssh"} }
 
 func SSHHost(name string) string {

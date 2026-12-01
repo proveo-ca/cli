@@ -1,0 +1,90 @@
+@startuml KeptSandboxPorts
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+skinparam noteTextAlignment left
+' purpose: why a stopped sandbox's recorded host port blocks its own removal, and how runs and `proveo rm` keep two sandboxes off one port
+' covers: internal/backend/sandbox/ports.go
+' covers: internal/backend/sandbox/ports_test.go
+' covers: internal/backend/sandbox/verbs.go (RemoveKept: unpublishHeld before the carry)
+' covers: internal/backend/sandbox/launch_receipt.go (sandboxClone stderr)
+' covers: internal/sbx/run.go (UnpublishArgs)
+' covers: internal/run/run.go (planPorts, reservedHostPorts, loopbackFree)
+' covers: internal/run/ports_reserve_test.go
+' see: _spec/internal/results/result-store.puml (THE VERBS), _spec/internal/devports/dev-ports.puml
+title Two sandboxes, one host port
+
+node "Host loopback" {
+  component "127.0.0.1:18083" as PORT
+}
+node "sbx" {
+  component "claudecode-conn-91 (running)\nbinds 18083 → 8083" as RUNNING
+  component "claudecode-review-399 (stopped)\nrecorded -p 18083:8083" as STOPPED
+}
+component "proveo rm" as RM
+component "proveo run (port plan)" as RUN
+
+RUNNING ARROW_MAIN PORT : holds
+STOPPED ARROW_OPTIONAL PORT : re-binds at every start
+RM ARROW_MAIN STOPPED : sbx port unpublish, then probe
+RUN ARROW_MAIN PORT : skips recorded host ports
+
+note right of STOPPED
+  ── MEASURED 2026-12-01 (sbx v0.54.0) ──
+  The owner: "Why do some cleanups fail with e.g.
+  `proveo rm claudecode-review-399-027d4592d8`"
+    clone mode — unknown
+        exit status 125
+    error: claudecode-review-399-027d4592d8 — not removed
+  `proveo rm` carries a kept sandbox's work home first, and the
+  clone-mode probe is an `sbx exec`, which starts a stopped VM. sbx
+  re-publishes the ports the sandbox was created with at every start:
+    409 Conflict: republish port request[0]: port not available:
+    Bind for 127.0.0.1:18083 failed: port is already allocated
+  claudecode-conn-91 held 18083. Both mount the monorepo (dev server
+  :8083), and the port plan takes the first free prefixed host port:
+  a STOPPED sandbox holds nothing on loopback, so the second run took
+  18083 too. While conn-91 runs, review-399 cannot start: not for rm,
+  not for resume, not for `sbx exec`. `sbx port ls` on the stopped one
+  says "No published ports", and `sbx inspect --json` has no port
+  field: proveo's receipt (launchReceipt.Publish) is the only record.
+  Probed on throwaway sandboxes, both spec forms:
+    `sbx port unpublish <stopped> 18999:8080`   "Unpublish requested"
+    `sbx port unpublish <stopped> 127.0.0.1:18999:8080`  same
+    next `sbx exec`                             starts
+end note
+
+note bottom of RM
+  ── RECOVER (DECIDED owner, 2026-12-01: "Prevent + recover") ──
+  RemoveKept on a sandbox sbx lists as stopped: for each receipt
+  mapping whose host port is taken now (LoopbackFree false),
+  report "sbx port unpublish <name> <spec> — host port N is in use"
+  and run it, before the carry starts the VM. The receipt forgets each
+  mapping sbx dropped, so a later `proveo rm` never repeats it.
+  A refused unpublish keeps the sandbox, its entry and its record:
+  "× <name> — not removed", sbx's words, "tries again once the port
+  is free". A running sandbox under --stop frees its own ports.
+  The sandbox is being removed, so dropping its mapping costs nothing.
+  THE REAL ERROR: sandboxClone gives the probe a stderr buffer and
+  quotes its last line, so "clone mode — unknown" names sbx's reason,
+  not only "exit status 125".
+end note
+
+note bottom of RUN
+  ── PREVENT ──
+  planPorts takes reserved host ports from ReservedHostPorts(own):
+  every publish spec in the receipts of sandboxes `sbx ls` still
+  lists, but the sandbox this run resumes (rs.Backend.Instance.Name).
+  PlanPorts then skips them like a bound port: 8083 lands on 28083.
+  --print asks sbx nothing. A port published live after creation
+  (conn-91's receipt records publish: []) is not in any receipt; a
+  running holder is still caught by LoopbackFree, a stopped one is
+  not — rm's recover step covers that removal.
+  Pinned by TestPublishHostReadsTheHostPortOfARecordedSpec,
+  TestReservedHostPortsAreTheOtherSandboxesRecordedPorts,
+  TestRemoveKeptUnpublishesAHeldPortBeforeTheSandboxStarts,
+  TestRemoveKeptLeavesARunningSandboxsPortsToItsStop,
+  TestARefusedUnpublishKeepsTheSandboxAndItsRecord,
+  TestTheCloneProbeSaysWhySbxCouldNotStartTheSandbox
+  (internal/backend/sandbox) and
+  TestANewRunSkipsAHostPortAKeptSandboxRecorded (internal/run).
+end note
+@enduml

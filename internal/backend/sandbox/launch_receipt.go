@@ -225,11 +225,16 @@ func sandboxClone(in Input, name string) (bool, error) {
 		return in.Clone, nil
 	}
 	cmd, finish := boundCommand(in.ctx(), cloneProbeDeadline, sbx.Binary, sbx.CloneModeArgs(name)...)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err = finish(err); err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			ui.Logf("clone: %s did not answer the clone-mode probe (%v)", name, err)
 			return false, fmt.Errorf("%w: %v", errNoCloneAnswer, err)
+		}
+		if said := strings.TrimSpace(lastLines(stderr.String(), 1)); said != "" {
+			return false, fmt.Errorf("%w: %s", err, said)
 		}
 		return false, err
 	}

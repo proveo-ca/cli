@@ -2772,6 +2772,19 @@
         "internal/dashboard/view.go"
       ],
       "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/sbx/kept-sandbox-ports.puml",
+      "covers": [
+        "internal/backend/sandbox/ports.go",
+        "internal/backend/sandbox/ports_test.go",
+        "internal/backend/sandbox/verbs.go",
+        "internal/backend/sandbox/launch_receipt.go",
+        "internal/sbx/run.go",
+        "internal/run/run.go",
+        "internal/run/ports_reserve_test.go"
+      ],
+      "fingerprint": null
     }
   ],
   "unresolved": []
