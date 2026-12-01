@@ -225,7 +225,7 @@ func maybeMeter(known bool, used, total, unit uint64) string {
 	return brand.Render(strings.Repeat("▮", fill)) + muted.Render(strings.Repeat("▯", n-fill))
 }
 
-// diskMeter is maybeMeter with the admission ledger's reserve hatched (▨) into the free cells after the used ones.
+// diskMeter is maybeMeter with the admission ledger's reserve as muted ▮ in the free cells after the used ones.
 // SPEC: _spec/_paradigms/dashboard-terminal-design.puml (RESERVED DISK)
 func diskMeter(used, reserved, total, unit uint64) string {
 	if total == 0 {
@@ -233,9 +233,9 @@ func diskMeter(used, reserved, total, unit uint64) string {
 	}
 	n := int(min(16, (total+unit-1)/unit))
 	fill := int(min(uint64(n), (used+unit-1)/unit))
-	hatch := int(min(uint64(n-fill), (reserved+unit-1)/unit))
-	return brand.Render(strings.Repeat("▮", fill)) + brand.Render(strings.Repeat("▨", hatch)) +
-		muted.Render(strings.Repeat("▯", n-fill-hatch))
+	held := int(min(uint64(n-fill), (reserved+unit-1)/unit))
+	return brand.Render(strings.Repeat("▮", fill)) + muted.Render(strings.Repeat("▮", held)) +
+		muted.Render(strings.Repeat("▯", n-fill-held))
 }
 
 func formatGiB(n uint64) string { return fmt.Sprintf("%.0f GiB", float64(n)/(1<<30)) }
