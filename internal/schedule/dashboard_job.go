@@ -30,9 +30,6 @@ func newJob(home, prompt string, j Job) (string, Job, error) {
 		return "", Job{}, err
 	}
 	j.PromptFile = filepath.Join(dir, "prompt")
-	if j.Task == "" {
-		j.Task = key
-	}
 	if err := j.validate(); err != nil {
 		return "", Job{}, err
 	}

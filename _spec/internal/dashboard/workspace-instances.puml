@@ -27,6 +27,7 @@
 ' covers: internal/schedule/attended_test.go
 ' covers: e2e/dashboard_native_tmux_test.go
 ' covers: e2e/dashboard_sbx_tmux_test.go
+' covers: internal/backend/sandbox/instance_name_test.go, internal/schedule/attended_test.go
 ' status: implemented. The HTML prototype that chose the layout (index.html,
 ' served by vite) was retired 2026-11-28 once the decisions were taken; the
 ' native Go dashboard implements Review queue with lower-right task details.
@@ -55,6 +56,17 @@
 ' the instance record to the daemon-reported VM ID. Discover new Proveo VMs
 ' from their records and use the proveo- prefix for legacy discovery.
 ' Example: codex-prv-284-history-83f91a.
+' BLANK INSTANCE NAME (2026-11-30): "A blank instance at times duplicates the
+' coding harness `proveo/claudecode-claudecode-ede6153d5f`". A dashboard job
+' with no label stored its key (claudecode-f72e9f5b06c1) as Task. The run
+' passed it as --task, and the name truncated it to claudecode-claudecode-<id>.
+' A blank job now keeps Task empty and passes no --task, so its sandbox is
+' named claudecode-adhoc-<id>. The card title still falls back to the job key.
+' Instances match jobs by Job, never Task, so matching is unchanged. Job
+' snapshots written before the fix keep the key, so their next new instance
+' still repeats the harness.
+' Tests: TestNewAttendedJobSnapshotsTheCardFlags,
+' TestABlankTaskNamesTheSandboxAdhocNotTheHarnessTwice.
 ' Every launch creates a separate attempt ID. A task can own several instances.
 ' Sample CLI: proveo run codex --new --task PRV-284; proveo run codex --instance ID.
 ' One host lease per instance covers restore through final save and removal.
