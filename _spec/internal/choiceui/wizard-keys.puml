@@ -233,6 +233,15 @@ title Wizard keys — Esc steps back, Ctrl+C asks before it quits, Skip is a but
 ' row keeps its cursor.
 ' The key line did not change: "←→ choose" on a form of radio rows, "←→
 ' move" beside checkbox rows.
+'
+' ── A RADIO SET INSIDE A CHECKBOX ROW (2026-12-01) ─────────────────────────
+' Space on a Row.RadioSet cell ticks it and clears its set's other cells.
+' Space on a ticked radio cell keeps it ticked: a radio set is never empty.
+' The row's other cells stay checkboxes. Before, toggle() flipped every cell,
+' and the run form re-paired tui/desktop in OnChange (pairTUIDesktop).
+' A Row.When naming a checkbox row reads its ticks, not its cursor cell.
+' Pinned by TestSpaceOnARadioSetCellTicksItAloneAndNeverEmptiesTheSet and
+' TestAWhenOnACheckboxRowFollowsTheTickNotTheCursor (internal/choiceui).
 ' Form.Walk(label, keys...) and Form.RenderOn(label, w, h) are the two
 ' projections tests outside choiceui read: what each press leaves under the
 ' cursor (option, help, status lines apart), and the frame with the cursor on

@@ -141,10 +141,17 @@ skinparam noteTextAlignment left
 ' disk with diagonal lines". The operator saw "waiting for sandbox disk: 32g
 ' per sandbox, 190.4 GiB free, 192.0 GiB already reserved" and could not see
 ' what held the 192.
-'   meter    ▮ used, then ▨ for the admission ledger's leases, then ▯ free.
-'            The hatch fills free cells only, because admission weighs leases
-'            against free space. A hatched meter with no ▯ means the next
-'            launch waits.
+'   meter    ▮ used (brand), then ▮ for the admission ledger's leases
+'            (muted #8A8A8A), then ▯ free (muted). The reserve fills free
+'            cells only, because admission weighs leases against free space.
+'            A meter with no ▯ means the next launch waits.
+'   AMENDED 2026-12-01: "The reserved disks look abysmal, use a muted gray
+'            for the same rectangle style instead". The brand ▨ hatch read as
+'            noise beside ▮; the reserve now keeps the used cells' ▮ and
+'            takes the free cells' gray, so filled vs outline still splits
+'            held from free. Pinned by
+'            TestTheDiskMeterShowsWhatSandboxesReservedInMutedCells and
+'            TestTheCapacityRowNamesTheReservedDisk.
 '   label    "740 / 926 GiB, 192 reserved"; no lease, no word.
 '   source   sandbox.DiskReserved(names, listed). A lease counts while its
 '            sandbox is in `sbx ls` or its launch process lives, the rule
@@ -155,7 +162,7 @@ skinparam noteTextAlignment left
 '            Five were working. One, an attended review, had idled at
 '            Claude's prompt for 3 days. A seventh sandbox from 2026-11-22
 '            held no lease.
-'   tests    TestTheDiskMeterHatchesWhatSandboxesReserved,
+'   tests    TestTheDiskMeterShowsWhatSandboxesReservedInMutedCells,
 '            TestTheCapacityRowNamesTheReservedDisk,
 '            TestTheDiskLedgerSumsTheLeasesItStillHolds.
 '

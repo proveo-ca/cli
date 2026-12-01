@@ -92,7 +92,7 @@ func TestSandboxPlanGolden(t *testing.T) {
 	}
 	claudecode := manifest.Manifest{
 		Name:         "claudecode",
-		Capabilities: manifest.Capabilities{Providers: []string{"anthropic"}, Hosts: []string{"api.anthropic.com", "statsig.anthropic.com"}},
+		Capabilities: manifest.Capabilities{Providers: []string{"anthropic"}, Hosts: []string{"api.anthropic.com", "statsig.anthropic.com"}, SkillsDir: ".claude/skills"},
 		Env: []manifest.EnvVar{
 			{Name: "CLAUDE_CODE_OAUTH_TOKEN", Secret: true},
 			{Name: "ANTHROPIC_BASE_URL"},

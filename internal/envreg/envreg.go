@@ -356,6 +356,8 @@ var Vars = []Var{
 		Doc: "Carry the operator name `proveo init` stored into the sandbox"},
 	{Name: "PROVEO_RUN_SESSION", Scope: Internal, Where: Binary, Default: "set by the run that hosts the agent",
 		Doc: "Name the host tmux session a run hosts its agent in, so it does not host again"},
+	{Name: "PROVEO_SBX_SKILLS", Scope: Internal, Where: Image, Default: "no sbx skills store linked",
+		Doc: "Name the sbx skills store mount and the skills dir the seed links its entries into"},
 	{Name: "PROVEO_SCHEDULE", Scope: Internal, Where: Binary, Default: "a headed run",
 		Doc: "Mark an unattended scheduled run: no headed prompts; Ctrl+C reaches the agent"},
 	{Name: "PROVEO_SCHEDULE_JOB", Scope: Internal, Where: Binary, Default: "an ad hoc instance",

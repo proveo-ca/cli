@@ -988,6 +988,43 @@ func TestARadioSetDrawsRadiosBesideCheckboxes(t *testing.T) {
 	}
 }
 
+func TestSpaceOnARadioSetCellTicksItAloneAndNeverEmptiesTheSet(t *testing.T) {
+	t.Parallel()
+	f := &Form{Rows: []Row{{Label: "browser", Options: []string{"bridge", "off", "isolated", "named"}, Multi: true,
+		RadioSet: []string{"off", "isolated", "named"}, On: []bool{true, true, false, false}}}}
+	for _, step := range []struct {
+		at   int
+		want []string
+	}{
+		{at: 3, want: []string{"bridge", "named"}},
+		{at: 3, want: []string{"bridge", "named"}},
+		{at: 0, want: []string{"named"}},
+		{at: 2, want: []string{"isolated"}},
+	} {
+		f.Rows[0].Selected = step.at
+		f.Walk("browser", " ")
+		if got := f.Selections("browser"); !slices.Equal(got, step.want) {
+			t.Fatalf("space on %s: ticks = %v, want %v", f.Rows[0].Options[step.at], got, step.want)
+		}
+	}
+}
+
+func TestAWhenOnACheckboxRowFollowsTheTickNotTheCursor(t *testing.T) {
+	t.Parallel()
+	f := &Form{Rows: []Row{
+		{Label: "browser", Options: []string{"off", "named"}, Multi: true, RadioSet: []string{"off", "named"}, On: []bool{true, false}, Selected: 1},
+		{Label: "profile", Field: true, When: &When{Row: "browser", Option: "named"}},
+	}}
+	if f.shown(1) {
+		t.Error("profile drew while the cursor only rests on named")
+	}
+	f.Rows[0].On = []bool{false, true}
+	f.Rows[0].Selected = 0
+	if !f.shown(1) {
+		t.Error("profile hid while named is ticked and the cursor rests elsewhere")
+	}
+}
+
 func TestAdoptCarriesAnswersToRowsThatOfferTheSameOptions(t *testing.T) {
 	t.Parallel()
 	rows := func() []Row {

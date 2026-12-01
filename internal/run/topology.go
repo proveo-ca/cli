@@ -205,10 +205,11 @@ func squareOf(target string) string {
 
 func interfaceOf(f *choiceui.Form) string {
 	driven := []string{"tui"}
-	if rowTicked(f, rowInterface, addonBrowser) {
+	browser := browserAddons(f)
+	if hasAddon(browser, addonBrowser) {
 		driven = append(driven, "browser")
 	}
-	if rowTicked(f, rowInterface, addonHostCDP) {
+	if hasAddon(browser, addonHostCDP) {
 		driven = append(driven, "chrome")
 	}
 	if rowTicked(f, rowInterface, addonAndroid) {

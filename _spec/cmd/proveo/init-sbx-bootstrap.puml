@@ -10,7 +10,7 @@ skinparam noteTextAlignment left
 ' covers: cmd/proveo/testdata/init.txtar
 ' covers: cmd/proveo/init_report.go (handOff, handFramed, planSetup, runSetup, setupTurn, the sbx block)
 ' covers: cmd/proveo/init_tui.go (initDecisions, defaultDecisions, carried, prefixOptions, sbxForm, gitForm, loginRow, setupRow, flagRow, installRow, baselineRow, hostNetwork)
-' covers: cmd/proveo/init_apply.go (applySbx, applyGit, runApply, applyLogin, loginStage)
+' covers: cmd/proveo/init_apply.go (applySbx, applyGit, runApply, applyLogin, loginStage, settingsStep)
 ' covers: cmd/proveo/init_apply_test.go
 ' covers: cmd/proveo/init_report_test.go (TestSbxSetupRunsAfterTheResultOnlyWhenOffered)
 ' covers: cmd/proveo/init_preflight.go (leaveUnchosen, moot)
@@ -22,6 +22,10 @@ skinparam noteTextAlignment left
 ' covers: cmd/proveo/init_git.go (applyGitIdentity)
 ' covers: cmd/proveo/ghtoken.go (lookup, ghTimeoutItem — a run only lifts; login is init's)
 ' covers: internal/sbx/install.go (Release, Host, DetectHost, PlanFor, Packaged, Provenance, Prereqs, Stage, Probe, ServerState, VersionAt)
+' covers: internal/sbx/settings.go (InitSettings, SettingGetter, DiskVolumeFloor)
+' covers: internal/sbx/settings_test.go
+' covers: cmd/proveo/init_settings_test.go
+' covers: e2e/init_steps_test.go (initStubSbx, TestInitTurnsOnImagePasteAndRaisesTheDockerVolume)
 ' covers: internal/promptkit/shell.go (SbxMarker, SbxBlock)
 ' covers: apps/cli/public/cli/install.sh (run_init)
 ' covers: apps/cli/public/cli/install.ps1
@@ -701,6 +705,38 @@ skinparam noteTextAlignment left
 ' when it exits", because the card does come back (ONE SESSION PER WALK).
 ' "init resumes when it exits" stays for the stream (--yes, no terminal),
 ' where nothing comes back. sbx setup after the result keeps "init ends".
+'
+' ── IMPLICIT SBX SETTINGS (DECIDED owner, 2026-12-01) ─────────────────────
+' The owner: "Let proveo init set sbx settings set clipboard.imagePaste true
+' implicitly, same to the 24gb -> 32gb reserved disk per instance".
+'   clipboard.imagePaste       → true. sbx defaults it off, and Ctrl+V into a
+'                                sandboxed agent then does nothing, silently
+'                                (measured, sbx v0.54.0, _spec/internal/sbx/
+'                                clipboard-bridge.puml; sbx-releases#265, #536)
+'   sandbox.disk.dockerVolume  → raised to 32g when smaller or unreadable;
+'                                a larger value stays. The disk ledger reserves
+'                                this per instance (_spec/internal/schedule/
+'                                resource-queue.puml). sbx's default is 10g;
+'                                the 24g was a per-host override. Existing
+'                                volumes keep their size; sbx applies it to new
+'                                sandboxes only.
+' No row asks. One unnamed step (label "sbx settings") runs last on page 1,
+' after the checks, so sbx is in place: it is off the running card and out of
+' the "N steps" count. sbx.InitSettings decides from `sbx settings get --json`;
+' the step writes each change with `sbx settings set`. Neither needs a daemon
+' restart. The plan only reads sbx when it will run (applyCtx.rep set), never
+' while page 1 counts its rows.
+' THE RESULT: one closed row, only with work, like the sbx steps above:
+'   ✓ sbx settings   clipboard.imagePaste false → true · sandbox.disk.dockerVolume 24g → 32g
+' A refused write marks the row ! "not changed" and names
+' "`sbx settings set <key> <value>` by hand"; init goes on.
+' Pinned by TestInitSettingsTurnOnImagePasteAndRaiseTheVolumeToTheFloor,
+' TestSettingValueReadsBoolsAndStrings (internal/sbx),
+' TestInitWritesImagePasteAndTheDockerVolumeWithoutAsking,
+' TestASettingSbxRefusesWarnsWithTheCommand,
+' TestTheResultNamesNoSettingsWhenSbxHeldThem (cmd/proveo; its TestMain fails any
+' test that writes the host's sbx settings), and
+' TestInitTurnsOnImagePasteAndRaisesTheDockerVolume (e2e, against the stub sbx).
 '
 ' ── ONE PREFIX, ONE PATH ENTRY, ONE VERIFICATION ───────────────────────────
 ' Every platform lands the same layout — <prefix>/bin/sbx beside a

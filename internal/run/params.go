@@ -132,8 +132,6 @@ func (p *Params) seedFromCache(cached agentsettings.Choice, lookup func(string) 
 		p.Addons = normalizeAddons(cached.Addons)
 		if p.BrowserProfile == "" {
 			p.BrowserProfile = cached.BrowserProfile
-		} else {
-			p.Addons = slices.DeleteFunc(p.Addons, func(a string) bool { return a == addonHostCDP })
 		}
 	}
 	p.AddonsAnswered = true

@@ -25,7 +25,18 @@ const (
 	CapPort          = "com.docker.sandbox/port@1"
 	CapVolume        = "com.docker.sandbox/volume@1"
 	CapSSHAgent      = "com.docker.sandbox/ssh-agent@1"
+	CapAgentSkills   = "com.docker.sandbox/agent-skills@1"
 )
+
+// AgentSkillsV3 is agent-skills@1's config: where the agent reads skills, and the most host-store access the kit takes.
+// SPEC: _spec/internal/sbx/agent-skills.puml
+type AgentSkillsV3 struct {
+	Path string `yaml:"path"`
+	Mode string `yaml:"mode,omitempty"`
+}
+
+// SkillsReadOnly is agent-skills@1's mode that takes sbx's skills store read-only.
+const SkillsReadOnly = "readonly"
 
 // WorkloadV3 is a v3 `kind: workload` descriptor; it carries no field the spec does not define.
 type WorkloadV3 struct {

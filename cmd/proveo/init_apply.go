@@ -139,7 +139,47 @@ func applySbx(d initDecisions, c applyCtx) []applyStep {
 				return nil
 			}, outcome: func() (choiceui.Mark, string) { return mark, text }})
 	}
+	if c.rep != nil {
+		steps = append(steps, settingsStep(c, bin))
+	}
 	return steps
+}
+
+var (
+	sbxSettingGetter = sbx.SettingGetter
+	setSbxSetting    = func(bin, key, value string) error {
+		return runArgvCaptured([]string{bin, "settings", "set", key, value})
+	}
+)
+
+// settingsStep turns on image paste and raises each sandbox's Docker volume to sbx.DiskVolumeFloor,
+// asking nothing; the result names a change, and says nothing when sbx held both.
+// SPEC: _spec/cmd/proveo/init-sbx-bootstrap.puml (IMPLICIT SBX SETTINGS)
+func settingsStep(c applyCtx, bin func() string) applyStep {
+	mark, text := choiceui.MarkDone, ""
+	return applyStep{label: rowSettings, run: func() error {
+		changes, err := sbx.InitSettings(sbxSettingGetter(bin()))
+		if err != nil {
+			mark, text = choiceui.MarkNeeds, "not read"
+			c.rep.say(rowSettings, sandbox.Item{Warn: true, Text: rowSettings + " — not read", Detail: errDetail(err)})
+			return nil
+		}
+		var done []string
+		for _, ch := range changes {
+			if err := setSbxSetting(bin(), ch.Key, ch.To); err != nil {
+				mark = choiceui.MarkNeeds
+				c.rep.say(rowSettings, sandbox.Item{Warn: true, Text: ch.Key + " — not changed",
+					Detail: append(errDetail(err), "`"+sbx.Binary+" settings set "+ch.Key+" "+ch.To+"` by hand")})
+				continue
+			}
+			done = append(done, ch.Key+" "+cmp.Or(ch.From, "unset")+" → "+ch.To)
+		}
+		text = strings.Join(done, " · ")
+		if mark == choiceui.MarkNeeds && text == "" {
+			text = "not changed"
+		}
+		return nil
+	}, outcome: func() (choiceui.Mark, string) { return mark, text }}
 }
 
 // checksStep judges the host by sbx diagnose: again after an install, else by the diagnose page 1

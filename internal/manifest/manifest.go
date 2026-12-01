@@ -98,6 +98,7 @@ type Capabilities struct {
 	HostDevices []string   `yaml:"hostDevices"`
 	MCPGateway  string     `yaml:"mcpGateway"` // "always": sbx's MCP gateway is wired on every run
 	LocalModel  LocalModel `yaml:"localModel"`
+	SkillsDir   string     `yaml:"skillsDir"` // the agent's skills dir, relative to its home; sbx's skills store is linked in
 }
 
 // LocalModel is what the harness needs from a host Ollama model.
@@ -236,6 +237,9 @@ func (m Manifest) Validate() error {
 	}
 	if g := m.Capabilities.MCPGateway; g != "" && g != MCPGatewayAlways {
 		return fmt.Errorf("manifest %q: invalid capabilities.mcpGateway %q (want %s or unset)", m.Name, g, MCPGatewayAlways)
+	}
+	if d := m.Capabilities.SkillsDir; d != "" && (path.IsAbs(d) || path.Clean(d) != d || d == "." || strings.HasPrefix(d, "../") || strings.ContainsAny(d, "|;")) {
+		return fmt.Errorf("manifest %q: capabilities.skillsDir %q must be a clean path inside the agent home", m.Name, d)
 	}
 	if c := m.Capabilities.LocalModel.Context; c < 0 || c%1024 != 0 {
 		return fmt.Errorf("manifest %q: capabilities.localModel.context %d must be a non-negative multiple of 1024", m.Name, c)

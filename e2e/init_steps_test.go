@@ -41,7 +41,12 @@ case "$1 $2" in
     else cat "$STUB_SBX_SECRETS" 2>/dev/null; fi ;;
   "settings get")
     case "$3" in
-      --json) printf '{"value":%s,"source":"default"}\n' "${STUB_SBX_FORWARDING:-true}" ;;
+      --json)
+        case "$4" in
+          clipboard.imagePaste) printf '{"value":%s,"source":"default"}\n' "${STUB_SBX_IMAGE_PASTE:-true}" ;;
+          sandbox.disk.dockerVolume) printf '{"value":"%s","source":"default"}\n' "${STUB_SBX_DOCKER_VOLUME:-32g}" ;;
+          *) printf '{"value":%s,"source":"default"}\n' "${STUB_SBX_FORWARDING:-true}" ;;
+        esac ;;
       ssh.agentForwardingEnabled) echo true ;;
       ssh.agentSocketPath) echo /tmp/proveo-test-agent.sock ;;
     esac ;;
@@ -848,6 +853,32 @@ func TestInitYesInPlainOutputCarriesNoStepPlaces(t *testing.T) {
 	}
 	if n := len(closedHead.FindAllString(got, -1)); n != 1 || regexp.MustCompile(`(?m)^\s*-{6} \S+ -{6}$`).MatchString(got) {
 		t.Errorf("want the closed checklist's heading once and no section heading:\n%s", got)
+	}
+}
+
+// IMPLICIT SBX SETTINGS: init turns on image paste and raises the Docker volume to 32g without
+// asking, names the change in the result, and neither writes nor names settings sbx already holds.
+// SPEC: _spec/cmd/proveo/init-sbx-bootstrap.puml (IMPLICIT SBX SETTINGS)
+func TestInitTurnsOnImagePasteAndRaisesTheDockerVolume(t *testing.T) {
+	got, calls := initYesPlain(t, "STUB_SBX_IMAGE_PASTE=false", "STUB_SBX_DOCKER_VOLUME=24g")
+	for _, want := range []string{"settings set clipboard.imagePaste true", "settings set sandbox.disk.dockerVolume 32g"} {
+		if count(calls, want) != 1 {
+			t.Errorf("want one %q:\n%s", want, strings.Join(calls, "\n"))
+		}
+	}
+	if !regexp.MustCompile(`(?m)sbx settings — clipboard\.imagePaste false → true · sandbox\.disk\.dockerVolume 24g → 32g$`).MatchString(got) {
+		t.Errorf("the result does not name both changes:\n%s", got)
+	}
+	if last := lastLine(got); last != "ok: host — ready to run" {
+		t.Errorf("the closed checklist ends %q, want the verdict:\n%s", last, got)
+	}
+
+	got, calls = initYesPlain(t, "STUB_SBX_DOCKER_VOLUME=64g")
+	if slices.ContainsFunc(calls, func(c string) bool { return strings.HasPrefix(c, "settings set") }) {
+		t.Errorf("init wrote a setting sbx already held, or shrank a larger volume:\n%s", strings.Join(calls, "\n"))
+	}
+	if strings.Contains(got, "sbx settings") {
+		t.Errorf("the result names sbx settings with nothing changed:\n%s", got)
 	}
 }
 

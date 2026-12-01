@@ -26,17 +26,9 @@ type Capacity struct {
 }
 
 func DiskReservation() (string, uint64, error) {
-	out, err := boundedWith(4*time.Second, Binary, "settings", "get", "--json", DiskVolumeSetting)
+	shown, err := SettingGetter(Binary)(DiskVolumeSetting)
 	if err != nil {
 		return "", 0, fmt.Errorf("read %s: %w", DiskVolumeSetting, err)
-	}
-	var setting struct{ Value json.RawMessage }
-	if err := json.Unmarshal(out, &setting); err != nil {
-		return "", 0, err
-	}
-	var shown string
-	if json.Unmarshal(setting.Value, &shown) != nil {
-		shown = string(setting.Value)
 	}
 	value, err := parseDiskSize(shown)
 	if err != nil || value == 0 {

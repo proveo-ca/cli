@@ -169,9 +169,10 @@ func TestInterfaceNamesEveryDrivenSurface(t *testing.T) {
 		{false, true, "tui + chrome"},
 		{true, true, "tui + browser + chrome"},
 	} {
-		f := &choiceui.Form{Rows: []choiceui.Row{{Label: rowInterface, Multi: true,
-			Options: []string{addonTUI, addonBrowser, addonHostCDP},
-			On:      []bool{true, c.browser, c.chrome}}}}
+		f := &choiceui.Form{Rows: []choiceui.Row{{Label: rowBrowser, Multi: true,
+			Options:  []string{browserBridge, browserOff, browserFresh, browserNamed},
+			RadioSet: []string{browserOff, browserFresh, browserNamed},
+			On:       []bool{c.chrome, !c.browser, c.browser, false}}}}
 		if got := interfaceOf(f); got != c.want {
 			t.Errorf("browser=%v chrome=%v: %q, want %q", c.browser, c.chrome, got, c.want)
 		}
