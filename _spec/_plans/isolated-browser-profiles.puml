@@ -47,6 +47,10 @@ note bottom of RUN
   default for a new run. Isolated can use a fresh
   profile or a named profile. Host Chrome remains
   an advanced explicit option.
+  Superseded 2026-12-01: the host bridge is a
+  checkbox ticked by default, and it combines with
+  isolated or named. See the BROWSER ROW section in
+  _spec/internal/choiceui/wireframe.puml.
 end note
 
 note bottom of RECEIPT

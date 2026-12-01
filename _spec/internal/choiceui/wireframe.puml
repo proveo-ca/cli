@@ -669,13 +669,30 @@
 ' A harness with Desktop offers tui and desktop as radio choices on a session
 ' row. Other harnesses use the terminal session implicitly. The selected
 ' Desktop option enters the add-on list; tui is the default.
-' The browser row places off, isolated, named, and host in consecutive shared
-' columns as capabilities permit. Isolated uses a disposable sandbox profile.
-' Named reveals the profile name on the next row in the same grid. Host selects
-' the existing Chrome add-on.
-' Pinned by TestTheDevicesRowPacksItsOptionsWithoutGaps,
-' TestTUIAndDesktopAreOneRadioChoice (internal/run) and
-' TestARadioSetDrawsRadiosBesideCheckboxes (internal/choiceui).
+' BROWSER ROW (DECIDED 2026-12-01). The owner: "the objective here is to get
+' playwright installed … But the host bridge is always desirable." Picked
+' "Bridge checkbox + radios" over four radios and over two rows.
+'   browser  [x] host bridge  (•) off  ( ) isolated  ( ) named
+'                             ──── sandbox + playwright ────
+'   col 0    host bridge — a checkbox, the chrome add-on; ticked until the
+'            operator answers (no cached or flagged add-ons)
+'   col 1–3  off | isolated | named — one RadioSet, the browser add-on;
+'            the ColumnGroup rule labels the span, as the model row's does
+'   isolated Playwright + Chromium in the sandbox, profile discarded
+'   named    the same; future sessions reuse the Chromium profile and logins
+' The two answers combine: bridge + isolated|named = both add-ons. The guest
+' then keeps agent-browser on host Chrome (host-browser-cdp.puml, ROUTING).
+' Named reveals the profile name on the next row while named is ticked.
+' The cell is 11 runes ("host bridge"); at minPitch it clips to "host brid…"
+' and the help line names it in full.
+' Pinned by TestBrowserRowNamesAndSelections, TestTheHostBridgeIsOnUntilTheOperatorAnswers,
+' TestPlaywrightRadiosKeepOneAnswerAndLeaveTheBridgeAlone,
+' TestTheProfileFieldOpensOnlyWhileNamedIsTicked, TestBrowserChoicesAlignWithTheRunGrid,
+' TestTheDevicesRowPacksItsOptionsWithoutGaps, TestTUIAndDesktopAreOneRadioChoice
+' (internal/run), TestARadioSetDrawsRadiosBesideCheckboxes,
+' TestSpaceOnARadioSetCellTicksItAloneAndNeverEmptiesTheSet,
+' TestAWhenOnACheckboxRowFollowsTheTickNotTheCursor (internal/choiceui) and
+' TestTheRunFormDrawsOnTheTerminalWhenStdoutIsRedirected (e2e).
 '
 ' ── THE AUTH ROW IS AN AXIS, AND IT IS ORDERED BY RISK ─────────────────────
 ' Three options, always drawn in this order, because the prompt labels the row's
@@ -844,7 +861,8 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
     mcp | ( ) on | (X) off | . | .
     ├── interface ── | . | . | . | .
     devices | [ ] android | [ ] <color:#9a9a9a><s>ios</s></color> | . | .
-    browser | ( ) off | ( ) isolated | (X) named | ( ) host
+    browser | [x] host bridge | ( ) off | ( ) isolated | (X) named
+    . | . | ─── sandbox | + playwright ─── | ───
     profile name | [work] | . | . | .
     outputs | ( ) filtered | (X) verbose | . | .
   }

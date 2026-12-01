@@ -25,6 +25,23 @@ skinparam noteTextAlignment left
 ' no display, and use_real_profile cannot decrypt a macOS Chrome profile (Keychain)
 ' from a Linux VM. A host Chrome on a DEDICATED profile gives all three.
 '
+' ── ROUTING WITH BOTH ADD-ONS (DECIDED 2026-12-01) ─────────────────────────
+' The owner: "the host bridge is always desirable"; the browser add-on exists
+' to install Playwright. The run form ticks the bridge by default, and
+' chrome + browser combine (wireframe.puml, BROWSER ROW).
+'   chrome set (PROVEO_HOST_CDP_PORT)  PROVEO_BROWSER_MODE=host-chrome
+'   browser alone                      PROVEO_BROWSER_MODE=isolated
+'   neither                            PROVEO_BROWSER_MODE=none
+' With both, agent-browser and Hermes drive host Chrome. Playwright uses
+' its own Chromium. The sandbox Chromium, its viewport and a named profile
+' still run on 127.0.0.1:9224. `PROVEO_BROWSER_MODE=isolated agent-browser`
+' reaches it. Before, the browser add-on won and the bridge sat idle.
+' A named profile created without the bridge fails the drift check once.
+' Untick the bridge for it, or delete the profile.
+' Pinned by TestTheHostBridgeKeepsAgentBrowserWhileThePlaywrightBrowserRuns
+' (internal/backend/sandbox) and
+' TestTheBridgeAndAPlaywrightBrowserCombineOnTheCommandLine (internal/run).
+'
 ' ── SHARED BY ALL DEFS ──────────────────────────────────────────────────────
 ' Every manifest declares capabilities.hostBrowser: cdp. The chrome add-on
 ' selects host Chrome. The browser add-on still selects in-sandbox Chromium.

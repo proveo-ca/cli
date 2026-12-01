@@ -64,7 +64,7 @@ func (p *Params) promptChoices(man manifest.Manifest, lookup func(string) string
 		return fmt.Errorf("cancelled at the choice prompt")
 	}
 	p.Addons, p.AddonsAnswered = selectedAddons(form), true
-	if form.Selection(rowBrowser) == browserNamed {
+	if slices.Contains(form.Selections(rowBrowser), browserNamed) {
 		p.BrowserProfile = strings.TrimSpace(form.FieldValue(rowBrowserProfile))
 		if p.BrowserProfile == "" {
 			return fmt.Errorf("enter a name for the isolated browser profile")
@@ -557,10 +557,11 @@ const (
 	rowInterface      = "devices"
 	rowBrowser        = "browser"
 	rowBrowserProfile = "profile name"
+	browserBridge     = "host bridge"
 	browserOff        = "off"
 	browserFresh      = "isolated"
 	browserNamed      = "named"
-	browserHost       = "host"
+	browserSandbox    = "sandbox + playwright"
 	rowPorts          = "ports"
 	portsMore         = "...More"
 	rowApps           = "apps"
@@ -743,7 +744,7 @@ var addonHelp = map[string]string{
 	addonTUI:     "this session — this terminal, the agent's transcript and your prompts, for the whole run",
 	addonDesktop: "Hermes Desktop on this host drives the agent in the sandbox over sbx's SSH; this terminal only holds the run",
 	addonBrowser: "Chromium inside the sandbox (Playwright + agent-browser) — the agent's own browser",
-	addonHostCDP: "the agent drives a dedicated Chrome profile on this host over CDP — log in there once; your everyday profile is never touched",
+	addonHostCDP: "agent-browser drives a dedicated Chrome profile on this host over CDP — log in there once; your everyday profile is never touched",
 	addonAndroid: "the agent drives an Android emulator on this host through its adb server (mobile-mcp) — log in there once; the emulator stays open after the run",
 	addonIOS:     "the agent drives an iOS Simulator on this host — coming soon",
 	addonSandbox: "a microVM with its own Docker daemon (sbx) — the boundary every run on this harness gets",
@@ -804,48 +805,51 @@ func (p Params) isolatedImage(man manifest.Manifest) string {
 	return man.Images[p.Target+"-browser"]
 }
 
+// browserRows is the host bridge checkbox beside the sandbox + playwright radios, then the
+// named profile's field.
+// SPEC: _spec/internal/choiceui/wireframe.puml (DEVICES, SESSION, AND BROWSER)
 func (p *Params) browserRows(man manifest.Manifest) []choiceui.Row {
 	offered := interfaceOptions(man)
-	opts := []string{browserOff}
-	answer := browserOff
+	row := choiceui.Row{Label: rowBrowser, Multi: true, CellRunes: len(browserBridge), Help: map[string]string{
+		browserBridge: addonHelp[addonHostCDP],
+		browserOff:    "no Playwright and no Chromium in the sandbox",
+		browserFresh:  "Playwright + Chromium in the sandbox; the profile is discarded after the run",
+		browserNamed:  "Playwright + Chromium in the sandbox; future sessions reuse this Chromium profile and its logins",
+	}}
+	if slices.Contains(offered, addonHostCDP) {
+		row.Options = append(row.Options, browserBridge)
+		row.On = append(row.On, hasAddon(p.Addons, addonHostCDP) || !p.AddonsAnswered)
+		row.Cols = append(row.Cols, 0)
+	}
 	if slices.Contains(offered, addonBrowser) {
-		opts = append(opts, browserFresh, browserNamed)
+		pick := browserOff
 		if hasAddon(p.Addons, addonBrowser) {
-			answer = browserFresh
+			pick = browserFresh
 			if p.BrowserProfile != "" {
-				answer = browserNamed
+				pick = browserNamed
 			}
 		}
-	}
-	if slices.Contains(offered, addonHostCDP) {
-		opts = append(opts, browserHost)
-		if hasAddon(p.Addons, addonHostCDP) {
-			answer = browserHost
+		row.RadioSet = []string{browserOff, browserFresh, browserNamed}
+		for i, opt := range row.RadioSet {
+			row.Options = append(row.Options, opt)
+			row.On = append(row.On, opt == pick)
+			row.Cols = append(row.Cols, i+1)
 		}
+		row.ColumnGroups = []choiceui.ColumnGroup{{Label: browserSandbox, First: 1, Last: len(row.RadioSet)}}
 	}
-	row := pinSequence(axisRow(rowBrowser, opts, nil, answer))
-	row.Help = map[string]string{
-		browserOff:   "leave this run's browser integration off",
-		browserFresh: "open Chromium in the sandbox and discard its profile after the run",
-		browserNamed: "keep Chromium's logins in this workspace's sandbox between runs",
-		browserHost:  addonHelp[addonHostCDP],
+	if len(row.Options) == 0 {
+		return nil
 	}
 	return []choiceui.Row{row, {Label: rowBrowserProfile, Field: true, Value: p.BrowserProfile,
 		Placeholder: "work", When: &choiceui.When{Row: rowBrowser, Option: browserNamed}}}
 }
 
 func (p *Params) resolveBrowser(man manifest.Manifest) error {
-	if hasAddon(p.Addons, addonHostCDP) && hasAddon(p.Addons, addonBrowser) {
-		if p.AddonsSet {
-			return fmt.Errorf("choose one browser mode: --addon browser or --addon chrome")
-		}
-		p.Addons = slices.DeleteFunc(slices.Clone(p.Addons), func(a string) bool { return a == addonBrowser })
-	}
 	if p.BrowserProfile != "" {
 		if err := sandbox.ValidateBrowserProfile(p.BrowserProfile); err != nil {
 			return err
 		}
-		if !slices.Contains(interfaceOptions(man), addonBrowser) || hasAddon(p.Addons, addonHostCDP) {
+		if !slices.Contains(interfaceOptions(man), addonBrowser) {
 			return fmt.Errorf("--browser-profile requires an isolated browser")
 		}
 		if !hasAddon(p.Addons, addonBrowser) {
@@ -868,13 +872,21 @@ func selectedAddons(f *choiceui.Form) []string {
 		out = append(out, f.Selections(label)...)
 		out = append(out, compulsory(f, label)...)
 	}
-	switch f.Selection(rowBrowser) {
-	case browserFresh, browserNamed:
+	out = append(out, browserAddons(f)...)
+	return slices.DeleteFunc(out, func(a string) bool { return a == addonTUI })
+}
+
+// browserAddons maps the browser row's ticks to add-ons: the bridge to chrome, isolated or named to browser.
+func browserAddons(f *choiceui.Form) []string {
+	var out []string
+	on := f.Selections(rowBrowser)
+	if slices.Contains(on, browserFresh) || slices.Contains(on, browserNamed) {
 		out = append(out, addonBrowser)
-	case browserHost:
+	}
+	if slices.Contains(on, browserBridge) {
 		out = append(out, addonHostCDP)
 	}
-	return slices.DeleteFunc(out, func(a string) bool { return a == addonTUI })
+	return out
 }
 
 func compulsory(f *choiceui.Form, label string) []string {
