@@ -19,6 +19,7 @@ skinparam noteTextAlignment left
 ' covers: internal/dashboard/handoff_test.go
 ' covers: internal/dashboard/ports.go
 ' covers: internal/dashboard/ports_test.go
+' covers: internal/dashboard/disk_meter_test.go, internal/backend/sandbox/admission.go (DiskReserved)
 '   the plan this upgrades ............ _spec/_plans/dashboard-delivery.puml (D6)
 '   the runtime it renders ............ _spec/internal/dashboard/workspace-instances.puml
 '   the chosen layout ................ 1 Review queue, lower-right split (HTML prototype retired 2026-11-28)
@@ -136,6 +137,27 @@ skinparam noteTextAlignment left
 ' isn't clear enough; add a gray muted square around it (similar to sbx
 ' header)": host capacity sits in a muted rounded frame, three rows, as sbx
 ' frames its title bar; short frames still drop it.
+' RESERVED DISK (2026-11-30): "At the top resource monitor, show the reserved
+' disk with diagonal lines". The operator saw "waiting for sandbox disk: 32g
+' per sandbox, 190.4 GiB free, 192.0 GiB already reserved" and could not see
+' what held the 192.
+'   meter    ▮ used, then ▨ for the admission ledger's leases, then ▯ free.
+'            The hatch fills free cells only, because admission weighs leases
+'            against free space. A hatched meter with no ▯ means the next
+'            launch waits.
+'   label    "740 / 926 GiB, 192 reserved"; no lease, no word.
+'   source   sandbox.DiskReserved(names, listed). A lease counts while its
+'            sandbox is in `sbx ls` or its launch process lives, the rule
+'            admitDisk keeps. With no inventory it counts every lease, as
+'            admission does. The dashboard passes the sbx.List it already
+'            made, so the meter adds no sbx call.
+'   MEASURED 2026-11-30: 6 leases × 32 GiB, each held by a live `proveo run`.
+'            Five were working. One, an attended review, had idled at
+'            Claude's prompt for 3 days. A seventh sandbox from 2026-11-22
+'            held no lease.
+'   tests    TestTheDiskMeterHatchesWhatSandboxesReserved,
+'            TestTheCapacityRowNamesTheReservedDisk,
+'            TestTheDiskLedgerSumsTheLeasesItStillHolds.
 '
 ' ── MEASURED 2026-11-24 (HEAD 8f276ba2, tmux 3.7b, six seeded tasks) ────────
 ' sbx card ....... 37x11 cells, about 12 fields: status dot, name, kind badge,
