@@ -132,6 +132,29 @@ func admitDisk(artifacts string, want diskLease) error {
 	return writePrivateRecord(path, b)
 }
 
+// DiskReserved is the bytes the disk ledger holds: leases of sandboxes in live, or of launches still running.
+// With known false it counts every lease, as admission refuses to drop one without an inventory.
+func DiskReserved(live []string, known bool) uint64 {
+	if receiptDir() == "" {
+		return 0
+	}
+	b, err := os.ReadFile(filepath.Join(receiptDir(), "admission", "leases.json"))
+	if err != nil {
+		return 0
+	}
+	var held []diskLease
+	if json.Unmarshal(b, &held) != nil {
+		return 0
+	}
+	var total uint64
+	for _, r := range held {
+		if !known || slices.Contains(live, r.Name) || leaseProcessAlive(r.PID) {
+			total += min(r.Bytes, math.MaxUint64-total)
+		}
+	}
+	return total
+}
+
 func leaseProcessAlive(pid int) bool {
 	if pid <= 0 {
 		return false

@@ -193,6 +193,9 @@ func (m *dashModel) capacity(w int) string {
 	if c.Disk > 0 {
 		disk = usedOf(diskUsed, c.Disk)
 	}
+	if reserved := m.data.Reserved; reserved > 0 && c.Disk > 0 {
+		disk += fmt.Sprintf(", %.0f reserved", float64(reserved)/(1<<30))
+	}
 	vram := ""
 	if c.VRAM > 0 {
 		vram = "   VRAM " + muted.Render(formatGiB(c.VRAM))
@@ -200,7 +203,7 @@ func (m *dashModel) capacity(w int) string {
 	full := hint("c", "Host capacity") + "   " +
 		"CPU " + maybeMeter(c.CPUUsage, uint64(c.BusyCores), uint64(c.Cores), 2) + " " + muted.Render(cpu) + "   " +
 		"RAM " + maybeMeter(c.RAMUsage, ramUsed, c.RAM, 8<<30) + " " + muted.Render(ram) + "   " +
-		"Disk " + maybeMeter(c.Disk > 0, diskUsed, c.Disk, 64<<30) + " " + muted.Render(disk) + vram
+		"Disk " + diskMeter(diskUsed, m.data.Reserved, c.Disk, 64<<30) + " " + muted.Render(disk) + vram
 	bare := hint("c", "Host capacity") + "   CPU " + muted.Render(cpu) + "   RAM " + muted.Render(ram) + "   Disk " + muted.Render(disk)
 	tight := brand.Render("c") + " CPU " + muted.Render(cpu) + "  RAM " + muted.Render(ram) + "  Disk " + muted.Render(disk)
 	compact := func(s string) string { return strings.NewReplacer(" / ", "/", " GiB", "G", " cores", "c").Replace(s) }
@@ -220,6 +223,19 @@ func maybeMeter(known bool, used, total, unit uint64) string {
 	n := int(min(16, (total+unit-1)/unit))
 	fill := int(min(uint64(n), (used+unit-1)/unit))
 	return brand.Render(strings.Repeat("▮", fill)) + muted.Render(strings.Repeat("▯", n-fill))
+}
+
+// diskMeter is maybeMeter with the admission ledger's reserve hatched (▨) into the free cells after the used ones.
+// SPEC: _spec/_paradigms/dashboard-terminal-design.puml (RESERVED DISK)
+func diskMeter(used, reserved, total, unit uint64) string {
+	if total == 0 {
+		return muted.Render("—")
+	}
+	n := int(min(16, (total+unit-1)/unit))
+	fill := int(min(uint64(n), (used+unit-1)/unit))
+	hatch := int(min(uint64(n-fill), (reserved+unit-1)/unit))
+	return brand.Render(strings.Repeat("▮", fill)) + brand.Render(strings.Repeat("▨", hatch)) +
+		muted.Render(strings.Repeat("▯", n-fill-hatch))
 }
 
 func formatGiB(n uint64) string { return fmt.Sprintf("%.0f GiB", float64(n)/(1<<30)) }

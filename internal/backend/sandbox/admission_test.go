@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -51,5 +52,30 @@ func TestDiskAdmissionSerializesAndReconcilesLeases(t *testing.T) {
 	known = true
 	if err := reserveDisk(root, "codex-next", "next"); err != nil {
 		t.Fatalf("confirmed missing VM held a disk lease: %v", err)
+	}
+}
+
+func TestTheDiskLedgerSumsTheLeasesItStillHolds(t *testing.T) {
+	oldDir := receiptDir
+	t.Cleanup(func() { receiptDir = oldDir })
+	root := t.TempDir()
+	receiptDir = func() string { return root }
+	if got := DiskReserved(nil, true); got != 0 {
+		t.Errorf("no ledger reserved %d bytes", got)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "admission"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	leases := `[{"Name":"listed","Bytes":34359738368,"PID":0},` +
+		`{"Name":"launching","Bytes":34359738368,"PID":` + strconv.Itoa(os.Getpid()) + `},` +
+		`{"Name":"gone","Bytes":34359738368,"PID":0}]`
+	if err := os.WriteFile(filepath.Join(root, "admission", "leases.json"), []byte(leases), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := DiskReserved([]string{"listed"}, true); got != 64<<30 {
+		t.Errorf("reserved %d GiB; want 64: a listed sandbox and a live launch hold, a gone one does not", got>>30)
+	}
+	if got := DiskReserved(nil, false); got != 96<<30 {
+		t.Errorf("reserved %d GiB with no inventory; want all 96 held, as admission holds them", got>>30)
 	}
 }

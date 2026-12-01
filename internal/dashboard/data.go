@@ -46,6 +46,7 @@ type Data struct {
 	Tasks         []Task
 	Capacity      sbx.Capacity
 	CapacityError string
+	Reserved      uint64 // disk the admission ledger holds for sandboxes and launches
 }
 
 func Read(home, state, cwd string) (Data, error) {
@@ -62,7 +63,12 @@ func Read(home, state, cwd string) (Data, error) {
 	if err != nil {
 		return d, err
 	}
-	inventory, _ := sbx.List()
+	inventory, listed := sbx.List()
+	names := make([]string, 0, len(inventory))
+	for _, row := range inventory {
+		names = append(names, row.Name)
+	}
+	d.Reserved = sandbox.DiskReserved(names, listed)
 	capacity, diskErr := sbx.DiskCapacity(state)
 	d.Capacity = sbx.HostTelemetry(capacity)
 	if diskErr != nil {
