@@ -397,17 +397,6 @@ func pinCols(r choiceui.Row, col func(string) int) choiceui.Row {
 	return r
 }
 
-func egressColumn(name string) int {
-	switch name {
-	case sbx.BaselineBalanced:
-		return 2
-	case sbx.BaselineDenyAll:
-		return 3
-	default:
-		return 0
-	}
-}
-
 func executionColumn(name string) int {
 	switch name {
 	case addonSandbox:
@@ -538,7 +527,7 @@ func egressRow() choiceui.Row {
 		}
 	}
 	r.Reason = changeBaselineHint
-	return pinCols(r, egressColumn)
+	return pinSequence(r)
 }
 
 func applicableRows(rows ...choiceui.Row) []choiceui.Row {

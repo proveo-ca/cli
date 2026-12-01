@@ -711,7 +711,8 @@
 '                     sidecar, but nothing routes THIS row to it, so it is drawn
 '                     and gated rather than left out. The axis is where an
 '                     operator looks to find out an option exists.
-' Egress columns run riskier to safer. Model columns follow the credential
+' Egress columns run riskier to safer in columns 1–3, with no gap (2026-12-01;
+' the owner: "the egress skipping a column now looks silly"). Model columns follow the credential
 ' inventory for cloud choices, then show local choices.
 '
 ' AN UNAVAILABLE OPTION IS GATED, NEVER DROPPED. cursor's CLI has no
@@ -857,7 +858,7 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
     OS | ( ) <color:#9a9a9a><s>host</s></color> | (X) <color:#9a9a9a>sandbox</color> | ( ) <color:#9a9a9a><s>cloud</s></color> | .
     trust repo | ( ) on | (X) off | . | .
     ├── reach ────── | . | . | . | .
-    <color:#9a9a9a>egress</color> | (X) <color:#9a9a9a>allow-all</color> | . | ( ) <color:#9a9a9a><s>balanced</s></color> | ( ) <color:#9a9a9a><s>deny-all</s></color>
+    <color:#9a9a9a>egress</color> | (X) <color:#9a9a9a>allow-all</color> | ( ) <color:#9a9a9a><s>balanced</s></color> | ( ) <color:#9a9a9a><s>deny-all</s></color> | .
     mcp | ( ) on | (X) off | . | .
     ├── interface ── | . | . | . | .
     devices | [ ] android | [ ] <color:#9a9a9a><s>ios</s></color> | . | .
