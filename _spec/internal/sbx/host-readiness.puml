@@ -285,6 +285,9 @@ skinparam noteTextAlignment left
 ' "`sbx login` on a terminal; CI: echo "$DOCKER_PAT" | sbx login --username
 ' <name> --password-stdin", then the outsideARun note. The raw row prints no
 ' second item. A warn row used to print nothing (FailedChecks is fail only).
+' Q1-A holds for a terminal run only. A queued run is detached, so a
+' signed-out host stalls at admission's `sbx ls --json`; admission names
+' `sbx login` there (resource-queue.puml, INVENTORY FAULTS, 2026-12-01).
 ' Pinned by TestDockerAuthReadsTheAuthenticationRow,
 ' TestOnlyAFailingRowARunNeedsBlocksARun, cmd/proveo/init_preflight_test.go
 ' TestOnlyAFailingCheckARunNeedsFailsInit (fail and warn rows) and e2e

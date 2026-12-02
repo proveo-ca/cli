@@ -3,6 +3,8 @@ package sbx
 
 import (
 	"errors"
+	"fmt"
+	"os/exec"
 	"testing"
 )
 
@@ -29,6 +31,27 @@ func TestListReadsBothShapesAndSaysWhenThereIsNoListing(t *testing.T) {
 		}
 		if c.rows > 0 && !rows[0].Running() {
 			t.Errorf("%s: the first row does not read as running: %+v", c.name, rows[0])
+		}
+	}
+}
+
+func TestInventoryCarriesSbxsOwnWords(t *testing.T) {
+	prev := listJSON
+	t.Cleanup(func() { listJSON = prev })
+	for _, c := range []struct {
+		name, out string
+		err       error
+		want      string
+	}{
+		{"sbx's first stderr line", "", &exec.ExitError{Stderr: []byte("\n  ERROR: not signed in\nRun: sbx login\n")}, "sbx ls: ERROR: not signed in"},
+		{"no stderr", "", errors.New("signal: killed"), "sbx ls: signal: killed"},
+		{"a null listing", "null", nil, "sbx ls: sbx inventory has no sandbox array"},
+		{"an empty host", "[]", nil, ""},
+	} {
+		listJSON = func() ([]byte, error) { return []byte(c.out), c.err }
+		_, err := Inventory()
+		if got := fmt.Sprint(err); (c.want == "" && err != nil) || (c.want != "" && got != c.want) {
+			t.Errorf("%s: Inventory error %q, want %q", c.name, got, c.want)
 		}
 	}
 }

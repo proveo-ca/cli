@@ -12,6 +12,7 @@
 ' covers: cmd/proveo/admission.go
 ' covers: internal/backend/sandbox/admission.go
 ' covers: internal/backend/sandbox/admission_test.go
+' covers: internal/sbx/list.go (Inventory, stderrLine)
 ' covers: internal/schedule/queue*.go
 ' covers: internal/sbx/capacity.go
 ' covers: e2e/dashboard_admission_test.go
@@ -78,6 +79,22 @@
 ' Insufficient disk space and unmet prerequisites keep a task queued.
 ' Invalid dependency graphs or unsatisfiable requests require attention.
 ' Keep workflow phase separate from admission state.
+'
+' INVENTORY FAULTS (owner, 2026-12-01)
+' The disk ledger reconciles leases against `sbx ls --json`. With no
+' listing, admission keeps the task queued and names the cause:
+'   sbx.Inventory() err ∧ DockerAuth(diagnose) = AuthOut
+'     → "Docker is not signed in; run `sbx login`"
+'   sbx.Inventory() err otherwise
+'     → "waiting for sandbox disk: sbx inventory unavailable: sbx ls: <sbx stderr line>"
+' Both stay ErrDiskWait: the task remains Queued, a launch exits 75, and
+' the next 5s tick admits it once sbx answers. No resubmit after login.
+' Observed 2026-12-01 (owner, Fedora host): a signed-out host fails
+' `sbx ls --json`, and the queue row read only "sbx inventory unavailable".
+' A detached dispatcher has no terminal, so it never reaches the `sbx run`
+' that would start `sbx login` (host-readiness.puml, DOCKER LOGIN, Q1-A).
+' Pinned by TestAdmissionNamesTheInventoryFault and
+' TestInventoryCarriesSbxsOwnWords.
 '
 ' QUINT EVALUATION
 ' resource_queue.qnt models two jobs, disk headroom, and which leases

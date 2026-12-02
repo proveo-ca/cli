@@ -279,8 +279,8 @@ func instanceLease(name string) (func(), error) {
 }
 
 func inventoryInstance(name string) (*sbx.Listed, error) {
-	rows, ok := listSandboxes()
-	if !ok || (len(rows) == 0 && sbx.Exists(name)) {
+	rows, err := listSandboxes()
+	if err != nil || (len(rows) == 0 && sbx.Exists(name)) {
 		return nil, errNoListing
 	}
 	var found *sbx.Listed
@@ -452,9 +452,9 @@ func InstanceRuns(state string) (map[string]bool, error) {
 	if len(entries) == 0 {
 		return pinned, nil
 	}
-	rows, ok := listSandboxes()
+	rows, listErr := listSandboxes()
 	for _, entry := range entries {
-		if entry.Attempt != "" && (!ok || len(rows) == 0 || slices.ContainsFunc(rows, func(row sbx.Listed) bool {
+		if entry.Attempt != "" && (listErr != nil || len(rows) == 0 || slices.ContainsFunc(rows, func(row sbx.Listed) bool {
 			return row.Name == entry.Name
 		})) {
 			pinned[entry.Attempt] = true

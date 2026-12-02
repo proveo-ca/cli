@@ -13,12 +13,13 @@ import (
 )
 
 func TestDiskAdmissionSerializesAndReconcilesLeases(t *testing.T) {
-	oldDisk, oldList, oldDir := diskSample, listSandboxes, receiptDir
-	t.Cleanup(func() { diskSample, listSandboxes, receiptDir = oldDisk, oldList, oldDir })
+	oldDisk, oldList, oldDir, oldAuth := diskSample, listSandboxes, receiptDir, dockerAuth
+	t.Cleanup(func() { diskSample, listSandboxes, receiptDir, dockerAuth = oldDisk, oldList, oldDir, oldAuth })
 	root := t.TempDir()
 	receiptDir = func() string { return root }
+	dockerAuth = func() sbx.Auth { return sbx.AuthIn }
 	known := true
-	listSandboxes = func() ([]sbx.Listed, bool) { return []sbx.Listed{{Name: "outside-test"}}, known }
+	listSandboxes = listingFrom(func() ([]sbx.Listed, bool) { return []sbx.Listed{{Name: "outside-test"}}, known })
 	diskSample = func(string) (sbx.Capacity, error) {
 		return sbx.Capacity{DiskFree: 2 << 30, ArtifactFree: 1 << 30, ReservationBytes: 1 << 30, Reservation: "1g"}, nil
 	}
@@ -52,6 +53,31 @@ func TestDiskAdmissionSerializesAndReconcilesLeases(t *testing.T) {
 	known = true
 	if err := reserveDisk(root, "codex-next", "next"); err != nil {
 		t.Fatalf("confirmed missing VM held a disk lease: %v", err)
+	}
+}
+
+func TestAdmissionNamesTheInventoryFault(t *testing.T) {
+	oldList, oldDir, oldAuth := listSandboxes, receiptDir, dockerAuth
+	t.Cleanup(func() { listSandboxes, receiptDir, dockerAuth = oldList, oldDir, oldAuth })
+	root := t.TempDir()
+	receiptDir = func() string { return root }
+	listSandboxes = func() ([]sbx.Listed, error) { return nil, errors.New("sbx ls: ERROR: not signed in") }
+	for _, c := range []struct {
+		auth sbx.Auth
+		want string
+	}{
+		{sbx.AuthOut, "Docker is not signed in; run `sbx login`"},
+		{sbx.AuthUnknown, "waiting for sandbox disk: sbx inventory unavailable: sbx ls: ERROR: not signed in"},
+		{sbx.AuthIn, "waiting for sandbox disk: sbx inventory unavailable: sbx ls: ERROR: not signed in"},
+	} {
+		dockerAuth = func() sbx.Auth { return c.auth }
+		err := CheckAdmission(root)
+		if !errors.Is(err, ErrDiskWait) {
+			t.Errorf("auth %d: %v does not keep the task queued", c.auth, err)
+		}
+		if err == nil || err.Error() != c.want {
+			t.Errorf("auth %d: reason %q, want %q", c.auth, err, c.want)
+		}
 	}
 }
 

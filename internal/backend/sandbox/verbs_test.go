@@ -21,7 +21,18 @@ func listing(t *testing.T, ok bool, rows ...sbx.Listed) {
 	t.Helper()
 	prev := listSandboxes
 	t.Cleanup(func() { listSandboxes = prev })
-	listSandboxes = func() ([]sbx.Listed, bool) { return rows, ok }
+	listSandboxes = listingFrom(func() ([]sbx.Listed, bool) { return rows, ok })
+}
+
+// listingFrom is listSandboxes answering rows, or sbx's failure when ok is false.
+func listingFrom(rows func() ([]sbx.Listed, bool)) func() ([]sbx.Listed, error) {
+	return func() ([]sbx.Listed, error) {
+		r, ok := rows()
+		if !ok {
+			return nil, errors.New("sbx ls: daemon busy")
+		}
+		return r, nil
+	}
 }
 
 func keptStore(t *testing.T, names ...string) string {

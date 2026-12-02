@@ -107,8 +107,8 @@ func writePrivateRecord(path string, body []byte) error {
 }
 
 func namedProfileSandbox(name string, was *launchReceipt) (*sbx.Listed, error) {
-	rows, ok := listSandboxes()
-	if !ok || (len(rows) == 0 && was != nil && sbx.Exists(name)) {
+	rows, err := listSandboxes()
+	if err != nil || (len(rows) == 0 && was != nil && sbx.Exists(name)) {
 		return nil, errNoListing
 	}
 	i := slices.IndexFunc(rows, func(row sbx.Listed) bool { return row.Name == name })
