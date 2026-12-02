@@ -2591,11 +2591,13 @@
       "spec": "_spec/internal/dashboard/review-requests.puml",
       "covers": [
         "cmd/proveo/schedule.go",
+        "e2e/dashboard_review_base_tmux_test.go",
         "internal/backend/sandbox/instances.go",
         "internal/backend/sandbox/instances_test.go",
         "internal/choiceui/attach_confirm.go",
         "internal/choiceui/review_start.go",
         "internal/choiceui/review_start_test.go",
+        "internal/dashboard/base_test.go",
         "internal/dashboard/cards.go",
         "internal/dashboard/model.go",
         "internal/dashboard/popover.go",
@@ -2608,6 +2610,7 @@
         "internal/dashboard/review_live.md",
         "internal/dashboard/review_templates.json",
         "internal/dashboard/review_test.go",
+        "internal/dashboard/sandbox_reads.go",
         "internal/dashboard/verdict.go",
         "internal/schedule/dashboard_job.go",
         "internal/schedule/dashboard_job_test.go"

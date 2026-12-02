@@ -207,7 +207,10 @@
 '               since its merge base among the host repo's origin/HEAD and
 '               origin/dev, develop, main, master, trunk, skipping origin/<own
 '               branch>; else the recorded launch commit. A PR found later
-'               re-reads the changes against its base.
+'               re-reads the changes against its base. A carried tip measures
+'               an origin/<branch> candidate at refs/proveo/base/<branch>, the
+'               fresh fetch review-requests.puml FRESH BASE describes; a live
+'               guest reads its own origin/* refs.
 '               MEASURED 2026-11-25: inside an sbx clone origin is GitHub but
 '               origin/HEAD names the task's own branch (rs-ashby-tipalti), so
 '               the clone's default is never trusted; origin/dev was 11 commits
