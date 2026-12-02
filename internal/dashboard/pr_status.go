@@ -115,24 +115,33 @@ type prReviews struct {
 	Approved, ChangesRequested, Commented []string
 }
 
-func reviewsOf(items []reviewItem) prReviews {
+// verdictsOf are a PR's reviewers by their latest opinion: an approval or a change request outlives a later comment,
+// and a reviewer who only commented counts as commented. Without opinionated reviews, latest stands in.
+func verdictsOf(latest, opinionated []reviewItem) prReviews {
+	if len(opinionated) == 0 {
+		opinionated = latest
+	}
 	var r prReviews
-	for _, it := range items {
+	opined := map[string]bool{}
+	for _, it := range opinionated {
 		who := safeText(it.Author.Login)
-		if who == "" {
-			continue
+		switch {
+		case who == "":
+		case it.State == "APPROVED":
+			r.Approved, opined[who] = append(r.Approved, who), true
+		case it.State == "CHANGES_REQUESTED":
+			r.ChangesRequested, opined[who] = append(r.ChangesRequested, who), true
 		}
-		switch it.State {
-		case "APPROVED":
-			r.Approved = append(r.Approved, who)
-		case "CHANGES_REQUESTED":
-			r.ChangesRequested = append(r.ChangesRequested, who)
-		case "COMMENTED":
+	}
+	for _, it := range latest {
+		if who := safeText(it.Author.Login); who != "" && !opined[who] && it.State == "COMMENTED" && !slices.Contains(r.Commented, who) {
 			r.Commented = append(r.Commented, who)
 		}
 	}
 	return r
 }
+
+func reviewsOf(items []reviewItem) prReviews { return verdictsOf(items, nil) }
 
 // byWhom is "@a", or "@a +2" when more share the state.
 func byWhom(who []string) string {
@@ -151,18 +160,41 @@ var (
 	changesChip  = chipStyle.Foreground(hexColor(ui.ColorWarn))
 )
 
-// reviewChip rides a review request's top edge when someone already reviewed it: changes requested before an approval.
-func (m *dashModel) reviewChip(r ReviewRequest) string {
+// prVerdict is what one PR's reviewers decided: GitHub's review decision and each reviewer's latest opinion.
+type prVerdict struct {
+	decision string
+	reviews  prReviews
+}
+
+func (v prVerdict) changes() bool {
+	return len(v.reviews.ChangesRequested) > 0 || v.decision == "CHANGES_REQUESTED"
+}
+func (v prVerdict) approved() bool { return len(v.reviews.Approved) > 0 || v.decision == "APPROVED" }
+
+// verdictChip rides a card's top edge once reviewers spoke on its PRs: changes requested on any of them, else
+// approved when every one is, by the reviewers who approved them all or, when none did, by every approver.
+func (m *dashModel) verdictChip(vs ...prVerdict) string {
 	text, style := "", approvedChip
-	switch rv := r.Reviews; {
-	case len(rv.ChangesRequested) > 0:
-		text, style = "Changes requested by "+byWhom(rv.ChangesRequested), changesChip
-	case r.Decision == "CHANGES_REQUESTED":
+	switch {
+	case len(vs) == 0:
+	case slices.ContainsFunc(vs, prVerdict.changes):
+		var who []string
+		for _, v := range vs {
+			for _, w := range v.reviews.ChangesRequested {
+				if !slices.Contains(who, w) {
+					who = append(who, w)
+				}
+			}
+		}
 		text, style = "Changes requested", changesChip
-	case len(rv.Approved) > 0:
-		text = "✓ Approved by " + byWhom(rv.Approved)
-	case r.Decision == "APPROVED":
+		if len(who) > 0 {
+			text += " by " + byWhom(who)
+		}
+	case !slices.ContainsFunc(vs, func(v prVerdict) bool { return !v.approved() }):
 		text = "✓ Approved"
+		if who := approvers(vs); len(who) > 0 {
+			text += " by " + byWhom(who)
+		}
 	}
 	if text == "" {
 		return ""
@@ -171,6 +203,61 @@ func (m *dashModel) reviewChip(r ReviewRequest) string {
 		return muted.Render("[" + strings.TrimPrefix(text, "✓ ") + "]")
 	}
 	return style.Render(" " + text + " ")
+}
+
+// approvers are the reviewers who approved every PR, else everyone who approved one.
+func approvers(vs []prVerdict) []string {
+	var all, every []string
+	for _, w := range vs[0].reviews.Approved {
+		if !slices.ContainsFunc(vs[1:], func(v prVerdict) bool { return !slices.Contains(v.reviews.Approved, w) }) {
+			every = append(every, w)
+		}
+	}
+	for _, v := range vs {
+		for _, w := range v.reviews.Approved {
+			if !slices.Contains(all, w) {
+				all = append(all, w)
+			}
+		}
+	}
+	if len(every) > 0 {
+		return every
+	}
+	return all
+}
+
+// reviewChip rides a review request's top edge when someone already reviewed it: changes requested before an approval.
+func (m *dashModel) reviewChip(r ReviewRequest) string {
+	return m.verdictChip(prVerdict{r.Decision, r.Reviews})
+}
+
+// taskVerdicts are the PRs a task card speaks for: the PR a review run reviews, else the task's stack, else its
+// branches' PRs that are not closed unmerged.
+func (m *dashModel) taskVerdicts(t Task) []prVerdict {
+	if _, isReview := reviewPR(t); isReview {
+		if p, ok := m.beat.gh.pull(t.Ticket); ok {
+			return []prVerdict{{p.Decision, p.Reviews}}
+		}
+		return nil
+	}
+	var out []prVerdict
+	if stack := m.stackFor(t); len(stack) > 1 {
+		for _, s := range stack {
+			out = append(out, prVerdict{s.Decision, s.Reviews})
+		}
+		return out
+	}
+	meta := m.metadata[metadataKey(t)]
+	prs := meta.prs
+	if len(prs) == 0 && meta.pr.Number != 0 {
+		prs = []prInfo{meta.pr}
+	}
+	for _, p := range prs {
+		if p.State != "CLOSED" {
+			out = append(out, prVerdict{p.Review, p.Reviews})
+		}
+	}
+	return out
 }
 
 // line is "approved by @a · changes requested by @b · 2 commented" for the details card.

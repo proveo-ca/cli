@@ -62,31 +62,40 @@ func TestAStackIsTheChainOfBasesBaseFirst(t *testing.T) {
 	}
 }
 
-func TestReadStackAsksForEveryPRsThreadsInOneCall(t *testing.T) {
-	path, gh, list := ghPath, ghCommand, reviewCommand
-	t.Cleanup(func() { ghPath, ghCommand, reviewCommand = path, gh, list })
-	openPRsMu.Lock()
-	openPRs = map[string]openPRList{}
-	openPRsMu.Unlock()
-	ghPath = func() error { return nil }
-	reviewCommand = func(string, ...string) ([]byte, error) {
-		return []byte(`[{"number":131,"url":"https://github.com/acme/api/pull/131","headRefName":"limiter","baseRefName":"main"},
-			{"number":132,"url":"https://github.com/acme/api/pull/132","headRefName":"bucket","baseRefName":"limiter"}]`), nil
-	}
-	var query string
-	ghCommand = func(_ string, _ string, a ...string) ([]byte, error) {
-		query = strings.Join(a, " ")
-		return []byte(`{"data":{"repository":{"pr131":{"reviewThreads":{"nodes":[]}},"pr132":{"reviewThreads":{"nodes":[
-			{"isResolved":false,"isOutdated":false,"path":"api/bucket.go","line":4,"comments":{"nodes":[{"body":"Why Redis?","url":"u","author":{"login":"spolk","__typename":"User","name":"Spencer Polk"}}]}}]}}}}}`), nil
-	}
-	stack := readStack("/repo", 132, defaultStackBases)
+func TestAStackComesFromTheBeatsOpenListWithEveryPRsThreads(t *testing.T) {
+	const thread = `{"reviewThreads":{"nodes":[{"isResolved":false,"isOutdated":false,"path":"api/bucket.go","line":4,
+		"comments":{"nodes":[{"body":"Why Redis?","url":"u","author":{"login":"spolk","__typename":"User","name":"Spencer Polk"}}]}}]}}`
+	asked := fakeGitHub(t, func(q string) string {
+		parts := map[string]string{
+			strings.Join(aliasOf(t, q, "direction: DESC}) { nodes { ...edge"), "."): `{"nodes":[
+				{"number":132,"url":"https://github.com/acme/api/pull/132","headRefName":"bucket","baseRefName":"limiter"},
+				{"number":131,"url":"https://github.com/acme/api/pull/131","headRefName":"limiter","baseRefName":"main"}]}`,
+			strings.Join(aliasOf(t, q, "direction: ASC}) { nodes { ...edge"), "."): `{"nodes":[]}`,
+		}
+		if strings.Contains(q, "pullRequest(number: 131)") {
+			parts[strings.Join(aliasOf(t, q, "pullRequest(number: 131)"), ".")] =
+				`{"number":131,"url":"https://github.com/acme/api/pull/131","headRefName":"limiter","baseRefName":"main","reviewThreads":{"nodes":[]}}`
+		}
+		parts[strings.Join(aliasOf(t, q, "pullRequest(number: 132)"), ".")] =
+			`{"number":132,"url":"https://github.com/acme/api/pull/132","headRefName":"bucket","baseRefName":"limiter",` + thread[1:]
+		return answerOf(parts)
+	})
+	d := emptyDemand()
+	d.pull("https://github.com/acme/api/pull/132", true)
+	s := fetchGitHub(nil, d, sampleNow)
+	stack := s.stackFor("https://github.com/acme/api/pull/132", defaultStackBases)
 	if len(stack) != 2 || stack[0].Number != 131 || len(stack[1].threads) != 1 || stack[1].threads[0].author != "Spencer Polk" {
 		t.Fatalf("stack = %+v", stack)
 	}
-	for _, want := range []string{"pr131: pullRequest(number: 131)", "pr132: pullRequest(number: 132)", "owner=acme", "name=api"} {
-		if !strings.Contains(query, want) {
-			t.Errorf("the one call lacks %q: %s", want, query)
-		}
+	for _, s := range stack {
+		d.pull(s.URL, true)
+	}
+	if !d.coldIn(s, nil) {
+		t.Fatal("the PR below, found by the walk, waits for the next beat")
+	}
+	s = fetchGitHub(s, d, sampleNow)
+	if len(*asked) != 2 || !strings.Contains((*asked)[1], "pullRequest(number: 131) { ...card ...threads }") || d.coldIn(s, nil) {
+		t.Errorf("the second beat reads every PR of the stack with its threads:\n%s", (*asked)[len(*asked)-1])
 	}
 }
 
@@ -230,10 +239,6 @@ func TestAStackedPRsChangesStartAtThePRBelowIt(t *testing.T) {
 	run(origin, "commit", "-qm", "#132")
 	run(origin, "update-ref", "refs/pull/132/head", "HEAD")
 	run(origin, "checkout", "-q", "main")
-
-	path, gh := ghPath, ghCommand
-	t.Cleanup(func() { ghPath, ghCommand = path, gh })
-	ghCommand = func(string, string, ...string) ([]byte, error) { return []byte(`{"baseRefName":"limiter"}`), nil }
 
 	m := sampleModel(120, 40, ui.GlyphsSafe)
 	m.CWD = work

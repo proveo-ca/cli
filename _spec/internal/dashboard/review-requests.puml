@@ -43,8 +43,8 @@
 ' pane's title is Task Dashboard, not Review queue ("Rename Review Queue to
 ' Task Dashboard"); the help names the views dashboard, graph, schedule.
 '
-' SOURCE: gh pr list --search user-review-requested:@me --state open in the
-' dashboard's repository, every minute (20 s timeout: bodies and file lists).
+' SOURCE: the heartbeat's search is:pr is:open user-review-requested:@me in the
+' dashboard's repository, each beat (provider-heartbeat.puml), since 2026-12-02.
 ' JUDGEMENT: user-review-requested names the gh user directly; review-requested
 ' would add every team request. MEASURED 2026-11-25 in the pluvo monorepo: 10+
 ' open requests, 1.6 s without bodies.
@@ -240,7 +240,7 @@
 title Review requests — ghost cards a headless review run takes
 
 package "GitHub" as GH {
-  component "gh pr list\nuser-review-requested:@me\nopen · every minute" as SEARCH <<cloud>>
+  component "heartbeat search\nuser-review-requested:@me\nopen · each beat" as SEARCH <<cloud>>
 }
 
 package "dashboard" as DASH {

@@ -2,7 +2,6 @@ package dashboard
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/proveo-ca/proveo/internal/choiceui"
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
@@ -117,15 +117,15 @@ const myPRs = `[
 ]`
 
 func TestGithubTasksFoldAStackIntoOneTask(t *testing.T) {
-	asked := fakeReviews(t, myPRs)
 	s := defaultTaskSources[1]
-	tasks, err := githubTasks(s, "/repo")
-	if err != nil {
-		t.Fatal(err)
+	snap := snapWith("/repo", "acme/app")
+	key := s.Kind + "\x00" + s.Name
+	snap.searches[key] = snap.keepCards(json.RawMessage(ghCardsJSON(t, myPRs)), sampleNow)
+	pulls, _, ok := snap.search(key)
+	if !ok {
+		t.Fatal("the search is answered")
 	}
-	if !strings.Contains((*asked)[0], "pr list --search author:@me --state open") {
-		t.Errorf("asked %q", (*asked)[0])
-	}
+	tasks := githubTasks(s, pulls)
 	if len(tasks) != 2 {
 		t.Fatalf("tasks = %d, want the stack folded into one beside #4009", len(tasks))
 	}
@@ -150,46 +150,36 @@ func TestGithubTasksFoldAStackIntoOneTask(t *testing.T) {
 		t.Errorf("stack prompt:\n%s", it.Prompt)
 	}
 	s.Stacks = false
-	if tasks, _ := githubTasks(s, "/repo"); len(tasks) != 4 {
+	if tasks := githubTasks(s, pulls); len(tasks) != 4 {
 		t.Errorf("without stacks: %d tasks", len(tasks))
 	}
 }
 
 func TestLinearTasksPutStartedWorkFirstAndSayWhenNoTokenIsSet(t *testing.T) {
-	was, wasToken := linearQuery, tokenFor
-	t.Cleanup(func() { linearQuery, tokenFor = was, wasToken })
+	m := sampleModel(140, 44, ui.GlyphsSafe)
 	s := defaultTaskSources[2]
-	tokenFor = func(string, string) string { return "" }
-	if _, err := linearTasks(s, "/repo"); err == nil || !strings.Contains(err.Error(), "set LINEAR_API_KEY in the workspace .env") {
-		t.Errorf("no token: %v", err)
+	key := s.Kind + "\x00" + s.Name
+	m.pickSources = []pickSource{s}
+	m.open(&pickerOverlay{p: choiceui.NewTaskPicker([]choiceui.TaskSection{{Title: s.Name, Note: "loading…"}}, m.width, m.height)})
+	if d := m.demand(); strings.Join(d.linear[s.TokenVar].assigned[key], ",") != "completed,canceled" {
+		t.Errorf("the open picker asks the beat for its list, hiding %v", d.linear[s.TokenVar].assigned[key])
 	}
-	tokenFor = func(_, name string) string { return "lin_test_" + name }
-	var hidden any
-	linearQuery = func(token, _ string, vars any, _ time.Duration, out any) error {
-		if token != "lin_test_LINEAR_API_KEY" {
-			return errors.New("wrong token")
-		}
-		hidden = vars.(map[string]any)["hide"]
-		return json.Unmarshal([]byte(`{"viewer":{"assignedIssues":{"nodes":[
-			{"identifier":"CONN-113","title":"Share discovery","url":"https://linear.app/x/CONN-113","updatedAt":"2026-11-27T10:00:00Z","state":{"name":"Backlog","type":"backlog"}},
-			{"identifier":"CONN-4","title":"Acumatica re-fetches","url":"https://linear.app/x/CONN-4","updatedAt":"2026-11-20T10:00:00Z","state":{"name":"In Progress","type":"started"}},
-			{"identifier":"CONN-28","title":"Projector PSA","url":"https://linear.app/x/CONN-28","updatedAt":"2026-11-25T10:00:00Z","state":{"name":"In Review","type":"started"}}]}}}`), out)
+	m.beat.lin = (*linSnapshot)(nil).clone()
+	m.beat.lin.notes[s.TokenVar] = "set LINEAR_API_KEY in the workspace .env or the environment to list your assigned issues"
+	m.fillPicker()
+	if c := m.pickCache[key]; !strings.Contains(c.section.Note, "set LINEAR_API_KEY in the workspace .env") {
+		t.Errorf("no token: %q", c.section.Note)
 	}
-	tasks, err := linearTasks(s, "/repo")
-	if err != nil {
-		t.Fatal(err)
+	m.beat.lin = (*linSnapshot)(nil).clone()
+	m.beat.lin.assigned[s.TokenVar+"\x00"+key] = decodeAssigned(json.RawMessage(`{"assignedIssues":{"nodes":[
+		{"identifier":"CONN-4","title":"Acumatica re-fetches","url":"https://linear.app/x/CONN-4","updatedAt":"2026-11-20T10:00:00Z","state":{"name":"In Progress","type":"started"}},
+		{"identifier":"CONN-28","title":"Projector PSA","url":"https://linear.app/x/CONN-28","updatedAt":"2026-11-25T10:00:00Z","state":{"name":"In Review","type":"started"}}]}}`))
+	m.fillPicker()
+	items := m.pickCache[key].section.Items
+	if len(items) != 2 {
+		t.Fatalf("items = %+v", items)
 	}
-	var order []string
-	for _, x := range tasks {
-		order = append(order, x.fields["id"])
-	}
-	if strings.Join(order, ",") != "CONN-28,CONN-4,CONN-113" {
-		t.Errorf("order = %v; started first, newest first within", order)
-	}
-	if h, _ := json.Marshal(hidden); string(h) != `["completed","canceled"]` {
-		t.Errorf("hidden states = %s", h)
-	}
-	it := tasks[0].item(s.Prompt, s.Branch)
+	it := items[0]
 	if it.Branch != "CONN-28" {
 		t.Errorf("a Linear pick's branch = %q, want the issue id", it.Branch)
 	}

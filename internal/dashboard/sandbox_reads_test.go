@@ -103,61 +103,6 @@ func TestUsageProbeReadsCoresMemoryDiskAndUptime(t *testing.T) {
 	}
 }
 
-func TestPRsComeFromEveryWorkingBranch(t *testing.T) {
-	path, run := ghPath, ghCommand
-	t.Cleanup(func() { ghPath, ghCommand = path, run })
-	ghPath = func() error { return nil }
-	var asked []string
-	ghCommand = func(_ string, _ string, args ...string) ([]byte, error) {
-		asked = append(asked, strings.Join(args, " "))
-		switch {
-		case args[0] == "auth":
-			return []byte("token"), nil
-		case args[0] == "pr" && args[3] == "rs-cloud-accounts-ui":
-			return []byte(`[{"number":9,"state":"OPEN","isCrossRepository":true,"headRefName":"rs-cloud-accounts-ui"},` +
-				`{"number":3975,"url":"u","state":"OPEN","reviewDecision":"APPROVED","headRefName":"rs-cloud-accounts-ui","createdAt":"2026-11-24T10:00:00Z"}]`), nil
-		case args[0] == "pr" && args[3] == "rs-cloud-revoke-reach":
-			return []byte(`[{"number":3974,"state":"OPEN","isDraft":true,"headRefName":"rs-cloud-revoke-reach"}]`), nil
-		case args[0] == "pr":
-			return []byte(`[]`), nil
-		}
-		return nil, errors.New("unexpected")
-	}
-	prs, note := findPRs("/repo", []string{"rs-cloud-accounts-ui", "rs-cloud-revoke-reach", "proveo/codex-1"})
-	if note != "" || len(prs) != 2 || prs[0].Number != 3975 || prs[1].Number != 3974 {
-		t.Fatalf("prs = %+v %q; a fork PR must not win and every branch keeps its PR", prs, note)
-	}
-	if prs[0].label() != "#3975 · approved" || prs[0].Created.IsZero() || prs[1].label() != "#3974 · draft" {
-		t.Errorf("labels = %q, %q; created %v", prs[0].label(), prs[1].label(), prs[0].Created)
-	}
-	if slices.ContainsFunc(asked, func(a string) bool { return strings.HasPrefix(a, "api") }) {
-		t.Errorf("asked %q; a commit lookup misattributes shared commits", asked)
-	}
-	ghPath = func() error { return errors.New("no gh") }
-	if _, note := findPRs("/repo", []string{"x"}); note != "install gh for PR status" {
-		t.Errorf("no gh = %q", note)
-	}
-}
-
-func TestPRsLookAtTheAgentWorktreesFirst(t *testing.T) {
-	fakeGuest(t, map[string]string{"/proc/": "work\t/w/dev\trs-cloud-accounts-ui\tabc\n" +
-		"nested\t/w/dev/.claude/worktrees/reach\trs-cloud-revoke-reach\tdef\n"})
-	path, run := ghPath, ghCommand
-	t.Cleanup(func() { ghPath, ghCommand = path, run })
-	ghPath = func() error { return nil }
-	var heads []string
-	ghCommand = func(_ string, _ string, args ...string) ([]byte, error) {
-		if args[0] == "pr" {
-			heads = append(heads, args[3])
-		}
-		return []byte(`[]`), nil
-	}
-	taskPRs(Task{ID: "x", Sandbox: "codex-1", Workdir: "/w", Guest: true, Branch: "proveo/codex-1", Repo: "/repo"}, "/cwd")
-	if want := []string{"rs-cloud-accounts-ui", "rs-cloud-revoke-reach", "proveo/codex-1"}; !slices.Equal(heads, want) {
-		t.Errorf("heads asked = %q, want %q", heads, want)
-	}
-}
-
 func TestGuestWorkKeepsTheAgentCheckoutThenItsWorktrees(t *testing.T) {
 	out := "work\t/w/dev\trs-cloud-accounts-ui\tabc\n" +
 		"nested\t/w/dev/.claude/worktrees/reach\trs-cloud-revoke-reach\tdef\n" +

@@ -2,6 +2,7 @@
 package dashboard
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -29,48 +30,15 @@ const ghReviews = `[
   "mergeable":"UNKNOWN","statusCheckRollup":[{"__typename":"CheckRun","name":"Build","status":"IN_PROGRESS","conclusion":""}]}
 ]`
 
-func fakeReviews(t *testing.T, out string) *[]string {
-	t.Helper()
-	var asked []string
-	path, run := ghPath, reviewCommand
-	t.Cleanup(func() { ghPath, reviewCommand = path, run })
-	ghPath = func() error { return nil }
-	reviewCommand = func(_ string, args ...string) ([]byte, error) {
-		asked = append(asked, strings.Join(args, " "))
-		return []byte(out), nil
-	}
-	return &asked
-}
-
 func reviewModel(t *testing.T) *dashModel {
 	t.Helper()
-	fakeReviews(t, ghReviews)
 	m := sampleModel(140, 44, ui.GlyphsSafe)
 	m.Home = t.TempDir()
-	reviews, err := readReviewRequests("/repo")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m.reviews = reviews
+	m.beat.gh = snapWith(m.CWD, "acme/app")
+	m.beat.gh.reviews["acme/app"] = m.beat.gh.keepCards(json.RawMessage(ghCardsJSON(t, ghReviews)), sampleNow)
+	m.reviews, _ = m.beat.gh.reviewRequests(m.CWD)
 	m.regroup()
 	return m
-}
-
-func TestReviewRequestsComeFromGhForTheUserDirectly(t *testing.T) {
-	asked := fakeReviews(t, ghReviews)
-	reviews, err := readReviewRequests("/repo")
-	if err != nil || len(reviews) != 2 {
-		t.Fatalf("reviews = %+v, %v", reviews, err)
-	}
-	if !strings.Contains((*asked)[0], "--search user-review-requested:@me --state open") {
-		t.Errorf("asked %q; the gh user's own requests, open only", (*asked)[0])
-	}
-	if !strings.Contains((*asked)[0], ",mergeable,statusCheckRollup,reviewDecision,latestReviews") {
-		t.Errorf("asked %q; the cards need mergeability and checks", (*asked)[0])
-	}
-	if r := reviews[0]; r.Number != 3976 || reviews[1].Repo != "acme/app" || len(reviews[1].Files) != 2 || reviews[1].Author != "dana" {
-		t.Errorf("newest first, with repo, files and author: %+v", reviews)
-	}
 }
 
 func TestAGhostSitsOnTopUntilARunTakesItsPR(t *testing.T) {

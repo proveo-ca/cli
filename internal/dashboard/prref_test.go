@@ -67,19 +67,15 @@ func TestAReviewReadsThePRFetchedIntoAProveoRef(t *testing.T) {
 	run(origin, "update-ref", "refs/pull/12/head", head)
 	run(origin, "checkout", "-q", "dev")
 
-	path, gh := ghPath, ghCommand
-	t.Cleanup(func() { ghPath, ghCommand = path, gh })
-	ghCommand = func(string, string, ...string) ([]byte, error) { return []byte(`{"baseRefName":"dev"}`), nil }
-
 	h, err := fetchPR(work, 12)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h.sha != head || h.base != "dev" || run(work, "rev-parse", "refs/proveo/review/12") != head {
+	if h.sha != head || run(work, "rev-parse", "refs/proveo/review/12") != head {
 		t.Fatalf("fetched %+v, want head %s under refs/proveo/review/12", h, head)
 	}
 	task := Task{ID: "job", Ticket: "https://github.com/acme/app/pull/12", Phase: "Review", Guest: true, Sandbox: "sb", Workdir: "/w"}
-	set, err := Changes(prView(task, h), h.base, h.repo)
+	set, err := Changes(prView(task, h), "dev", h.repo)
 	if err != nil || len(set.Rows) != 2 || set.Base != "origin/dev" {
 		t.Fatalf("changes = %+v, %v", set, err)
 	}
@@ -98,15 +94,12 @@ func TestAReviewReadsThePRFetchedIntoAProveoRef(t *testing.T) {
 
 func TestAReviewMeasuresAgainstOriginsBaseNotAStaleCheckout(t *testing.T) {
 	work, staleDev, freshDev, prTip := staleClone(t)
-	gh := ghCommand
-	t.Cleanup(func() { ghCommand = gh })
-	ghCommand = func(string, string, ...string) ([]byte, error) { return []byte(`{"baseRefName":"dev"}`), nil }
 
 	h, err := fetchPR(work, 12)
 	if err != nil || h.sha != prTip {
 		t.Fatalf("fetched %+v, %v; want head %s", h, err, prTip)
 	}
-	set, err := Changes(prView(Task{ID: "job", Review: &ReviewRequest{Number: 12}}, h), h.base, h.repo)
+	set, err := Changes(prView(Task{ID: "job", Review: &ReviewRequest{Number: 12}}, h), "dev", h.repo)
 	if err != nil || set.Base != "origin/dev" || set.MergeBase != freshDev || !slices.Equal(paths(set.Rows), []string{"A feature.go"}) {
 		t.Fatalf("changes = %+v, %v; want feature.go alone against origin's dev %s, not landed.go from a stale origin/dev", set, err, freshDev)
 	}

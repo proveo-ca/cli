@@ -207,23 +207,6 @@ func TestGitHubThreadsCarryTheirAuthorsStateAndReplies(t *testing.T) {
 	}
 }
 
-func TestPRThreadsAskGHForTheRightPullRequest(t *testing.T) {
-	path, gh := ghPath, ghCommand
-	t.Cleanup(func() { ghPath, ghCommand = path, gh })
-	ghPath = func() error { return nil }
-	var args []string
-	ghCommand = func(_ string, _ string, a ...string) ([]byte, error) { args = a; return []byte(threadsJSON), nil }
-	if cs := prThreads("/repo", "https://github.com/acme/api/pull/128"); len(cs) != 2 {
-		t.Fatalf("threads = %+v", cs)
-	}
-	joined := strings.Join(args, " ")
-	for _, want := range []string{"api graphql", "owner=acme", "name=api", "number=128", "reviewThreads", "isOutdated"} {
-		if !strings.Contains(joined, want) {
-			t.Errorf("gh %s lacks %q", joined, want)
-		}
-	}
-}
-
 func TestTheCardNamesAPersonAndMarksAnOutdatedResolvedThread(t *testing.T) {
 	m := reviewedModel(t)
 	task := m.task()

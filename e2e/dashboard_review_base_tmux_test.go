@@ -15,13 +15,9 @@ import (
 
 const reviewBaseGh = `#!/bin/sh
 case "$1 $2" in
-"auth token") echo token ;;
-"pr view") printf '{"baseRefName":"dev"}\n' ;;
-"pr list")
-  case " $* " in
-  *" --search "*) printf '%s\n' '[{"number":12,"url":"https://github.com/acme/app/pull/12","title":"Snowflake incremental","author":{"login":"ana"},"headRefName":"feature","baseRefName":"dev","body":"","files":[{"path":"feature.go"}],"additions":1,"deletions":0,"createdAt":"2026-12-01T00:00:00Z","isDraft":false,"mergeable":"MERGEABLE","statusCheckRollup":[],"reviewDecision":"REVIEW_REQUIRED","latestReviews":[]}]' ;;
-  *) printf '[]\n' ;;
-  esac ;;
+"api graphql")
+  cat >/dev/null
+  printf '%s\n' '{"data":{"q0":{"nodes":[{"number":12,"url":"https://github.com/acme/app/pull/12","title":"Snowflake incremental","author":{"login":"ana"},"headRefName":"feature","baseRefName":"dev","body":"","state":"OPEN","files":{"nodes":[{"path":"feature.go"}]},"additions":1,"deletions":0,"createdAt":"2026-12-01T00:00:00Z","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":{"nodes":[]},"latestOpinionatedReviews":{"nodes":[]},"commits":{"nodes":[]}}]}}}' ;;
 *) exit 1 ;;
 esac
 `
@@ -57,6 +53,7 @@ func TestReviewChangesMatchGitHubDespiteAStaleBaseOnTmux(t *testing.T) {
 	git(dir, "init", "-q", "-b", "dev", origin)
 	staleDev := commit("base.txt")
 	git(dir, "clone", "-q", origin, work)
+	git(work, "config", "remote.origin.gh-resolved", "acme/app")
 	commit("landed1.go")
 	commit("landed2.go")
 	git(origin, "checkout", "-q", "-b", "feature", staleDev)

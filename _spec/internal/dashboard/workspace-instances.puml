@@ -216,7 +216,7 @@
 '               the clone's default is never trusted; origin/dev was 11 commits
 '               back, origin/main 55. The dashboard read 33 files vs origin/dev;
 '               gh pr view 3949 reported baseRefName dev and 33 changedFiles.
-'   PR ........ gh pr list --head <branch> --state all (fork PRs dropped, open
+'   PR ........ the heartbeat's pullRequests(headRefName:) (fork PRs dropped, open
 '               first), once per working branch; every branch keeps its PR, so a
 '               stacked pair shows both. No commit lookup: gh api .../commits/
 '               <sha>/pulls named PRs that merely contain a shared commit.

@@ -139,20 +139,22 @@ func fill(prompt string, fields map[string]string) string {
 	})
 }
 
-// loadSource reads one source's tasks in the workspace at cwd; a source that cannot answer says why.
+// loadSource reads a plans or command source's tasks in the workspace at cwd; GitHub and Linear answer through the
+// heartbeat.
 func loadSource(s pickSource, cwd string) choiceui.TaskSection {
 	var tasks []task
 	var err error
 	switch s.Kind {
 	case "plans":
 		tasks, err = planTasks(s, cwd)
-	case "github":
-		tasks, err = githubTasks(s, cwd)
-	case "linear":
-		tasks, err = linearTasks(s, cwd)
 	case "command":
 		tasks, err = commandTasks(s, cwd)
 	}
+	return section(s, tasks, err)
+}
+
+// section is a source's tasks as the picker lists them; a source that cannot answer says why.
+func section(s pickSource, tasks []task, err error) choiceui.TaskSection {
 	sec := choiceui.TaskSection{Title: s.Name}
 	if err != nil {
 		sec.Note = safeText(err.Error())
@@ -162,6 +164,35 @@ func loadSource(s pickSource, cwd string) choiceui.TaskSection {
 		sec.Items = append(sec.Items, t.item(s.Prompt, s.Branch))
 	}
 	return sec
+}
+
+// fillPicker lists the open picker's GitHub and Linear sources from the heartbeat once it answered them.
+func (m *dashModel) fillPicker() {
+	if _, open := topOf[*pickerOverlay](m); !open {
+		return
+	}
+	for i, s := range m.pickSources {
+		key := s.Kind + "\x00" + s.Name
+		var tasks []task
+		var note string
+		var ok bool
+		switch s.Kind {
+		case "github":
+			var prs []ghPull
+			prs, note, ok = m.beat.gh.search(key)
+			tasks = githubTasks(s, prs)
+		case "linear":
+			tasks, note, ok = m.beat.lin.assignedTo(s.TokenVar, key)
+		}
+		if !ok {
+			continue
+		}
+		var err error
+		if note != "" {
+			err = errors.New(note)
+		}
+		m.receiveTasks(tasksEvent{gen: m.pickGen, index: i, key: key, section: section(s, tasks, err)})
+	}
 }
 
 var (
@@ -253,23 +284,13 @@ func planDone(status string, done []string) bool {
 	return false
 }
 
-// openPR is one of gh's open PRs with what the picker reports about it.
+// openPR is one of the open PRs a source's search found, with when it last changed.
 type openPR struct {
-	Number                   int
-	URL, Title               string
-	HeadRefName, BaseRefName string
-	IsDraft                  bool
-	Mergeable                string
-	StatusCheckRollup        []checkItem
-	ReviewDecision           string
-	LatestReviews            []reviewItem
-	UpdatedAt                time.Time
+	ReviewRequest
+	UpdatedAt time.Time
 }
 
-func (p openPR) request() ReviewRequest {
-	return ReviewRequest{Number: p.Number, URL: p.URL, Title: p.Title, Draft: p.IsDraft, Mergeable: p.Mergeable,
-		Checks: checksOf(p.StatusCheckRollup), Decision: p.ReviewDecision, Reviews: reviewsOf(p.LatestReviews)}
-}
+func (p openPR) request() ReviewRequest { return p.ReviewRequest }
 
 // state is the PR's status line in plain words, and its tone.
 func (p openPR) state() (string, string) {
@@ -286,23 +307,11 @@ func (p openPR) state() (string, string) {
 
 var stackPart = regexp.MustCompile(`\s*\(\d+/\d+\)\s*`)
 
-// githubTasks are the open PRs gh's search finds, a stack of PRs folded into one task when the source asks.
-func githubTasks(s pickSource, cwd string) ([]task, error) {
-	if ghPath() != nil {
-		return nil, errors.New("install gh to list pull requests")
-	}
-	out, err := reviewCommand(cwd, "pr", "list", "--search", s.Search, "--state", "open", "--limit", "50", "--json",
-		"number,url,title,headRefName,baseRefName,isDraft,mergeable,statusCheckRollup,reviewDecision,latestReviews,updatedAt")
-	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) && len(exit.Stderr) > 0 {
-			return nil, errors.New("gh: " + lastLine(string(exit.Stderr)))
-		}
-		return nil, fmt.Errorf("gh: %w", err)
-	}
-	var prs []openPR
-	if err := json.Unmarshal(out, &prs); err != nil {
-		return nil, fmt.Errorf("gh: %w", err)
+// githubTasks are the open PRs a source's search found, a stack of PRs folded into one task when the source asks.
+func githubTasks(s pickSource, pulls []ghPull) []task {
+	prs := make([]openPR, 0, len(pulls))
+	for _, p := range pulls {
+		prs = append(prs, openPR{ReviewRequest: p.ReviewRequest, UpdatedAt: p.Updated})
 	}
 	groups := [][]openPR{}
 	if s.Stacks {
@@ -317,14 +326,14 @@ func githubTasks(s pickSource, cwd string) ([]task, error) {
 		tasks = append(tasks, stackTask(g))
 	}
 	slices.SortStableFunc(tasks, func(a, b task) int { return b.sort.Compare(a.sort) })
-	return tasks, nil
+	return tasks
 }
 
 // stacksOf groups PRs that build on each other, each stack ordered from the PR nearest the base branch up.
 func stacksOf(prs []openPR) [][]openPR {
 	byHead := map[string]int{}
 	for i, p := range prs {
-		byHead[p.HeadRefName] = i
+		byHead[p.Head] = i
 	}
 	parent := make([]int, len(prs))
 	for i := range parent {
@@ -338,7 +347,7 @@ func stacksOf(prs []openPR) [][]openPR {
 		return i
 	}
 	for i, p := range prs {
-		if j, ok := byHead[p.BaseRefName]; ok {
+		if j, ok := byHead[p.Base]; ok {
 			parent[find(i)] = find(j)
 		}
 	}
@@ -357,7 +366,7 @@ func stacksOf(prs []openPR) [][]openPR {
 		depth := func(p openPR) int {
 			d := 0
 			for seen := 0; seen < len(g); seen++ {
-				i, ok := byHead[p.BaseRefName]
+				i, ok := byHead[p.Base]
 				if !ok {
 					break
 				}
@@ -382,7 +391,7 @@ func stackTask(g []openPR) task {
 	rank := map[string]int{"ok": 0, "warn": 1, "fail": 2}
 	for _, p := range g {
 		words, t := p.state()
-		lines = append(lines, fmt.Sprintf("- #%d %s (%s) on %s: %s", p.Number, p.Title, p.URL, p.HeadRefName, words))
+		lines = append(lines, fmt.Sprintf("- #%d %s (%s) on %s: %s", p.Number, p.Title, p.URL, p.Head, words))
 		if rank[t] > rank[tone] {
 			tone = t
 		}
@@ -413,7 +422,7 @@ func stackTask(g []openPR) task {
 		blockers = []string{"nothing blocks them"}
 	}
 	return task{fields: map[string]string{"id": id, "title": title, "status": status, "url": first.URL,
-		"branch": last.HeadRefName, "prs": strings.Join(lines, "\n"), "blockers": strings.Join(blockers, ", "),
+		"branch": last.Head, "prs": strings.Join(lines, "\n"), "blockers": strings.Join(blockers, ", "),
 		"task": title}, tone: tone, sort: newest}
 }
 
@@ -421,55 +430,6 @@ func stackTask(g []openPR) task {
 var tokenFor = func(cwd, name string) string {
 	repo, _ := git(cwd, "rev-parse", "--show-toplevel")
 	return credentials.ProviderLookup(workspace.ProjectEnvFile(cwd, repo))(name)
-}
-
-// linearTasks are the issues assigned to the token's user whose state type the source does not hide.
-func linearTasks(s pickSource, cwd string) ([]task, error) {
-	token := tokenFor(cwd, s.TokenVar)
-	if token == "" {
-		return nil, fmt.Errorf("set %s in the workspace .env or the environment to list your assigned issues", s.TokenVar)
-	}
-	var v struct {
-		Viewer struct {
-			AssignedIssues struct {
-				Nodes []struct {
-					Identifier, Title, URL string
-					UpdatedAt              time.Time
-					State                  struct{ Name, Type string }
-				}
-			}
-		}
-	}
-	q := `query($hide: [String!]) { viewer { assignedIssues(first: 100, orderBy: updatedAt,
-		filter: { state: { type: { nin: $hide } } }) { nodes { identifier title url updatedAt state { name type } } } } }`
-	if err := linearQuery(token, q, map[string]any{"hide": s.HideStates}, 15*time.Second, &v); err != nil {
-		return nil, err
-	}
-	order := map[string]int{"started": 0, "unstarted": 1, "triage": 2, "backlog": 3}
-	var tasks []task
-	for _, n := range v.Viewer.AssignedIssues.Nodes {
-		tone := ""
-		if n.State.Type == "started" {
-			tone = "ok"
-		}
-		tasks = append(tasks, task{fields: map[string]string{"id": n.Identifier, "title": n.Title, "url": n.URL,
-			"status": n.State.Name, "type": n.State.Type, "task": n.Identifier + ": " + n.Title}, tone: tone, sort: n.UpdatedAt})
-	}
-	slices.SortStableFunc(tasks, func(a, b task) int {
-		oa, ok := order[a.fields["type"]]
-		if !ok {
-			oa = 9
-		}
-		ob, ok := order[b.fields["type"]]
-		if !ok {
-			ob = 9
-		}
-		if oa != ob {
-			return oa - ob
-		}
-		return b.sort.Compare(a.sort)
-	})
-	return tasks, nil
 }
 
 // commandTasks run the source's command in the workspace and read the JSON array of tasks it prints.
@@ -528,13 +488,16 @@ type tasksEvent struct {
 	section    choiceui.TaskSection
 }
 
-// openTaskPicker shows the new-instance card and asks every source for its tasks; a fresh answer shows at once.
+// openTaskPicker shows the new-instance card and asks every source for its tasks, GitHub and Linear through an early
+// heartbeat; a fresh answer shows at once.
 func (m *dashModel) openTaskPicker() tea.Cmd {
 	sources := m.taskSources()
 	m.pickGen++
+	m.pickSources = sources
 	gen, cwd := m.pickGen, m.CWD
 	sections := make([]choiceui.TaskSection, len(sources))
 	var cmds []tea.Cmd
+	beat := false
 	for i, s := range sources {
 		key := s.Kind + "\x00" + s.Name
 		c, ok := m.pickCache[key]
@@ -545,9 +508,16 @@ func (m *dashModel) openTaskPicker() tea.Cmd {
 				continue
 			}
 		}
+		if s.Kind == "github" || s.Kind == "linear" {
+			beat = true
+			continue
+		}
 		cmds = append(cmds, func() tea.Msg { return tasksEvent{gen: gen, index: i, key: key, section: loadSource(s, cwd)} })
 	}
 	m.open(&pickerOverlay{p: choiceui.NewTaskPicker(sections, m.width, m.height), start: m.startInstance})
+	if beat {
+		cmds = append(cmds, m.wantBeat())
+	}
 	return tea.Batch(cmds...)
 }
 

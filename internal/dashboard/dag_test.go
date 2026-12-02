@@ -3,6 +3,7 @@ package dashboard
 
 import (
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -184,21 +185,25 @@ func TestATasksPlanAndItsBlockersAreRead(t *testing.T) {
 }
 
 func TestLinearBlockersAreTheOpenInverseBlocks(t *testing.T) {
-	saved := linearQuery
-	t.Cleanup(func() { linearQuery = saved })
+	post, token := linearPost, tokenFor
+	t.Cleanup(func() { linearPost, tokenFor = post, token })
+	tokenFor = func(string, string) string { return "lin_test" }
 	var query string
-	linearQuery = func(_, q string, _ any, _ time.Duration, out any) error {
-		query = q
-		return json.Unmarshal([]byte(`{"issue": {"identifier": "CONN-9", "title": "Export", "inverseRelations": {"nodes": [
+	linearPost = func(_ string, body []byte) ([]byte, http.Header, error) {
+		var v struct{ Query string }
+		_ = json.Unmarshal(body, &v)
+		query = v.Query
+		return []byte(`{"data": {"i0": {"identifier": "CONN-9", "title": "Export", "inverseRelations": {"nodes": [
 			{"type": "blocks", "issue": {"identifier": "CONN-7", "title": "Meter usage", "state": {"name": "In Progress", "type": "started"}}},
 			{"type": "blocks", "issue": {"identifier": "CONN-5", "title": "Old", "state": {"name": "Done", "type": "completed"}}},
-			{"type": "related", "issue": {"identifier": "CONN-3", "title": "Nearby", "state": {"name": "Todo", "type": "unstarted"}}}]}}}`), out)
+			{"type": "related", "issue": {"identifier": "CONN-3", "title": "Nearby", "state": {"name": "Todo", "type": "unstarted"}}}]}}}}`), nil, nil
 	}
-	got := readLinearIssue("token", "CONN-9")
+	d := demand{linear: map[string]*linDemand{"LINEAR_API_KEY": {ids: []string{"conn-9"}}}}
+	got := fetchLinear(nil, d, "/repo", time.Now()).issue("CONN-9")
 	if len(got.BlockedBy) != 1 || got.BlockedBy[0].Identifier != "CONN-7" || got.BlockedBy[0].State != "In Progress" {
 		t.Errorf("blockers = %+v", got.BlockedBy)
 	}
-	if !strings.Contains(query, "inverseRelations") {
+	if !strings.Contains(query, "inverseRelations") || !strings.Contains(query, `i0: issue(id: "CONN-9")`) {
 		t.Errorf("the query must ask for the relations that point at the issue:\n%s", query)
 	}
 }
