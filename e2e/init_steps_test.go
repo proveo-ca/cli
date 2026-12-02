@@ -365,7 +365,7 @@ func TestInitSignInRowsRunSbxsOwnFlows(t *testing.T) {
 	r := startInit(t, 140, "--skip-login", "--skip-setup", "--skip-gh", "--skip-git")
 	r.next(t, 1)
 	r.next(t, 2)
-	r.keys(t, "Right", "Down", "Right", "Right")
+	r.keys(t, "Right", "Space", "Down", "Right", "Right", "Space")
 	r.waitMatch(t, `claudecode\s+\( \) not in sbx\s+\(•\) sign in`, `codex\s+\( \) signed in\s+\( \) sign in again\s+\(•\) sign out`)
 	if line := keyLine(r.page(t, 3)); !strings.Contains(line, "enter run 2 steps") {
 		t.Errorf("the key line does not count the two rows Enter runs: %q", line)

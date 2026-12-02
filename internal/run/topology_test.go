@@ -395,3 +395,36 @@ func TestTheMCPRowEndsTheAgentsInterfaceLine(t *testing.T) {
 		}
 	}
 }
+
+// On an unlocked radio row the figure previews the option under the cursor before space picks it,
+// and shows the picked answer once the cursor leaves the row.
+func TestTheFigurePreviewsAnUnpickedRadioOptionUnderTheCursor(t *testing.T) {
+	t.Parallel()
+	f := &choiceui.Form{Rows: []choiceui.Row{
+		{Label: "egress", Options: []string{"allow-all", "balanced", "deny-all"}, Selected: 2},
+		evidenceRow(EvidenceDefault),
+	}}
+	fig := topologyOf("opencode", "broker")
+	f.Walk("egress", "left")
+	if got, open := f.Selection("egress"), fig(f, 0).Open; got != "deny-all" || open != 2 {
+		t.Errorf("← on egress: answer %q, %d open lanes; want deny-all kept and balanced's 2 lanes previewed", got, open)
+	}
+	if open := fig(f, 1).Open; open != 1 {
+		t.Errorf("the cursor off egress draws %d open lanes, want deny-all's 1", open)
+	}
+	f.Walk("egress", " ")
+	if got, open := f.Selection("egress"), fig(f, 1).Open; got != "balanced" || open != 2 {
+		t.Errorf("space on balanced: answer %q, %d open lanes off the row; want balanced, 2", got, open)
+	}
+	verbose := slices.Index(f.Rows[1].Options, EvidenceVerbose)
+	if verbose < 0 {
+		t.Fatalf("the outputs row offers no %q: %q", EvidenceVerbose, f.Rows[1].Options)
+	}
+	f.Rows[1].Selected = 1 - verbose
+	f.Walk(evidenceLabel, "right")
+	cursorOnVerbose := f.Rows[1].Cursor() == verbose
+	if fig(f, 1).Speaking != cursorOnVerbose || fig(f, 0).Speaking {
+		t.Errorf("outputs: the figure speaks %v with the cursor on the row, %v off it; want it to follow the cursor (%v) and the answer (false)",
+			fig(f, 1).Speaking, fig(f, 0).Speaking, cursorOnVerbose)
+	}
+}

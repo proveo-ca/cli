@@ -20,7 +20,7 @@ func bestModelRow() *Form {
 func TestARadioListKeepsExactlyOneEntry(t *testing.T) {
 	f := bestModelRow()
 	cursor := 0
-	for _, p := range []press{named("down"), key(' '), key(' ')} {
+	for _, p := range []press{key(' '), named("down"), key(' '), key(' ')} {
 		if out, done := f.key(&cursor, p, 120, 36); done {
 			t.Fatalf("%q ended the form with %v", p.key+p.text, out)
 		}
@@ -38,7 +38,7 @@ func TestARadioListKeepsExactlyOneEntry(t *testing.T) {
 }
 
 func TestARadioListDrawsRadioMarksUnderAnArrowedCell(t *testing.T) {
-	f := bestModelRow()
+	f := opened(bestModelRow(), 0)
 	frame := f.Render(120, 36)
 	for _, want := range []string{"API keys ▾", "plan ▾", "(•) default", "( ) claude-fable-5-2", "space pick"} {
 		if !strings.Contains(frame, want) {
@@ -47,5 +47,22 @@ func TestARadioListDrawsRadioMarksUnderAnArrowedCell(t *testing.T) {
 	}
 	if strings.Contains(frame, "[x]") || strings.Contains(frame, "[ ]") {
 		t.Errorf("a radio list drew tick boxes:\n%s", frame)
+	}
+}
+
+// Space on a radio cell with a list picks the cell and opens its list in one press.
+func TestSpaceOnARadioCellWithAListPicksItAndOpensTheList(t *testing.T) {
+	f := bestModelRow()
+	cursor := 0
+	for _, p := range []press{named("right"), key(' ')} {
+		if out, done := f.key(&cursor, p, 120, 36); done {
+			t.Fatalf("%q ended the form with %v", p.key+p.text, out)
+		}
+	}
+	if got := f.Selection("model"); got != "plan" {
+		t.Errorf("Selection(model) = %q, want plan", got)
+	}
+	if f.openList(cursor) != f.Rows[0].Lists[1] {
+		t.Error("space on plan ▾ left its list closed")
 	}
 }

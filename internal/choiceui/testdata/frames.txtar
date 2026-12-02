@@ -17,7 +17,7 @@
 |                 [ ] host   [ ] docker (s…                                                        |
 |   outputs       [ ] filtered   [ ] verbose                                                       |
 +--------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     |
 +--------------------------------------------------------------------------------------------------+
 
 
@@ -48,7 +48,7 @@ pluvo                    | o                              |
 |                 [ ] host   [ ] docker (s…                                                                            |
 |   outputs       [ ] filtered   [ ] verbose                                                                           |
 +----------------------------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         |
 +----------------------------------------------------------------------------------------------------------------------+
 
 
@@ -158,7 +158,7 @@ pluvo                    │ ●                              │
 |                 [ ] host   [ ] docker (s…                                                        |
 |   outputs       [ ] filtered   [ ] verbose                                                       |
 +--------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     |
 +--------------------------------------------------------------------------------------------------+
 
 
@@ -189,7 +189,7 @@ pluvo                    | o                              |
 |                 [ ] host   [ ] docker (s…                                                                            |
 |   outputs       [ ] filtered   [ ] verbose                                                                           |
 +----------------------------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         |
 +----------------------------------------------------------------------------------------------------------------------+
 
 
@@ -220,7 +220,7 @@ pluvo                    | o                              |
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -251,7 +251,7 @@ pluvo                    │ ●                              │
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -282,7 +282,7 @@ pluvo                    │ ●                              │
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -313,7 +313,7 @@ pluvo                    │ ●                              │
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -344,7 +344,7 @@ pluvo                    │ ●                              │
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -378,7 +378,7 @@ enter accepts the resolved values · esc cancels
 ├── execution ──                                                               ░
 │                 [ ] host   [ ] docker (s…                                    ▼
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel · 1 more below   │
+│ ↑↓ row · ←→ move · space pick · enter accept · esc cancel · 1 more below     │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- budget_80x14.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -391,7 +391,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- budget_80x16.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -404,7 +404,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -421,7 +421,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -438,7 +438,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -604,7 +604,7 @@ enter accepts the resolved values · esc cancels
 │ › openai          [••••••••••••••                        ]                                       │
 │   google        ! [env only — Enter to import            ]                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel                                │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 -- fields-warn_80x24.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -613,7 +613,7 @@ enter accepts the resolved values · esc cancels
 │   openai          [empty — type a key                    ]                   │
 │ › google        ! [env only — Enter to import            ]                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel            │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- fields_100x30.txt --
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -622,7 +622,7 @@ enter accepts the resolved values · esc cancels
 │   openai          [empty — type a key                    ]                                       │
 │   google        ! [env only — Enter to import            ]                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel                                │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 -- fields_80x24.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -631,7 +631,7 @@ enter accepts the resolved values · esc cancels
 │   openai          [empty — type a key                    ]                   │
 │   google        ! [env only — Enter to import            ]                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel            │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- figure-direct-tier0_100x45.txt --
 
@@ -652,7 +652,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -683,7 +683,7 @@ pluvo                    + ● tui                                           └
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -706,7 +706,7 @@ pluvo                    + ● tui                                           └
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -731,7 +731,7 @@ pluvo                    + ● tui                                           └
 |                 [ ] host   [ ] docker (s…                                                        |
 |   outputs       [ ] filtered   [ ] verbose                                                       |
 +--------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     |
 +--------------------------------------------------------------------------------------------------+
 
 
@@ -762,7 +762,7 @@ pluvo                    + o tui                                           +...>
 |                 [ ] host   [ ] docker (s…                                                                            |
 |   outputs       [ ] filtered   [ ] verbose                                                                           |
 +----------------------------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         |
 +----------------------------------------------------------------------------------------------------------------------+
 
 
@@ -785,7 +785,7 @@ pluvo                    + o tui                                           +...>
 |                 [ ] host   [ ] docker (s…                                    |
 |   outputs       [ ] filtered   [ ] verbose                                   |
 +------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel |
 +------------------------------------------------------------------------------+
 
 
@@ -810,7 +810,7 @@ pluvo                    + o tui                                           +...>
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -841,7 +841,7 @@ pluvo                    + ● tui                                           └
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -864,7 +864,7 @@ pluvo                    + ● tui                                           └
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -892,7 +892,7 @@ pluvo                    + ● tui                                           └
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -926,7 +926,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -960,7 +960,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -994,7 +994,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1028,7 +1028,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1062,7 +1062,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1093,7 +1093,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1124,7 +1124,7 @@ pluvo                    │ ● tui + browser + chrome       │               
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1147,7 +1147,7 @@ pluvo                    │ ● tui + browser + chrome       │               
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1172,7 +1172,7 @@ pluvo                    │ ● tui + browser + chrome       │               
 |                 [ ] host   [ ] docker (s…                                                        |
 |   outputs       [ ] filtered   [ ] verbose                                                       |
 +--------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     |
 +--------------------------------------------------------------------------------------------------+
 
 
@@ -1203,7 +1203,7 @@ pluvo                    | o tui + browser + chrome       |                +---x
 |                 [ ] host   [ ] docker (s…                                                                            |
 |   outputs       [ ] filtered   [ ] verbose                                                                           |
 +----------------------------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         |
 +----------------------------------------------------------------------------------------------------------------------+
 
 
@@ -1226,7 +1226,7 @@ pluvo                    | o tui + browser + chrome       |                +---x
 |                 [ ] host   [ ] docker (s…                                    |
 |   outputs       [ ] filtered   [ ] verbose                                   |
 +------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel |
 +------------------------------------------------------------------------------+
 
 
@@ -1251,7 +1251,7 @@ pluvo                    | o tui + browser + chrome       |                +---x
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1282,7 +1282,7 @@ pluvo                    │ ● tui + browser + chrome       │               
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1305,7 +1305,7 @@ pluvo                    │ ● tui + browser + chrome       │               
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1333,7 +1333,7 @@ pluvo                    │ ● tui + browser + chrome       │               
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1367,7 +1367,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1401,7 +1401,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1435,7 +1435,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1469,7 +1469,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1503,7 +1503,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1537,7 +1537,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1571,7 +1571,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1605,7 +1605,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1639,7 +1639,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1673,7 +1673,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1707,7 +1707,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1741,7 +1741,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1775,7 +1775,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1809,7 +1809,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1843,7 +1843,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1877,7 +1877,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1911,7 +1911,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1945,7 +1945,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -1979,7 +1979,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2013,7 +2013,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2047,7 +2047,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2081,7 +2081,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2115,7 +2115,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2146,7 +2146,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2177,7 +2177,7 @@ pluvo      + Ollama      │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2200,7 +2200,7 @@ pluvo      + Ollama      │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2225,7 +2225,7 @@ pluvo      + Ollama      │ ● tui + browser + chrome       │ mitm + squid  
 |                 [ ] host   [ ] docker (s…                                                        |
 |   outputs       [ ] filtered   [ ] verbose                                                       |
 +--------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     |
 +--------------------------------------------------------------------------------------------------+
 
 
@@ -2256,7 +2256,7 @@ pluvo      + Ollama      | o tui + browser + chrome       | mitm + squid   +---x
 |                 [ ] host   [ ] docker (s…                                                                            |
 |   outputs       [ ] filtered   [ ] verbose                                                                           |
 +----------------------------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         |
 +----------------------------------------------------------------------------------------------------------------------+
 
 
@@ -2279,7 +2279,7 @@ pluvo      + Ollama      | o tui + browser + chrome       | mitm + squid   +---x
 |                 [ ] host   [ ] docker (s…                                    |
 |   outputs       [ ] filtered   [ ] verbose                                   |
 +------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel |
 +------------------------------------------------------------------------------+
 
 
@@ -2304,7 +2304,7 @@ pluvo      + Ollama      | o tui + browser + chrome       | mitm + squid   +---x
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2335,7 +2335,7 @@ pluvo      + Ollama      │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2358,7 +2358,7 @@ pluvo      + Ollama      │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2383,7 +2383,7 @@ pluvo      + Ollama      │ ● tui + browser + chrome       │ mitm + squid  
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2414,7 +2414,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2437,7 +2437,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2462,7 +2462,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 |                 [ ] host   [ ] docker (s…                                                        |
 |   outputs       [ ] filtered   [ ] verbose                                                       |
 +--------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     |
 +--------------------------------------------------------------------------------------------------+
 
 
@@ -2493,7 +2493,7 @@ pluvo                    | o tui + browser + chrome       | mitm + squid K +---x
 |                 [ ] host   [ ] docker (s…                                                                            |
 |   outputs       [ ] filtered   [ ] verbose                                                                           |
 +----------------------------------------------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         |
 +----------------------------------------------------------------------------------------------------------------------+
 
 
@@ -2516,7 +2516,7 @@ pluvo                    | o tui + browser + chrome       | mitm + squid K +---x
 |                 [ ] host   [ ] docker (s…                                    |
 |   outputs       [ ] filtered   [ ] verbose                                   |
 +------------------------------------------------------------------------------+
-| ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  |
+| ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel |
 +------------------------------------------------------------------------------+
 
 
@@ -2541,7 +2541,7 @@ pluvo                    | o tui + browser + chrome       | mitm + squid K +---x
 │                 [ ] host   [ ] docker (s…                                                        │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2572,7 +2572,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] host   [ ] docker (s…                                                                            │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2595,7 +2595,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │                 [ ] host   [ ] docker (s…                                    │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -2662,7 +2662,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │ › egress        (•) allow-all   ( ) balanced   ( ) deny-all                                      │
 │   credentials   (•) broker   ( ) forward                                                         │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel                                │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   host-wide, not per-run — to change, run on the host: `sbx policy reset && sbx policy init
     allow-all|balanced|deny-all`
@@ -2673,7 +2673,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │ › egress        (•) allow-all   ( ) balanced   ( ) deny-all                                                          │
 │   credentials   (•) broker   ( ) forward                                                                             │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel                                                    │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
   host-wide, not per-run — to change, run on the host: `sbx policy reset && sbx policy init
     allow-all|balanced|deny-all`
@@ -2684,7 +2684,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │ › egress        (•) allow-all   ( ) balanced   ( ) deny-all                  │
 │   credentials   (•) broker   ( ) forward                                     │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel            │
+│ ↑↓ row · ←→ move · pgup/pgdn scroll · enter accept · esc cancel              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   host-wide, not per-run — to change, run on the host: `sbx policy reset &&
     sbx policy init allow-all|balanced|deny-all`
@@ -2695,7 +2695,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │   egress        (•) allow-all   ( ) balanced   ( ) deny-all                                      │
 │ › credentials   (•) broker   ( ) forward                                                         │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · pgup/pgdn scroll · enter accept · esc cancel                                │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 -- scroll_80x10.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -2727,7 +2727,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │ › a             (•) x   ( ) y                                                │
 │   b             (•) x   ( ) y                                                │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · enter accept · esc cancel · ctrl+c quit                 │
+│ ↑↓ row · ←→ move · space pick · enter accept · esc cancel · ctrl+c quit      │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- step-second_64x12.txt --
 ╭──────────────────────────────────────────────────────────────╮
@@ -2735,7 +2735,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │   a             (•) x   ( ) y                                │
 │ › b             (•) x   ( ) y                                │
 ├──────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · enter accept · esc back · ctrl+c quit   │
+│ ↑↓ row · ←→ move · enter accept · esc back · ctrl+c quit     │
 ╰──────────────────────────────────────────────────────────────╯
 -- step-second_80x24.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -2743,7 +2743,7 @@ pluvo                    │ ● tui + browser + chrome       │ mitm + squid �
 │   a             (•) x   ( ) y                                                │
 │ › b             (•) x   ( ) y                                                │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ choose · enter accept · esc back · ctrl+c quit                   │
+│ ↑↓ row · ←→ move · space pick · enter accept · esc back · ctrl+c quit        │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- tall-last_100x30.txt --
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
@@ -3019,7 +3019,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] tui   [ ] browser   [ ] chrome                                               │
 │   outputs       [ ] filtered   [ ] verbose                                                       │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                   │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                     │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -3053,7 +3053,7 @@ pluvo                    │ ● interface                    │ sbx proxy     
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -3087,7 +3087,7 @@ pluvo                    │ ● interface                    │ sbx proxy     
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -3121,7 +3121,7 @@ pluvo                    │ ● interface                    │ sbx proxy     
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -3155,7 +3155,7 @@ pluvo                    │ ● interface                    │ sbx proxy     
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -3189,7 +3189,7 @@ pluvo                    │ ● interface                    │ sbx proxy     
 │                 [ ] tui   [ ] browser   [ ] chrome                                                                   │
 │   outputs       [ ] filtered   [ ] verbose                                                                           │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · pgup/pgdn scroll · enter accept · esc cancel                                       │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel                                         │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
@@ -3222,7 +3222,7 @@ enter accepts the resolved values · esc cancels
 │   credentials   (•) forward   ( ) broker                                     │
 │   auth          (•) ANTHROPIC…   ( ) CLAUDE_CO…                              ▼
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel · 3 more below   │
+│ ↑↓ row · ←→ move · space pick · enter accept · esc cancel · 3 more below     │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- tall-top_80x14.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -3234,7 +3234,7 @@ enter accepts the resolved values · esc cancels
 ├── execution ──                                                               │
 │                 [ ] host   [ ] docker (s…                                    ▼
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel · 2 more below   │
+│ ↑↓ row · ←→ move · space pick · enter accept · esc cancel · 2 more below     │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- tall-top_80x16.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -3248,7 +3248,7 @@ enter accepts the resolved values · esc cancels
 ├── interface ──                                                               ░
 │                 [ ] tui   [ ] browser   [ ] chrome                           ▼
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel · 1 more below   │
+│ ↑↓ row · ←→ move · space pick · enter accept · esc cancel · 1 more below     │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- tall-top_80x20.txt --
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -3265,7 +3265,7 @@ enter accepts the resolved values · esc cancels
 │                 [ ] tui   [ ] browser   [ ] chrome                           │
 │   outputs       [ ] filtered   [ ] verbose                                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ ↑↓ row · ←→ move · space toggle · enter accept · esc cancel                  │
+│ ↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter accept · esc cancel │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 -- unframed-step_36x12.txt --
 step                       page 2/3
@@ -3273,7 +3273,7 @@ step                       page 2/3
     a             (•) x   ( ) y
   › b             (•) x   ( ) y
 
-←→ choose · enter accept · esc back
+←→ move · enter accept · esc back
 -- unframed-tall_36x24.txt --
 run claudecode — confirm or change …
 

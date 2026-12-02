@@ -23,7 +23,7 @@ type Row struct {
 	Selected int
 	Locked   bool
 	Hover    int
-	hoverOff bool // a radio row's cursor rests on Hover, an option it cannot choose; Selected keeps the answer
+	hovered  bool // a radio row's cursor rests on Hover; Selected keeps the answer until space picks
 	Reason   string
 	Multi    bool
 	Bare     bool // a checkbox row's cells draw without tick boxes
@@ -100,7 +100,7 @@ type More struct {
 	Help     map[string]string // an entry's help line; Row.Help answers for an entry it lacks
 	query    string
 	typing   bool
-	closed   bool // Enter or Esc closed it; the cursor leaving its cell opens it again
+	open     bool // space or `/` opened it; Enter, Esc or the cursor leaving its cell closes it
 }
 
 // under reports whether the list sits under the row's cursor, open or closed.
@@ -143,14 +143,14 @@ func (m *More) settle() {
 	}
 }
 
-// reset empties the filter, stops typing and opens the list again.
-func (m *More) reset() { m.query, m.typing, m.closed = "", false, false }
+// unfilter empties the filter and stops typing.
+func (m *More) unfilter() { m.query, m.typing = "", false }
 
 // close shuts the list and drops its filter.
-// SPEC: _spec/internal/choiceui/wizard-keys.puml
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (SPACE OPENS A LIST)
 func (m *More) close() {
-	m.reset()
-	m.closed = true
+	m.unfilter()
+	m.open = false
 }
 
 // tick is an entry's tick box, or "" on a bare list.
@@ -171,7 +171,7 @@ func (m *More) tick(i int) string {
 
 // activeMore is the list open under the row's cursor, or nil.
 func (r *Row) activeMore() *More {
-	if m := r.listUnder(); m != nil && !m.closed {
+	if m := r.listUnder(); m != nil && m.open {
 		return m
 	}
 	return nil
@@ -251,30 +251,41 @@ func clipRunes(s string, n int) string {
 	return string(r[:n-1]) + "…"
 }
 
-// cursorAt is the cell the row's cursor is on: Hover on a locked row or over an option a radio row
-// cannot choose, else Selected.
-// SPEC: _spec/internal/choiceui/wizard-keys.puml (EVERY OPTION TAKES THE CURSOR)
+// cursorAt is the cell the row's cursor is on: Hover on a locked row or on a radio row the cursor
+// has moved on, else Selected.
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS)
 func (r *Row) cursorAt() int {
-	if r.Locked || (r.hoverOff && r.offAt(r.Hover)) {
+	if r.Locked || (!r.Multi && r.hovered) {
 		return r.Hover
 	}
 	return r.Selected
 }
 
-// point puts the row's cursor on option j as ←/→ would: a locked row hovers it, a checkbox row
-// moves to it, a radio row chooses it or, when j is off, rests on it and keeps its answer.
+// Cursor is the option index under the row's cursor.
+func (r *Row) Cursor() int { return r.cursorAt() }
+
+// point puts the row's cursor on option j as ←/→ would; no answer changes.
 func (r *Row) point(j int) {
-	switch {
-	case r.Locked:
-		r.Hover = j
-	case r.Multi:
+	if r.Multi && !r.Locked {
 		r.Selected = j
-	default:
-		r.Hover, r.hoverOff = j, r.offAt(j)
-		if !r.hoverOff {
-			r.Selected = j
-		}
+		return
 	}
+	r.Hover, r.hovered = j, true
+}
+
+// probesAt is the row, without its lists, in each state the cursor on option j leaves it in:
+// hovering j, and on a radio row that can pick j, hovering it picked.
+func (r Row) probesAt(j int) []Row {
+	probe := r
+	probe.More, probe.Lists = nil, nil
+	probe.point(j)
+	out := []Row{probe}
+	if !r.Multi && !r.Locked && !r.offAt(j) && j != r.Selected {
+		picked := probe
+		picked.Selected = j
+		out = append(out, picked)
+	}
+	return out
 }
 
 // unavailable reports whether option i on an unlocked row is off and not in force: the cursor
@@ -830,12 +841,12 @@ func (f *Form) plainFrame(w, h, cursor int) string {
 }
 
 // key applies one key press: it moves the cursor, changes an answer, or ends the form. A list the
-// cursor leaves drops its filter and opens again when the cursor returns.
+// cursor leaves closes and drops its filter.
 func (f *Form) key(cursor *int, p press, w, h int) (Outcome, bool) {
 	at := f.listAt(*cursor)
 	out, done := f.apply(cursor, p, w, h)
 	if at != nil && f.listAt(*cursor) != at {
-		at.reset()
+		at.close()
 	}
 	return out, done
 }
@@ -895,11 +906,7 @@ func (f *Form) apply(cursor *int, p press, w, h int) (Outcome, bool) {
 	case "l":
 		f.cycle(*cursor, +1)
 	case " ":
-		if *cursor < len(f.Rows) && f.Rows[*cursor].Multi {
-			f.toggle(*cursor)
-		} else {
-			f.cycle(*cursor, +1)
-		}
+		f.toggle(*cursor)
 	case "q":
 		return f.quitKey(), true
 	}
@@ -908,7 +915,7 @@ func (f *Form) apply(cursor *int, p press, w, h int) (Outcome, bool) {
 
 // openList is the list open under the cursor, or nil.
 func (f *Form) openList(cursor int) *More {
-	if m := f.listAt(cursor); m != nil && !m.closed {
+	if m := f.listAt(cursor); m != nil && m.open {
 		return m
 	}
 	return nil
@@ -934,12 +941,12 @@ func (f *Form) filterKey(cursor int, p press, w, h int) bool {
 		if p.text != "/" {
 			return false
 		}
-		m.closed, m.typing = false, true
+		m.open, m.typing = true, true
 		return true
 	}
 	switch {
 	case p.key == "esc":
-		m.reset()
+		m.unfilter()
 	case p.key == "enter":
 		m.typing = false
 	case p.key == "backspace":
@@ -1051,10 +1058,11 @@ func (f *Form) startCursor() int {
 	row, cell := f.start()
 	if row < len(f.Rows) {
 		r := &f.Rows[row]
-		r.hoverOff = false
-		if r.Multi || r.Locked || !r.offAt(cell) {
+		r.hovered = false
+		switch {
+		case r.Multi || r.Locked:
 			r.Selected = cell
-		} else {
+		case cell != r.Selected:
 			r.point(cell)
 		}
 	}
@@ -1182,6 +1190,7 @@ func (f *Form) move(cursor, delta int) int {
 	return cursor
 }
 
+// cycle moves the row's cursor delta options, wrapping; no answer changes.
 func (f *Form) cycle(cursor, delta int) {
 	if cursor < 0 || cursor >= len(f.Rows) {
 		return
@@ -1192,21 +1201,34 @@ func (f *Form) cycle(cursor, delta int) {
 	}
 	n := len(r.Options)
 	r.point(((r.cursorAt()+delta)%n + n) % n)
-	if r.Locked || r.hoverOff {
-		return
-	}
-	f.changed()
 }
 
+// toggle answers with the option under the cursor: a checkbox cell flips, a radio cell or a radio
+// row's option becomes the one in force. A cell with a list opens it, and on a radio row picks the
+// cell too. A locked row and an off option change nothing.
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS; SPACE OPENS A LIST)
 func (f *Form) toggle(cursor int) {
 	if cursor < 0 || cursor >= len(f.Rows) {
 		return
 	}
 	r := &f.Rows[cursor]
-	if r.listUnder() != nil {
+	at := r.cursorAt()
+	if m := r.listUnder(); m != nil {
+		m.open = true
+		if !r.Locked && !r.Multi && !r.offAt(at) && at != r.Selected {
+			r.Selected = at
+			f.changed()
+		}
 		return
 	}
-	if r.Locked || !r.Multi || r.Selected >= len(r.Options) || r.offAt(r.Selected) {
+	if r.Locked || at < 0 || at >= len(r.Options) || r.offAt(at) {
+		return
+	}
+	if !r.Multi {
+		if at != r.Selected {
+			r.Selected = at
+			f.changed()
+		}
 		return
 	}
 	for len(r.On) < len(r.Options) {
@@ -1284,17 +1306,10 @@ func (f *Form) toggleMore(r *Row) {
 	f.changed()
 }
 
-// changed runs OnChange, then drops each radio row's hover over an option OnChange freed.
-// SPEC: _spec/internal/choiceui/wizard-keys.puml (EVERY OPTION TAKES THE CURSOR)
+// changed runs OnChange.
 func (f *Form) changed() {
-	if f.OnChange == nil {
-		return
-	}
-	f.OnChange(f)
-	for i := range f.Rows {
-		if r := &f.Rows[i]; r.hoverOff && !r.offAt(r.Hover) {
-			r.hoverOff = false
-		}
+	if f.OnChange != nil {
+		f.OnChange(f)
 	}
 }
 
@@ -1628,19 +1643,16 @@ func (f *Form) keyParts(hidden, cursor int) []hintPart {
 		return f.hintTail(listParts(list, esc), hidden)
 	}
 	parts := []hintPart{{"↑↓", "row", 3}}
-	move, toggle := hintPart{"←→", "choose", 3}, hintPart{}
-	if slices.ContainsFunc(f.Rows, func(r Row) bool { return r.Multi }) {
-		move, toggle = hintPart{"←→", "move", 3}, hintPart{"space", "toggle", 2}
-	}
-	if list := f.listAt(cursor); list != nil {
-		toggle = hintPart{}
-		if list.Filter {
-			toggle = hintPart{"/", "filter", 2}
-		}
+	move, toggle := hintPart{"←→", "move", 3}, hintPart{}
+	if cursor >= 0 && cursor < len(f.Rows) && !f.onSkip {
+		toggle = f.Rows[cursor].spaceHint()
 	}
 	parts = append(parts, move)
 	if toggle.key != "" {
 		parts = append(parts, toggle)
+	}
+	if list := f.listAt(cursor); list != nil && list.Filter {
+		parts = append(parts, hintPart{"/", "filter", 2})
 	}
 	parts = append(parts, hintPart{"pgup/pgdn", "scroll", 1})
 	enter := hintPart{"enter", "accept", 9}
@@ -1653,6 +1665,24 @@ func (f *Form) keyParts(hidden, cursor int) []hintPart {
 	}
 	parts = append(parts, esc)
 	return f.hintTail(parts, hidden)
+}
+
+// spaceHint is the key line's space segment for the row's cursor: "space open" on a cell with a
+// closed list, "space toggle" on a checkbox cell, "space pick" on a radio row or radio cell, none on
+// a field or a row with nothing to change.
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS; SPACE OPENS A LIST)
+func (r *Row) spaceHint() hintPart {
+	switch {
+	case r.Field || r.Kind != RowAnswer:
+		return hintPart{}
+	case r.listUnder() != nil:
+		return hintPart{"space", "open", 2}
+	case !r.changeable():
+		return hintPart{}
+	case r.Multi && !r.radioAt(r.cursorAt()):
+		return hintPart{"space", "toggle", 2}
+	}
+	return hintPart{"space", "pick", 2}
 }
 
 // listParts is the key line's segments while list is open, with esc at the page's rank: Enter and

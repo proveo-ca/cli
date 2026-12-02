@@ -40,6 +40,10 @@
 '   MEASURED   claudecode at 120 and 80 columns: "(•) API keys ▾  ( ) plan ▾",
 '              and the list box titled "API keys" with a count of 2.
 '   picks      _spec/internal/vals/best-models.puml.
+'   AMENDED 2026-12-02 (wizard-keys.puml SPACE OPENS A LIST): space on API
+'              keys ▾ or plan ▾ picks that cell and opens its list in one
+'              press. Pinned by radio_list_test.go
+'              TestSpaceOnARadioCellWithAListPicksItAndOpensTheList.
 ' Sibling of choice-prompt-render.puml, which owns the gating logic and the prose.
 ' This file owns only the resolved layout: what the operator confronts once
 ' applicableRows and gateAddons have already executed.
@@ -225,6 +229,7 @@
 ' MEASURED (final check): the .env cell at column 3 is absent at 69 columns
 ' and less, draws [x] .… without its ▾ from 70 to 76, [x] .e… ▾ at 77, and
 ' whole from 78; its list still opens when the cursor reaches it.
+' AMENDED 2026-12-02 (wizard-keys.puml SPACE OPENS A LIST): space opens it.
 '
 ' UNDER THE CARD (Executor, E10), in this order: the help (column 2, wrapping
 ' at cw-4), the topology figure or its digest caption, then "on enter"
@@ -313,6 +318,11 @@
 ' on its cell. It opens again when the cursor leaves the cell and returns,
 ' or on "/" over a filterable cell. While it is closed the help is the
 ' cell's own. The layers: wizard-keys.puml (ONE LAYER PER KEY).
+' AMENDED 2026-12-02 (owner: "Only open the list popup when space is
+' pressed"; wizard-keys.puml SPACE OPENS A LIST). No list opens by itself.
+' Space or tab opens it, and on a radio row picks its cell too. "/" opens a
+' filterable one typing. The cursor leaving the cell closes it, and it stays
+' closed when the cursor returns.
 ' PLACEMENT. Inside the card, on the side of its row with more rows between
 ' the head and the foot rule, when that side holds min(3, n) entries. Else
 ' under the bottom border, over the help and the figure. Else inside with
@@ -511,6 +521,10 @@
 ' of m — <label> · ctrl+c stop", or "stopping after <label> …". Under
 ' ASCII and Off the arrows read "up/down" and "left/right", as the dialogs
 ' over the card do (S2-22).
+' AMENDED 2026-12-02 (ARROWS MOVE, SPACE PICKS, wizard-keys.puml): "←→ choose"
+' is gone. A row with options reads "←→ move", then "space pick" on a radio
+' row or radio cell, "space toggle" on a checkbox cell, and nothing on a
+' locked row or one with nothing to change.
 ' TOO SMALL. A checklist that cannot hold 3 body rows past its last rung
 ' prints "terminal too small: WxH, need N rows", N counting the facts
 ' rows, over its key line without "↑↓ row" (S2-20).
@@ -613,6 +627,22 @@
 ' key line where no list is open under the cursor.
 ' hintParts, hint and drawHint take the cursor, because the cursor's open list
 ' decides the filter's segments.
+' AMENDED 2026-12-02 (ARROWS MOVE, SPACE PICKS, wizard-keys.puml). The arrows
+' segment always reads "←→ move" (rank 3); "←→ choose" is gone. The space
+' segment (rank 2) follows the cursor's cell, not the form:
+'   space pick     a radio row, or a Row.RadioSet cell in a checkbox row
+'   space toggle   a checkbox cell
+'   (none)         a field, a locked row, a row with nothing to change
+' "/ filter" still takes its place on a filterable cell. Row.spaceHint words
+' it for the form and the checklist alike. The goldens moved on the key line
+' only (MEASURED: internal/choiceui/testdata, cmd/proveo/testdata/init.txtar).
+' Pinned by internal/choiceui/disabled_hover_test.go
+'   TestTheKeyLineNamesWhatSpaceDoesOnTheCursorsCell
+' AMENDED 2026-12-02 (SPACE OPENS A LIST, wizard-keys.puml). On a cell with a
+' closed list the space segment reads "space open" (rank 2). A filterable
+' list adds "/ filter" (rank 2) after it instead of in its place. "enter
+' accept" stays. Pinned by internal/choiceui/list_layer_test.go
+'   TestTheCursorReachingAListLeavesItClosed
 ' THE LINE IS PAINTED IN TWO TONES (2026-11-11, W-e). A segment is a key and
 ' the word for what it does: "enter" and "accept". hintParts returns them
 ' apart. hint() joins them into the plain line above, which every test and
@@ -868,7 +898,7 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
     outputs | ( ) filtered | (X) verbose | . | .
   }
   --
-  <b>↑↓</b> row · <b>←→</b> move · <b>space</b> toggle · <b>pgup/pgdn</b> scroll · <b>enter</b> accept · 3 steps · <b>esc</b> back · <b>ctrl+c</b> quit
+  <b>↑↓</b> row · <b>←→</b> move · <b>space</b> pick · <b>pgup/pgdn</b> scroll · <b>enter</b> accept · 3 steps · <b>esc</b> back · <b>ctrl+c</b> quit
 }
 {
   › API keys — metered by the vendor beyond the plan's included usage …
@@ -1088,7 +1118,7 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
   enter continue · esc cancel | .
   .
   <b>a title too long to leave the chip any room</b> | .
-  page 2/3 · ↑↓ row · ←→ choose · enter accept · esc back | .
+  page 2/3 · ↑↓ row · ←→ move · enter accept · esc back | .
   .
   The chip names the page, so the key line
   drops "page n/m" while it draws. A title
@@ -1157,7 +1187,8 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
   ← from plan rests on API keys: the grey
   fill, struck through. plan stays the
   answer, bold, and Enter accepts plan.
-  The next ← chooses Qwen 3.8. Every row
+  The next ← moves onto Qwen 3.8 and
+  space picks it (2026-12-02). Every row
   kind lets the cursor land on every
   option; a run never answers a disabled
   one (owner, 2026-11-14).

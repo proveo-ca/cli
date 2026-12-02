@@ -133,11 +133,12 @@ func TestABareRowPacksItsCellsWithoutTickBoxes(t *testing.T) {
 }
 
 // Every cell of a Bare locked row takes the cursor, and the help names it with its status as on
-// the ticked row; the help slot holds the same lines.
+// the ticked row; space opens a cell's list and the help names its first entry; the help slot
+// holds the same lines.
 func TestABareRowHoversEveryCellAndNamesItsStatus(t *testing.T) {
 	t.Parallel()
 	bare, ticked := bareCredentials(true, 4, 0, 1, 20), bareCredentials(false, 4, 0, 1, 20)
-	keys := []string{"right", "right", "right", "right", "left"}
+	keys := []string{"right", " ", "right", " ", "right", " ", "right", " ", "left"}
 	got, want := bare.Walk("credentials", keys...), ticked.Walk("credentials", keys...)
 	var seen []string
 	for i, hv := range got {
@@ -146,7 +147,7 @@ func TestABareRowHoversEveryCellAndNamesItsStatus(t *testing.T) {
 			t.Errorf("press %d: bare row %+v, ticked row %+v", i, hv, want[i])
 		}
 		name := "› " + hv.Option
-		if bare.Rows[0].Lists[slices.Index(bare.Rows[0].Options, hv.Option)] != nil {
+		if keys[i] == " " && bare.Rows[0].Lists[slices.Index(bare.Rows[0].Options, hv.Option)] != nil {
 			name = "› entry-000 — "
 		}
 		if len(hv.Help) == 0 || !strings.HasPrefix(hv.Help[0], name) || len(hv.Status) == 0 {

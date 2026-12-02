@@ -66,6 +66,8 @@
 ' behind ...More uses More.Off (parallel to More.On) with the same Row.OffWhy:
 ' space refuses it, the dropdown paints it warn, the help adds "off: …",
 ' Selections skips it. The ...More cell itself stays on, so the list opens.
+' AMENDED 2026-12-02 (_spec/internal/choiceui/wizard-keys.puml SPACE OPENS A
+' LIST): space on ...More opens the list; the cursor reaching it does not.
 ' AMENDED 2026-11-13 (owner, O5 and O7): the dropdown draws an Off entry
 ' faint and struck through (gated), not in warn. ports and apps sit under
 ' "interface", after outputs. The dropdown is the form's open list, a small

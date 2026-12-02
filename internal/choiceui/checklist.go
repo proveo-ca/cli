@@ -490,10 +490,9 @@ func (f *Form) checklistHelpSlot(width int) int {
 			continue
 		}
 		for j := range r.Options {
-			probe := r
-			probe.More, probe.Lists = nil, nil
-			probe.point(j)
-			most = max(most, len(f.rowHelp(&probe, width)))
+			for _, probe := range r.probesAt(j) {
+				most = max(most, len(f.rowHelp(&probe, width)))
+			}
 		}
 	}
 	most = max(most, len(f.progressHelp(width)))
@@ -559,10 +558,11 @@ func (f *Form) checklistKeys(scrolls bool, cursor int) []hintPart {
 		switch {
 		case r.Field:
 			parts = append(parts, hintPart{"type", "to edit", 3})
-		case r.Multi:
-			parts = append(parts, hintPart{"←→", "move", 3}, hintPart{"space", "toggle", 2})
 		case len(r.Options) > 0:
-			parts = append(parts, hintPart{"←→", "choose", 3})
+			parts = append(parts, hintPart{"←→", "move", 3})
+			if space := r.spaceHint(); space.key != "" {
+				parts = append(parts, space)
+			}
 		}
 		if list := f.listAt(cursor); list != nil && list.Filter {
 			parts = append(parts, hintPart{"/", "filter", 2})

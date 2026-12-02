@@ -141,7 +141,7 @@ func TestEnvHeaderNeverPrintsASecretValue(t *testing.T) {
 	}
 }
 
-func TestSingleSelectRowsCycleAndReportSelection(t *testing.T) {
+func TestSingleSelectRowsCycleThenPickAndReportSelection(t *testing.T) {
 	t.Parallel()
 	f := &Form{Rows: []Row{
 		{Label: "egress", Options: []string{"open", "allowlist", "review"}, Selected: 1},
@@ -150,12 +150,17 @@ func TestSingleSelectRowsCycleAndReportSelection(t *testing.T) {
 		t.Fatalf("pre-selected = %q, want allowlist", got)
 	}
 	f.cycle(0, +1)
+	if got, at := f.Selection("egress"), f.Rows[0].cursorAt(); got != "allowlist" || at != 2 {
+		t.Errorf("after →: answer %q, cursor %d; want allowlist, cursor on review", got, at)
+	}
+	f.toggle(0)
 	if got := f.Selection("egress"); got != "review" {
-		t.Errorf("after → = %q, want review", got)
+		t.Errorf("after → space = %q, want review", got)
 	}
 	f.cycle(0, +1) // wraps
+	f.toggle(0)
 	if got := f.Selection("egress"); got != "open" {
-		t.Errorf("after wrap = %q, want open", got)
+		t.Errorf("after wrap and space = %q, want open", got)
 	}
 }
 
@@ -220,8 +225,16 @@ func TestOnChangeFiresSoConstraintsStayLive(t *testing.T) {
 	f := &Form{Rows: []Row{{Label: "egress", Options: []string{"open", "allowlist"}}}}
 	f.OnChange = func(*Form) { calls++ }
 	f.cycle(0, +1)
+	if calls != 0 {
+		t.Errorf("OnChange fired %d times after a move, want 0: moving changes no answer", calls)
+	}
+	f.toggle(0)
 	if calls != 1 {
-		t.Errorf("OnChange fired %d times after a change, want 1", calls)
+		t.Errorf("OnChange fired %d times after a pick, want 1", calls)
+	}
+	f.toggle(0)
+	if calls != 1 {
+		t.Errorf("OnChange fired %d times after space on the answer, want 1: nothing changed", calls)
 	}
 }
 
@@ -260,9 +273,14 @@ func TestGatedOptionRendersItsReason(t *testing.T) {
 	if r := single.Rows[0]; r.cursorAt() != 2 || r.Selected != 1 {
 		t.Errorf("a single-select row hovers its gated option and keeps its answer: cursor %d, Selected %d", r.cursorAt(), r.Selected)
 	}
+	single.toggle(0)
+	if single.Selection("egress") != "allowlist" {
+		t.Errorf("space on the gated option picked %q, want the answer kept", single.Selection("egress"))
+	}
 	single.cycle(0, +1)
+	single.toggle(0)
 	if r := single.Rows[0]; r.cursorAt() != 0 || single.Selection("egress") != "open" {
-		t.Errorf("past the gated option the cursor chooses again: cursor %d, answer %q", r.cursorAt(), single.Selection("egress"))
+		t.Errorf("past the gated option space picks again: cursor %d, answer %q", r.cursorAt(), single.Selection("egress"))
 	}
 }
 
@@ -860,7 +878,7 @@ func TestMoreDrawsUnderTheFourthColumn(t *testing.T) {
 		Options: []string{"3000 next", "5173 vite", "8080 web", "...More"},
 		Cols:    []int{0, 1, 2, 3},
 		On:      []bool{false, false, false, true},
-		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}},
+		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}, open: true},
 		Help:    map[string]string{"4000 jekyll": "the jekyll server"},
 	}
 	lines := render(t, &Form{Rows: []Row{row}})
@@ -911,7 +929,7 @@ func TestMoreListMovesAndTicks(t *testing.T) {
 		Label: "ports", Multi: true, Selected: 3,
 		Options: []string{"3000 next", "5173 vite", "8080 web", "...More"},
 		On:      []bool{false, false, false, true},
-		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}},
+		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}, open: true},
 	}}}
 	down := named("down")
 	space := key(' ')

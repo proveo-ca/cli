@@ -38,20 +38,20 @@ func (f *Form) maxHelpLines(width int) int {
 		r := f.Rows[i]
 		for j := range r.Options {
 			for _, on := range []bool{false, true} {
-				probe := r
-				probe.More, probe.Lists = nil, nil
-				probe.point(j)
-				probe.On = append(append([]bool(nil), r.On...), make([]bool, len(r.Options))...)[:len(r.Options)]
-				probe.On[j] = on
-				if n := len(probe.helpLines(width)); n > most {
-					most = n
+				for _, probe := range r.probesAt(j) {
+					probe.On = append(append([]bool(nil), r.On...), make([]bool, len(r.Options))...)[:len(r.Options)]
+					probe.On[j] = on
+					if n := len(probe.helpLines(width)); n > most {
+						most = n
+					}
 				}
 			}
 			if m := r.cellMore(j); m != nil {
 				for at := range m.Options {
 					probe, list := r, *m
 					list.At = at
-					list.reset()
+					list.unfilter()
+					list.open = true
 					probe.More, probe.Lists, probe.Selected, probe.Hover = &list, nil, j, j
 					if n := len(probe.helpLines(width)); n > most {
 						most = n

@@ -119,7 +119,10 @@ func TestEveryDisabledRunOptionTakesTheCursorAndStatesItsStatus(t *testing.T) {
 					if len(hv.Help) == 0 || !strings.HasPrefix(hv.Help[0], "› ") {
 						t.Errorf("%s: %s · %q is disabled and its help names nothing: help %q, status %q", c.name, r.Label, hv.Option, hv.Help, hv.Status)
 					}
-					sawList = sawList || (len(hv.Help) > 0 && strings.HasPrefix(hv.Help[0], "› id_ed25519 — "))
+					if f.Rows[i].Lists[j] != nil {
+						open := f.Walk(r.Label, " ")[0]
+						sawList = sawList || (len(open.Help) > 0 && strings.HasPrefix(open.Help[0], "› id_ed25519 — "))
+					}
 					if !r.Multi && !r.Locked {
 						sawRadioOff = true
 						if got := f.Selection(r.Label); got == hv.Option {
