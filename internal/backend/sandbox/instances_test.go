@@ -16,7 +16,7 @@ func instanceInventory(t *testing.T, state string, rows func() ([]sbx.Listed, bo
 	t.Helper()
 	oldList, oldDir := listSandboxes, receiptDir
 	t.Cleanup(func() { listSandboxes, receiptDir = oldList, oldDir })
-	listSandboxes = rows
+	listSandboxes = listingFrom(rows)
 	receiptDir = func() string { return state }
 }
 

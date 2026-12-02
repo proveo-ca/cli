@@ -26,6 +26,26 @@ type diskLease struct {
 
 var diskSample = sbx.DiskCapacity
 
+// dockerAuth is what sbx diagnose says of the Docker sign-in; tests replace it.
+var dockerAuth = func() sbx.Auth { return sbx.DockerAuth(sbx.DiagnoseAt(sbx.Binary)) }
+
+// errSignedOut is an admission wait on a host whose Docker sign-in is missing.
+var errSignedOut = signedOut{}
+
+type signedOut struct{}
+
+func (signedOut) Error() string        { return "Docker is not signed in; run `sbx login`" }
+func (signedOut) Is(target error) bool { return target == ErrDiskWait }
+
+// inventoryWait names why sbx gave no listing.
+// SPEC: _spec/internal/schedule/resource-queue.puml (INVENTORY FAULTS)
+func inventoryWait(err error) error {
+	if dockerAuth() == sbx.AuthOut {
+		return errSignedOut
+	}
+	return fmt.Errorf("%w: sbx inventory unavailable: %v", ErrDiskWait, err)
+}
+
 func CheckAdmission(artifacts string) error {
 	return admitDisk(artifacts, diskLease{})
 }
@@ -74,9 +94,9 @@ func admitDisk(artifacts string, want diskLease) error {
 		return fmt.Errorf("%w: %v", ErrDiskWait, err)
 	}
 	defer gate.Close()
-	rows, ok := listSandboxes()
-	if !ok {
-		return fmt.Errorf("%w: sbx inventory unavailable", ErrDiskWait)
+	rows, err := listSandboxes()
+	if err != nil {
+		return inventoryWait(err)
 	}
 	path := filepath.Join(dir, "leases.json")
 	var held []diskLease

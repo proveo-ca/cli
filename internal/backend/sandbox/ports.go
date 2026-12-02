@@ -24,8 +24,8 @@ func publishHost(spec string) (int, bool) {
 
 // ReservedHostPorts are the host ports other existing sandboxes recorded at creation: sbx binds them again when one starts.
 func ReservedHostPorts(except string) []int {
-	rows, ok := listSandboxes()
-	if !ok {
+	rows, err := listSandboxes()
+	if err != nil {
 		return nil
 	}
 	var out []int

@@ -4,6 +4,8 @@ package sbx
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os/exec"
 	"strings"
 )
 
@@ -34,12 +36,34 @@ var listJSON = func() ([]byte, error) { return bounded(Binary, "ls", "--json") }
 // List reads every sandbox sbx knows. ok is false when sbx gave no listing that parses.
 // An empty listing is returned as it is: it can be a busy daemon as well as an empty host.
 func List() (rows []Listed, ok bool) {
+	rows, err := Inventory()
+	return rows, err == nil
+}
+
+// Inventory is List with sbx's own words for a missing listing.
+// SPEC: _spec/internal/schedule/resource-queue.puml (INVENTORY FAULTS)
+func Inventory() ([]Listed, error) {
 	out, err := listJSON()
 	if err != nil {
-		return nil, false
+		return nil, fmt.Errorf("sbx ls: %s", stderrLine(err))
 	}
-	rows, err = ParseListing(out)
-	return rows, err == nil
+	rows, err := ParseListing(out)
+	if err != nil {
+		return nil, fmt.Errorf("sbx ls: %w", err)
+	}
+	return rows, nil
+}
+
+// stderrLine is the first line a failed command wrote to stderr, or err itself when it wrote none.
+func stderrLine(err error) string {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+		for line := range strings.Lines(string(exit.Stderr)) {
+			if line = strings.TrimSpace(line); line != "" {
+				return line
+			}
+		}
+	}
+	return err.Error()
 }
 
 // ParseListing reads `sbx ls --json`: a bare array since sbx 0.48, {"sandboxes": [...]} before it.

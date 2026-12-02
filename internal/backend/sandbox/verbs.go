@@ -17,8 +17,8 @@ import (
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
-// listSandboxes is sbx.List; tests replace it.
-var listSandboxes = sbx.List
+// listSandboxes is sbx.Inventory; tests replace it.
+var listSandboxes = sbx.Inventory
 
 // errNoListing is what a verb returns when sbx cannot say which sandboxes exist.
 var errNoListing = errors.New("sbx gave no listing of its sandboxes; nothing was changed — run again once `sbx ls` answers")
@@ -26,8 +26,8 @@ var errNoListing = errors.New("sbx gave no listing of its sandboxes; nothing was
 // trustedListing is sbx's listing when it can prove a sandbox gone. An empty listing
 // cannot: a busy daemon prints one too.
 func trustedListing() ([]sbx.Listed, error) {
-	rows, ok := listSandboxes()
-	if !ok || len(rows) == 0 {
+	rows, err := listSandboxes()
+	if err != nil || len(rows) == 0 {
 		return nil, errNoListing
 	}
 	return rows, nil

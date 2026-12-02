@@ -534,8 +534,8 @@ type keptSandbox struct {
 
 // listedSandbox is sbx's row for the sandbox name; nil when sbx lists none.
 func listedSandbox(name string) *sbx.Listed {
-	rows, ok := listSandboxes()
-	if !ok {
+	rows, err := listSandboxes()
+	if err != nil {
 		return nil
 	}
 	for i := range rows {
