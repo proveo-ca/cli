@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -92,6 +93,25 @@ func TestAReviewReadsThePRFetchedIntoAProveoRef(t *testing.T) {
 	sides, err := ReadSides(prView(task, h), Change{Kind: "A", Path: "new.go"}, set.MergeBase)
 	if err != nil || !strings.Contains(sides.After, "func New()") {
 		t.Errorf("preview after = %q, %v", sides.After, err)
+	}
+}
+
+func TestAReviewMeasuresAgainstOriginsBaseNotAStaleCheckout(t *testing.T) {
+	work, staleDev, freshDev, prTip := staleClone(t)
+	gh := ghCommand
+	t.Cleanup(func() { ghCommand = gh })
+	ghCommand = func(string, string, ...string) ([]byte, error) { return []byte(`{"baseRefName":"dev"}`), nil }
+
+	h, err := fetchPR(work, 12)
+	if err != nil || h.sha != prTip {
+		t.Fatalf("fetched %+v, %v; want head %s", h, err, prTip)
+	}
+	set, err := Changes(prView(Task{ID: "job", Review: &ReviewRequest{Number: 12}}, h), h.base, h.repo)
+	if err != nil || set.Base != "origin/dev" || set.MergeBase != freshDev || !slices.Equal(paths(set.Rows), []string{"A feature.go"}) {
+		t.Fatalf("changes = %+v, %v; want feature.go alone against origin's dev %s, not landed.go from a stale origin/dev", set, err, freshDev)
+	}
+	if got := gitIn(t, work, "rev-parse", "origin/dev"); got != staleDev {
+		t.Errorf("origin/dev = %s; the operator's remote-tracking ref stays %s", got, staleDev)
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -216,7 +217,8 @@ func Changes(t Task, prBase, repo string) (ChangeSet, error) {
 		return ChangeSet{}, guestErr
 	}
 	run := func(args ...string) (string, error) { return git(t.Repo, args...) }
-	base, mb := pickBase(run, t.Tip, t.Branch, prBase, bases, t.Base)
+	fresh := func(ref string) string { return freshBase(t.Repo, ref) }
+	base, mb := pickBase(run, fresh, t.Tip, t.Branch, prBase, bases, t.Base)
 	if mb == "" {
 		return ChangeSet{}, nil
 	}
@@ -228,10 +230,11 @@ func Changes(t Task, prBase, repo string) (ChangeSet, error) {
 }
 
 // pickBase finds where tip left its base: the PR's base first, then the candidate with the fewest commits since.
-func pickBase(run func(...string) (string, error), tip, branch, prBase string, bases []string, launch string) (string, string) {
+// fresh maps a candidate to the ref measured in its place; the candidate names the result.
+func pickBase(run func(...string) (string, error), fresh func(string) string, tip, branch, prBase string, bases []string, launch string) (string, string) {
 	if prBase != "" {
 		for _, r := range []string{"origin/" + prBase, prBase} {
-			if mb, err := run("merge-base", tip, r); err == nil && mb != "" {
+			if mb, err := run("merge-base", tip, fresh(r)); err == nil && mb != "" {
 				return r, mb
 			}
 		}
@@ -241,7 +244,7 @@ func pickBase(run func(...string) (string, error), tip, branch, prBase string, b
 		if branch != "" && r == "origin/"+branch {
 			continue
 		}
-		mb, err := run("merge-base", tip, r)
+		mb, err := run("merge-base", tip, fresh(r))
 		if err != nil || mb == "" {
 			continue
 		}
@@ -263,6 +266,40 @@ func pickBase(run func(...string) (string, error), tip, branch, prBase string, b
 		}
 	}
 	return "", ""
+}
+
+var (
+	baseFetchMu sync.Mutex
+	baseFetches = map[string]time.Time{}
+)
+
+// freshBase is the newer of ref and origin's branch fetched into refs/proveo/base/<branch> of repo, fetched at
+// most once every two minutes; a ref outside origin/ or absent from repo comes back as is.
+func freshBase(repo, ref string) string {
+	branch, ok := strings.CutPrefix(ref, "origin/")
+	if !ok || branch == "" || repo == "" {
+		return ref
+	}
+	if _, err := git(repo, "rev-parse", "--verify", "-q", ref+"^{commit}"); err != nil {
+		return ref
+	}
+	own, key := "refs/proveo/base/"+branch, repo+"#"+branch
+	baseFetchMu.Lock()
+	due := time.Since(baseFetches[key]) >= 2*time.Minute
+	if due {
+		baseFetches[key] = time.Now()
+	}
+	baseFetchMu.Unlock()
+	if due {
+		_, _ = gitFetch(repo, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", "+refs/heads/"+branch+":"+own)
+	}
+	if _, err := git(repo, "rev-parse", "--verify", "-q", own+"^{commit}"); err != nil {
+		return ref
+	}
+	if _, err := git(repo, "merge-base", "--is-ancestor", own, ref); err == nil {
+		return ref
+	}
+	return own
 }
 
 // guestWorkScript lists where the sandbox's agent works: git top levels of agent processes, then of the rest by

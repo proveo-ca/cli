@@ -23,6 +23,9 @@
 ' covers: internal/schedule/dashboard_job.go
 ' covers: internal/schedule/dashboard_job_test.go
 ' covers: cmd/proveo/schedule.go
+' covers: internal/dashboard/sandbox_reads.go
+' covers: internal/dashboard/base_test.go
+' covers: e2e/dashboard_review_base_tmux_test.go
 ' INLINE COMMENTS (2026-11-28): review_live.md asks every review to end with
 ' "## Inline comments", one `path:line[:col][-end]` [SEVERITY] item per comment;
 ' proveo underlines those lines and shows each on t: review-comments.puml.
@@ -109,6 +112,17 @@
 ' checkout (the namespace clone mode already writes), at most every two
 ' minutes, then reads changes, files and previews as a carried tip against the
 ' PR's base. A failed fetch falls back to gh's file list for a ghost.
+' FRESH BASE (2026-12-02): the PR head fetch leaves origin/<base> as the
+' operator last fetched it. A head that merged a newer base then counts that
+' base's commits as its own. The merge base reads refs/proveo/base/<branch>:
+' origin's branch fetched with --refmap= (origin/* never moves) and
+' --no-write-fetch-head, at most every two minutes per checkout and branch.
+' The newer of it and origin/<branch> wins; a failed fetch keeps origin/<branch>.
+' The label stays origin/<branch>. Carried tips share the path (pickBase).
+' MEASURED: PR #4008 (base dev, head be22341b "Merge branch 'dev' into ...")
+' read 243 files +16875 -1354 against the checkout's origin/dev 9475cefd0,
+' 90 commits behind GitHub's dev 4b129085c; against 4b129085c it read 20 files
+' +2567 -212, gh's changedFiles/additions/deletions exactly.
 ' MEASURED: review job claudecode-59e09913e73a died at the 30s seed gate
 ' ("workspace setup and SSH verification not completed after 30s"), so its card
 ' had nothing to show; see seed-and-launch.puml for the new 120s default.
