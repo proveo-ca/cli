@@ -155,6 +155,7 @@ func TestEnterOnAGhostStartsAHeadlessReviewFromATemplate(t *testing.T) {
 	}
 	m.Binary, m.CWD = bin, t.TempDir()
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
 	m.Update(tea.PasteMsg{Content: "focus on the revoke path"})
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil || showing[*formOverlay](m) || !m.reviewStarting["https://github.com/acme/app/pull/3975"] {
@@ -339,6 +340,7 @@ func TestVerdictSubmitsTheOperatorsReviewThroughGh(t *testing.T) {
 	}
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
 	m.Update(tea.PasteMsg{Content: "the revoke path leaks the token"})
 	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil || showing[*formOverlay](m) {
@@ -353,6 +355,7 @@ func TestVerdictSubmitsTheOperatorsReviewThroughGh(t *testing.T) {
 	}
 	m.Update(tea.KeyPressMsg{Code: 'v', Text: "v"})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
 	_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m.Update(cmd())
 	if asked[1] != "pr review https://github.com/acme/app/pull/3975 --approve" || !strings.Contains(m.status, "Approved #3975") {

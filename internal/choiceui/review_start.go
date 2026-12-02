@@ -21,10 +21,12 @@ type ReviewStart struct {
 	pr, agent string
 	templates []ReviewTemplate
 
-	choice, field, placeholder, verb string         // "Prompt", "Notes", the empty field's hint, the key line's word for ↑↓
+	choice, field, placeholder, verb string         // "Prompt", "Notes", the empty field's hint, the key line's word for the choices
 	needsText                        func(int) bool // choices that cannot go without text
 	warn                             string
-	sel                              int
+	sel                              int  // the picked choice
+	at                               int  // the choice under the cursor
+	onNotes                          bool // the notes field holds the focus
 	notes                            []rune
 	pos                              int
 	done                             bool
@@ -42,53 +44,84 @@ func NewReviewStart(pr, agent string, templates []ReviewTemplate, width, height 
 // Result is the chosen template and the notes as typed.
 func (r *ReviewStart) Result() (int, string) { return r.sel, strings.TrimSpace(string(r.notes)) }
 
-// Update takes ↑↓ for the template, typing for the notes, enter to start and esc to cancel.
+// Update takes keys for the focused part: in the choices ↑↓ move and space picks, and any other
+// typed text moves into the notes; in the notes typing edits. Tab switches parts, enter starts and
+// esc cancels.
+// SPEC: _spec/internal/dashboard/review-requests.puml (SPACE PICKS)
 func (r *ReviewStart) Update(msg tea.Msg) (done, start bool) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		r.d.w, r.d.h = msg.Width, msg.Height
 	case tea.PasteMsg:
+		r.onNotes = true
 		r.insert([]rune(strings.Join(strings.Fields(msg.Content), " ")))
 	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "enter":
+		switch k := msg.String(); {
+		case k == "enter":
 			if r.needsText != nil && r.needsText(r.sel) && strings.TrimSpace(string(r.notes)) == "" {
 				r.warn = "GitHub needs a " + strings.ToLower(r.field) + " for " + strings.ToLower(r.templates[r.sel].Name)
 				return false, false
 			}
 			r.done, r.start = true, true
-		case "esc", "ctrl+c":
+		case k == "esc" || k == "ctrl+c":
 			r.done = true
-		case "up", "shift+tab":
-			r.sel = (r.sel + len(r.templates) - 1) % max(1, len(r.templates))
-		case "down", "tab":
-			r.sel = (r.sel + 1) % max(1, len(r.templates))
-		case "left":
-			r.pos = max(0, r.pos-1)
-		case "right":
-			r.pos = min(len(r.notes), r.pos+1)
-		case "home", "ctrl+a":
-			r.pos = 0
-		case "end", "ctrl+e":
-			r.pos = len(r.notes)
-		case "backspace":
-			if r.pos > 0 {
-				r.notes = append(r.notes[:r.pos-1], r.notes[r.pos:]...)
-				r.pos--
-			}
-		case "delete", "ctrl+d":
-			if r.pos < len(r.notes) {
-				r.notes = append(r.notes[:r.pos], r.notes[r.pos+1:]...)
-			}
-		case "ctrl+u":
-			r.notes, r.pos = r.notes[r.pos:], 0
+		case k == "tab" || k == "shift+tab":
+			r.onNotes = !r.onNotes
+		case r.onNotes:
+			r.noteKey(k, msg.Text)
 		default:
-			if t := msg.Text; t != "" {
-				r.insert([]rune(t))
-			}
+			r.choiceKey(k, msg.Text)
 		}
 	}
 	return r.done, r.done && r.start
+}
+
+// choiceKey moves the cursor over the choices, picks the one under it on space, and carries any
+// other typed text into the notes.
+func (r *ReviewStart) choiceKey(k, text string) {
+	n := max(1, len(r.templates))
+	switch {
+	case k == "up":
+		r.at = (r.at + n - 1) % n
+	case k == "down":
+		r.at = (r.at + 1) % n
+	case text == " ":
+		if r.at < len(r.templates) {
+			r.sel, r.warn = r.at, ""
+		}
+	case text != "":
+		r.onNotes = true
+		r.insert([]rune(text))
+	}
+}
+
+// noteKey edits the notes at the text cursor.
+func (r *ReviewStart) noteKey(k, text string) {
+	switch k {
+	case "left":
+		r.pos = max(0, r.pos-1)
+	case "right":
+		r.pos = min(len(r.notes), r.pos+1)
+	case "home", "ctrl+a":
+		r.pos = 0
+	case "end", "ctrl+e":
+		r.pos = len(r.notes)
+	case "backspace":
+		if r.pos > 0 {
+			r.notes = append(r.notes[:r.pos-1], r.notes[r.pos:]...)
+			r.pos--
+		}
+	case "delete", "ctrl+d":
+		if r.pos < len(r.notes) {
+			r.notes = append(r.notes[:r.pos], r.notes[r.pos+1:]...)
+		}
+	case "ctrl+u":
+		r.notes, r.pos = r.notes[r.pos:], 0
+	default:
+		if text != "" {
+			r.insert([]rune(text))
+		}
+	}
 }
 
 func (r *ReviewStart) insert(text []rune) {
@@ -110,8 +143,16 @@ func (r *ReviewStart) View() tea.View {
 	return v
 }
 
-func (r *ReviewStart) keyParts() []hintPart {
-	return []hintPart{{"↑↓", r.verb, 0}, {"type", strings.ToLower(r.field), 0}, {enterMark(r.d.glyphs), strings.ToLower(r.d.buttons[0].Label), 0}, {"esc", "cancel", 0}}
+func (r *ReviewStart) keyParts() []hintPart { return r.keysFor(r.onNotes) }
+
+// keysFor is the key line with the focus on the notes or on the choices: what the keys do there,
+// and where tab goes.
+func (r *ReviewStart) keysFor(notes bool) []hintPart {
+	enter, esc := hintPart{enterMark(r.d.glyphs), strings.ToLower(r.d.buttons[0].Label), 0}, hintPart{"esc", "cancel", 0}
+	if notes {
+		return []hintPart{{"type", strings.ToLower(r.field), 0}, {"tab", r.verb, 0}, enter, esc}
+	}
+	return []hintPart{{"↑↓", "move", 0}, {"space", "pick", 0}, {"tab", strings.ToLower(r.field), 0}, enter, esc}
 }
 
 // card is title, the PR and agent, the templates, the notes field, a rule, the buttons and the key line.
@@ -122,7 +163,8 @@ func (r *ReviewStart) card() *screen {
 	for _, t := range r.templates {
 		nameW = max(nameW, textWidth(t.Name))
 	}
-	w := max(56, modalButtonX+lipgloss.Width(r.d.buttonRow())+modalRight, modalKeyX+textWidth(joinHint(r.keyParts()))+modalRight)
+	w := max(56, modalButtonX+lipgloss.Width(r.d.buttonRow())+modalRight,
+		modalKeyX+textWidth(joinHint(r.keysFor(false)))+modalRight, modalKeyX+textWidth(joinHint(r.keysFor(true)))+modalRight)
 	for _, t := range r.templates {
 		w = max(w, modalBodyX+2+nameW+2+textWidth(t.Description)+modalRight)
 	}
@@ -148,6 +190,10 @@ func (r *ReviewStart) card() *screen {
 			if i == r.sel {
 				mark, name = radio(r.d.glyphs, true), p.title
 			}
+			if !r.onNotes && i == r.at {
+				c.put(modalTitleX, p.brand, "›")
+				name = p.focus.Bold(i == r.sel)
+			}
 			c.put(modalBodyX, p.brand, mark)
 			c.put(modalBodyX+2, name, t.Name)
 			c.put(modalBodyX+2+nameW+2, p.word, clip(t.Description, w-(modalBodyX+2+nameW+2)-modalRight))
@@ -170,13 +216,24 @@ func (r *ReviewStart) card() *screen {
 	return s
 }
 
-// putNotes draws the field w cells wide with its cursor, scrolled so the cursor shows; empty, it shows a hint.
+// putNotes draws the field w cells wide, scrolled so its text cursor shows; empty, it shows a hint.
+// The text cursor and a brand prompt draw only while the field holds the focus.
 func (r *ReviewStart) putNotes(c *canvas, p palette, x, w int) {
-	c.put(x, p.brand, "›")
+	prompt := p.word
+	if r.onNotes {
+		prompt = p.brand
+	}
+	c.put(x, prompt, "›")
 	x, w = x+2, max(1, w-2)
 	if len(r.notes) == 0 {
-		c.put(x, p.focus, " ")
+		if r.onNotes {
+			c.put(x, p.focus, " ")
+		}
 		c.put(x+1, p.word, clip(r.placeholder, w-1))
+		return
+	}
+	if !r.onNotes {
+		c.put(x, p.body, clip(string(r.notes), w))
 		return
 	}
 	start := max(0, r.pos-w+1)

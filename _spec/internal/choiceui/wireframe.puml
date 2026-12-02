@@ -511,6 +511,10 @@
 ' of m — <label> · ctrl+c stop", or "stopping after <label> …". Under
 ' ASCII and Off the arrows read "up/down" and "left/right", as the dialogs
 ' over the card do (S2-22).
+' AMENDED 2026-12-02 (ARROWS MOVE, SPACE PICKS, wizard-keys.puml): "←→ choose"
+' is gone. A row with options reads "←→ move", then "space pick" on a radio
+' row or radio cell, "space toggle" on a checkbox cell, and nothing on a
+' locked row or one with nothing to change.
 ' TOO SMALL. A checklist that cannot hold 3 body rows past its last rung
 ' prints "terminal too small: WxH, need N rows", N counting the facts
 ' rows, over its key line without "↑↓ row" (S2-20).
@@ -613,6 +617,17 @@
 ' key line where no list is open under the cursor.
 ' hintParts, hint and drawHint take the cursor, because the cursor's open list
 ' decides the filter's segments.
+' AMENDED 2026-12-02 (ARROWS MOVE, SPACE PICKS, wizard-keys.puml). The arrows
+' segment always reads "←→ move" (rank 3); "←→ choose" is gone. The space
+' segment (rank 2) follows the cursor's cell, not the form:
+'   space pick     a radio row, or a Row.RadioSet cell in a checkbox row
+'   space toggle   a checkbox cell
+'   (none)         a field, a locked row, a row with nothing to change
+' "/ filter" still takes its place on a filterable cell. Row.spaceHint words
+' it for the form and the checklist alike. The goldens moved on the key line
+' only (MEASURED: internal/choiceui/testdata, cmd/proveo/testdata/init.txtar).
+' Pinned by internal/choiceui/disabled_hover_test.go
+'   TestTheKeyLineNamesWhatSpaceDoesOnTheCursorsCell
 ' THE LINE IS PAINTED IN TWO TONES (2026-11-11, W-e). A segment is a key and
 ' the word for what it does: "enter" and "accept". hintParts returns them
 ' apart. hint() joins them into the plain line above, which every test and
@@ -868,7 +883,7 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
     outputs | ( ) filtered | (X) verbose | . | .
   }
   --
-  <b>↑↓</b> row · <b>←→</b> move · <b>space</b> toggle · <b>pgup/pgdn</b> scroll · <b>enter</b> accept · 3 steps · <b>esc</b> back · <b>ctrl+c</b> quit
+  <b>↑↓</b> row · <b>←→</b> move · <b>space</b> pick · <b>pgup/pgdn</b> scroll · <b>enter</b> accept · 3 steps · <b>esc</b> back · <b>ctrl+c</b> quit
 }
 {
   › API keys — metered by the vendor beyond the plan's included usage …
@@ -1088,7 +1103,7 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
   enter continue · esc cancel | .
   .
   <b>a title too long to leave the chip any room</b> | .
-  page 2/3 · ↑↓ row · ←→ choose · enter accept · esc back | .
+  page 2/3 · ↑↓ row · ←→ move · enter accept · esc back | .
   .
   The chip names the page, so the key line
   drops "page n/m" while it draws. A title
@@ -1157,7 +1172,8 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
   ← from plan rests on API keys: the grey
   fill, struck through. plan stays the
   answer, bold, and Enter accepts plan.
-  The next ← chooses Qwen 3.8. Every row
+  The next ← moves onto Qwen 3.8 and
+  space picks it (2026-12-02). Every row
   kind lets the cursor land on every
   option; a run never answers a disabled
   one (owner, 2026-11-14).

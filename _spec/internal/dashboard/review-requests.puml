@@ -11,6 +11,7 @@
 ' covers: internal/dashboard/prref.go
 ' covers: internal/dashboard/prref_test.go
 ' covers: internal/dashboard/verdict.go
+' covers: internal/choiceui/review_start.go, internal/choiceui/review_start_test.go
 ' covers: internal/backend/sandbox/instances.go
 ' covers: internal/backend/sandbox/instances_test.go
 ' covers: internal/choiceui/attach_confirm.go
@@ -60,6 +61,31 @@
 ' then an ordinary task: Enter attaches to its tmux session.
 ' Claude Code runs reviews because /review-map and /review-demo are its skills.
 ' <proveo home>/review-templates.json replaces the three defaults.
+' ── SPACE PICKS (DECIDED 2026-12-02) ───────────────────────────────────────
+' SUPERSEDES "↑↓ pick" above, on the start card and the verdict card alike.
+' The rule is the forms': arrows move, space picks
+' (_spec/internal/choiceui/wizard-keys.puml, ARROWS MOVE, SPACE PICKS). The
+' notes field takes space as text, so the card has two focus areas (owner,
+' "Tab switches focus"; not chosen: a Form rebuild, keeping ↑↓ picking):
+'   choices  ↑↓ move the cursor (wrapping), space picks, any other typed
+'            text or a paste moves the focus into the notes and types there
+'   notes    typing edits; ←→ home end move the text cursor
+'   both     tab and shift+tab switch; enter submits the picked choice,
+'            never the hovered one; esc and ctrl+c cancel
+' The card opens on the choices, the cursor on the first. "›" and the brand
+' fill mark the cursor's choice; ●/○ mark the pick. The notes prompt and its
+' text cursor draw in brand only while the notes hold the focus.
+' The key line per focus:
+'   choices  ↑↓ move · space pick · tab <field> · ↵ <button> · esc cancel
+'   notes    type <field> · tab <choice word> · ↵ <button> · esc cancel
+' The card is as wide as the wider of the two, so tab never resizes it.
+' Pinned by internal/choiceui/review_start_test.go:
+'   TestTheReviewStartCardPicksATemplateAndTakesNotes
+'   TestTabSwitchesTheReviewCardBetweenItsChoicesAndItsNotes
+'   TestTheVerdictCardOffersGitHubsThreeVerdictsAndNeedsTextForTwo
+' Pinned by internal/dashboard/review_test.go (↓, space, then enter):
+'   TestEnterOnAGhostStartsAHeadlessReviewFromATemplate
+'   TestVerdictSubmitsTheOperatorsReviewThroughGh
 '
 ' REVIEW MODEL (2026-11-30): "Reviews are being done with Sonnet, as it is the
 ' default model. Have them be done by Fable latest version instead."
@@ -247,8 +273,8 @@ end note
 note bottom of START
   **Typing is the notes, not a button.**
   Letters never trigger Start or Cancel:
-  enter starts, esc cancels, ↑↓ pick
-  the template.
+  enter starts, esc cancels; ↑↓ move,
+  space picks, tab reaches the notes.
 end note
 
 note bottom of JOB

@@ -28,7 +28,7 @@ func modelRowForm() *Form {
 }
 
 // Every key that moves across a row lands on every option, a disabled one included, on a radio
-// row, a checkbox row and a locked row alike.
+// row, a checkbox row and a locked row alike. Space never moves the cursor.
 func TestEveryMoveKeyLandsOnEveryOptionOfEveryRowKind(t *testing.T) {
 	t.Parallel()
 	rows := map[string]Row{
@@ -37,11 +37,10 @@ func TestEveryMoveKeyLandsOnEveryOptionOfEveryRowKind(t *testing.T) {
 		"locked":   {Label: "r", Options: []string{"a", "b", "c"}, Locked: true, Off: []bool{false, true, false}, Reason: "fixed here"},
 	}
 	for kind, row := range rows {
-		keys := []string{"right", "left", "l", "h"}
-		if !row.Multi {
-			keys = append(keys, " ")
+		if hv := (&Form{Rows: []Row{row}}).Walk("r", " ")[0]; hv.Option != row.Options[row.Selected] {
+			t.Errorf("%s row: space moved the cursor to %q", kind, hv.Option)
 		}
-		for _, k := range keys {
+		for _, k := range []string{"right", "left", "l", "h"} {
 			f := &Form{Rows: []Row{row}}
 			var seen []string
 			for range row.Options {
@@ -56,7 +55,7 @@ func TestEveryMoveKeyLandsOnEveryOptionOfEveryRowKind(t *testing.T) {
 }
 
 // Landing on a disabled option of a radio row hovers it: the answer stays, Enter accepts that
-// answer, and the next press past it chooses again.
+// answer, and no press past it chooses.
 func TestARadioRowHoversADisabledOptionAndEnterKeepsTheAnswer(t *testing.T) {
 	t.Parallel()
 	f := modelRowForm()
@@ -83,8 +82,8 @@ func TestARadioRowHoversADisabledOptionAndEnterKeepsTheAnswer(t *testing.T) {
 	if want := []string{"API keys", "Qwen 3.8", "API keys", "plan", "Glimmer"}; !slices.Equal(path, want) {
 		t.Errorf("the cursor walked %q, want %q", path, want)
 	}
-	if want := []string{"plan", "Qwen 3.8", "Qwen 3.8", "plan", "Glimmer"}; !slices.Equal(answers, want) {
-		t.Errorf("the answer read %q, want %q: a hover keeps the answer before it", answers, want)
+	if want := slices.Repeat([]string{"plan"}, 5); !slices.Equal(answers, want) {
+		t.Errorf("the answer read %q, want %q: only space picks", answers, want)
 	}
 }
 
@@ -188,6 +187,12 @@ func TestTheCursorOpensOnTheAnswerAndNeverChoosesADisabledStart(t *testing.T) {
 	if r := named.Rows[row]; r.Options[r.cursorAt()] != "API keys" || named.Selection("model") != "plan" {
 		t.Errorf("a disabled start option: cursor %q, answer %q; want API keys hovered, plan kept", r.Options[r.cursorAt()], named.Selection("model"))
 	}
+	free := modelRowForm()
+	free.StartRow, free.StartOption = "model", "Glimmer"
+	row = free.startCursor()
+	if r := free.Rows[row]; r.Options[r.cursorAt()] != "Glimmer" || free.Selection("model") != "plan" {
+		t.Errorf("an available start option: cursor %q, answer %q; want Glimmer hovered, plan kept", r.Options[r.cursorAt()], free.Selection("model"))
+	}
 }
 
 // A checklist's help holds two lines; a hovered disabled option keeps its status line in them, the
@@ -208,25 +213,25 @@ func TestAChecklistKeepsAHoveredDisabledOptionsStatusInItsTwoLines(t *testing.T)
 }
 
 // A radio row whose every option but the answer is off still walks every option and never
-// fires OnChange for a hover.
+// fires OnChange: a move picks nothing, and space on an off option picks nothing.
 func TestHoveringADisabledOptionChangesNoAnswer(t *testing.T) {
 	t.Parallel()
 	calls := 0
 	f := &Form{Rows: []Row{{Label: "r", Options: []string{"a", "b", "c"}, Selected: 1, Off: []bool{true, false, true}}}}
 	f.OnChange = func(*Form) { calls++ }
-	for _, hv := range f.Walk("r", "right", "right", "right") {
+	for _, hv := range f.Walk("r", "right", " ", "right", " ", "right", " ") {
 		if hv.Option != "b" && len(hv.Status) == 0 {
 			t.Errorf("%q is off and shows no status", hv.Option)
 		}
 	}
-	if calls != 1 || f.Selection("r") != "b" {
-		t.Errorf("OnChange fired %d times, answer %q; want once, on landing back on b", calls, f.Selection("r"))
+	if calls != 0 || f.Selection("r") != "b" {
+		t.Errorf("OnChange fired %d times, answer %q; want none, b kept", calls, f.Selection("r"))
 	}
 }
 
-// An OnChange that frees the hovered option puts the cursor back on the answer, and one that
-// disables it again leaves the cursor there.
-func TestAHoverFreedByOnChangeStaysOnTheAnswer(t *testing.T) {
+// An OnChange that frees or disables the hovered option leaves the cursor on it; space picks it
+// only while it is free.
+func TestAnOnChangeNeverMovesAHover(t *testing.T) {
 	t.Parallel()
 	f := &Form{Rows: []Row{
 		{Label: "r", Options: []string{"a", "b", "c"}, Off: []bool{false, true, false}},
@@ -235,10 +240,75 @@ func TestAHoverFreedByOnChangeStaysOnTheAnswer(t *testing.T) {
 	f.OnChange = func(f *Form) { f.Rows[0].Off[1] = f.Rows[1].Selected != 1 }
 	f.Walk("r", "right")
 	r := &f.Rows[0]
-	for _, want := range []string{"a", "a"} {
-		f.Walk("s", "right")
-		if got := r.Options[r.cursorAt()]; got != want || f.Selection("r") != "a" {
-			t.Errorf("after s reads %q: r's cursor on %q, answer %q; want the cursor on %q, answer a", f.Selection("s"), got, f.Selection("r"), want)
+	for _, want := range []string{"y", "z"} {
+		f.Walk("s", "right", " ")
+		if got := r.Options[r.cursorAt()]; f.Selection("s") != want || got != "b" || f.Selection("r") != "a" {
+			t.Errorf("after s picks %q: r's cursor on %q, answer %q; want s on %q, r's cursor on b, answer a", f.Selection("s"), got, f.Selection("r"), want)
+		}
+	}
+	f.Walk("r", " ")
+	if f.Selection("r") != "a" {
+		t.Errorf("space on b while it is off picked %q, want a kept", f.Selection("r"))
+	}
+	f.Walk("s", "left", " ")
+	f.Walk("r", " ")
+	if f.Selection("r") != "b" {
+		t.Errorf("space on b once s freed it picked %q, want b", f.Selection("r"))
+	}
+}
+
+// Enter accepts the answers space picked, never the option under a radio row's cursor.
+func TestEnterAcceptsThePickedAnswerNotTheHoveredOne(t *testing.T) {
+	t.Parallel()
+	f := modelRowForm()
+	m, cmd := pressKeys(formAt(f, 120, 40), teaRight, teaEnter)
+	if r := f.Rows[0]; r.Options[r.cursorAt()] != "Glimmer" {
+		t.Fatalf("→ from plan rests on %q, want Glimmer", r.Options[r.cursorAt()])
+	}
+	if cmd == nil || m.(formModel).out != Accepted || f.Selection("model") != "plan" {
+		t.Errorf("→ enter: outcome %v, answer %q; want Accepted with plan", m.(formModel).out, f.Selection("model"))
+	}
+	g := modelRowForm()
+	m, _ = pressKeys(formAt(g, 120, 40), teaRight, typed(" ")[0], teaEnter)
+	if m.(formModel).out != Accepted || g.Selection("model") != "Glimmer" {
+		t.Errorf("→ space enter: outcome %v, answer %q; want Accepted with Glimmer", m.(formModel).out, g.Selection("model"))
+	}
+}
+
+// The key line names what space does on the cursor's cell: pick on a radio row or radio cell,
+// toggle on a checkbox cell, nothing on a field or a locked row.
+func TestTheKeyLineNamesWhatSpaceDoesOnTheCursorsCell(t *testing.T) {
+	t.Parallel()
+	f := &Form{Rows: []Row{
+		{Label: "radio", Options: []string{"a", "b"}},
+		{Label: "boxes", Options: []string{"bridge", "off", "named"}, Multi: true, On: make([]bool, 3), RadioSet: []string{"off", "named"}},
+		{Label: "field", Field: true},
+		{Label: "locked", Options: []string{"a", "b"}, Locked: true},
+	}}
+	for _, c := range []struct {
+		row  int
+		keys []string
+		want string
+	}{
+		{0, nil, "space pick"},
+		{1, nil, "space toggle"},
+		{1, []string{"right"}, "space pick"},
+		{2, nil, ""},
+		{3, nil, ""},
+	} {
+		f.Walk(f.Rows[c.row].Label, c.keys...)
+		line := f.hint(cardMax, 0, c.row)
+		if !strings.Contains(line, "←→ move") || strings.Contains(line, "choose") {
+			t.Errorf("row %s %v: key line %q, want ←→ move and never choose", f.Rows[c.row].Label, c.keys, line)
+		}
+		got := ""
+		for _, w := range []string{"space pick", "space toggle"} {
+			if strings.Contains(line, w) {
+				got = w
+			}
+		}
+		if got != c.want {
+			t.Errorf("row %s %v: key line %q names %q, want %q", f.Rows[c.row].Label, c.keys, line, got, c.want)
 		}
 	}
 }

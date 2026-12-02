@@ -49,7 +49,7 @@ func TestTheFormsKeysMeanWhatTheyMeantOnTcell(t *testing.T) {
 	}
 }
 
-func TestArrowsMoveTheCursorAndChangeTheAnswer(t *testing.T) {
+func TestArrowsMoveTheCursorAndSpacePicksTheAnswer(t *testing.T) {
 	t.Parallel()
 	f := stepForm(1, 1)
 	m := formAt(f, 100, 30)
@@ -58,13 +58,21 @@ func TestArrowsMoveTheCursorAndChangeTheAnswer(t *testing.T) {
 		t.Fatalf("down moved the cursor to %d, want row 1", got)
 	}
 	m, _ = m.Update(teaRight)
+	if got, at := f.Selection("b"), f.Rows[1].cursorAt(); got != "x" || at != 1 {
+		t.Errorf("right on row b: answer %q, cursor %d; want answer x, cursor on y", got, at)
+	}
+	m, _ = m.Update(typed(" ")[0])
 	if got := f.Selection("b"); got != "y" {
-		t.Errorf("right on row b selected %q, want y", got)
+		t.Errorf("space on row b picked %q, want y", got)
 	}
 	m, _ = m.Update(typed("k")[0])
 	m, _ = m.Update(typed("l")[0])
+	if got := f.Selection("a"); got != "x" {
+		t.Errorf("k then l changed row a to %q; only space picks", got)
+	}
+	m, _ = m.Update(typed(" ")[0])
 	if got := f.Selection("a"); got != "y" {
-		t.Errorf("k then l selected %q on row a, want y", got)
+		t.Errorf("k, l, space picked %q on row a, want y", got)
 	}
 	if !strings.Contains(plain(m.View().Content), "› a") {
 		t.Errorf("the cursor's row is not marked:\n%s", plain(m.View().Content))

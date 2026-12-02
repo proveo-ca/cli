@@ -233,6 +233,61 @@ title Wizard keys — Esc steps back, Ctrl+C asks before it quits, Skip is a but
 ' row keeps its cursor.
 ' The key line did not change: "←→ choose" on a form of radio rows, "←→
 ' move" beside checkbox rows.
+' SUPERSEDED 2026-12-02 (ARROWS MOVE, SPACE PICKS, below): rule 1's space
+' moves no cell on any row, and rule 2's landing chooses nothing.
+'
+' ── ARROWS MOVE, SPACE PICKS (DECIDED 2026-12-02) ──────────────────────────
+' The owner: "some options are selected by moving around, and some others
+' need space to be pressed to select. Let the space toggling be the norm."
+' WHAT WAS WRONG. A radio row chose on ←/→, h/l and space: cycle() wrote
+' Selected and fired OnChange. A checkbox row moved on ←/→ and ticked on
+' space. The run and init forms mixed both kinds, so one key meant "answer"
+' on one row and "look" on the next.
+' THE RULES:
+'   1 ←/→ and h/l move the cursor on every row kind and change no answer.
+'     No move fires OnChange.
+'   2 On a radio row the cursor is Row.Hover once it has moved (Row.hovered);
+'     Selected keeps the answer. Space picks the option under the cursor:
+'     Selected follows, and OnChange fires when it changed. Tab does the same
+'     (toggle). Space on an off option, a locked row or a cell with a list
+'     picks nothing.
+'   3 On a checkbox row space ticks the cell, and on a radio cell it picks
+'     inside its set, as before.
+'   4 Enter accepts the answers space picked, never the option under the
+'     cursor (owner, "Accept as picked"; not chosen: "Pick, then accept",
+'     "Refuse until picked"). The (•) mark and the "on enter" list show it.
+'   5 The cursor opens on the answer. A StartOption hovers its option and
+'     picks nothing, whether it is off or not.
+'   6 An OnChange that frees or disables the hovered option leaves the
+'     cursor there. Form.changed no longer moves a hover.
+' THE KEY LINE says what space does on the cursor's cell: "space pick" on a
+' radio row or radio cell, "space toggle" on a checkbox cell (owner, "pick /
+' toggle"; not chosen: one word everywhere). Rules and ranks: wireframe.puml.
+' THE FIGURE previews the option under the cursor on the cursor's row, as a
+' locked row already did: topology-strip.puml.
+' THE REVIEW AND VERDICT CARDS follow the same rule with a focus model (owner,
+' "Tab switches focus"): _spec/internal/dashboard/review-requests.puml.
+' NOT CHANGED (owner, "Leave dialogs untouched"): the confirm dialogs and the
+' quit question. Their ←→ highlight a button and Enter presses it; a button
+' is an action, not an answer. confirm-dialogs.puml keeps "←→ choose".
+' NOT CHANGED, pickers that end on Enter: the scope tree, the standalone
+' FilterList and the task picker. Their cursor row is what Enter acts on.
+' The dashboard holds no other answer a move changes (sweep, 2026-12-02).
+' Pinned by internal/choiceui/disabled_hover_test.go:
+'   TestEveryMoveKeyLandsOnEveryOptionOfEveryRowKind (space never moves)
+'   TestARadioRowHoversADisabledOptionAndEnterKeepsTheAnswer
+'   TestHoveringADisabledOptionChangesNoAnswer
+'   TestAnOnChangeNeverMovesAHover
+'   TestEnterAcceptsThePickedAnswerNotTheHoveredOne
+'   TestTheKeyLineNamesWhatSpaceDoesOnTheCursorsCell
+'   TestTheCursorOpensOnTheAnswerAndNeverChoosesADisabledStart
+' Pinned by internal/choiceui/form_model_test.go:
+'   TestArrowsMoveTheCursorAndSpacePicksTheAnswer
+' Pinned by internal/choiceui/choiceui_test.go:
+'   TestSingleSelectRowsCycleThenPickAndReportSelection,
+'   TestOnChangeFiresSoConstraintsStayLive, TestGatedOptionRendersItsReason
+' Pinned by e2e/init_steps_test.go TestInitSignInRowsRunSbxsOwnFlows (→,
+' space on each sign-in row).
 '
 ' ── A RADIO SET INSIDE A CHECKBOX ROW (2026-12-01) ─────────────────────────
 ' Space on a Row.RadioSet cell ticks it and clears its set's other cells.

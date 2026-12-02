@@ -269,8 +269,8 @@ func TestTheKeyLineWhileTypingNeverOffersAccept(t *testing.T) {
 	if !strings.Contains(hint, "/ filter") || strings.Contains(hint, "space toggle") || !strings.Contains(hint, "enter accept") {
 		t.Errorf("on the .env cell with its list closed the key line = %q, want `/ filter` in place of `space toggle` and `enter accept`", hint)
 	}
-	if hint := rest.hint(120, 0, 1); strings.Contains(hint, "/ filter") || !strings.Contains(hint, "space toggle") {
-		t.Errorf("off the .env cell the key line = %q, want `space toggle`", hint)
+	if hint := rest.hint(120, 0, 1); strings.Contains(hint, "/ filter") || !strings.Contains(hint, "space pick") {
+		t.Errorf("off the .env cell, on the model row, the key line = %q, want `space pick`", hint)
 	}
 	standing := filtering("mod")
 	standing.key(&cursor, named("enter"), 120, 36)

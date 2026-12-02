@@ -373,6 +373,7 @@ func TestARowOpensItsFieldsOnlyWhileItsAnswerHolds(t *testing.T) {
 		}
 	}
 	f.cycle(1, +1)
+	f.toggle(1)
 	closed := frameText(frameLines(t, f, 1, 80, 24, 0))
 	if strings.Contains(closed, "user.name") || strings.Contains(closed, "user.email") {
 		t.Errorf("git identity = later must close its fields:\n%s", closed)
@@ -384,6 +385,7 @@ func TestARowOpensItsFieldsOnlyWhileItsAnswerHolds(t *testing.T) {
 		t.Errorf("a closed field reads %q, want its value kept", got)
 	}
 	f.cycle(1, -1)
+	f.toggle(1)
 	if again := frameText(frameLines(t, f, 1, 80, 24, 0)); again != open {
 		t.Errorf("reopening the fields must draw them as before:\n%s", again)
 	}
@@ -393,6 +395,7 @@ func TestARowOpensItsFieldsOnlyWhileItsAnswerHolds(t *testing.T) {
 		t.Error("keep as is must leave location and PATH closed")
 	}
 	one.cycle(4, +1)
+	one.toggle(4)
 	tarball := frameLines(t, one, 4, 120, 36, 0)
 	for _, want := range []string{"location", "PATH"} {
 		if c := col(lineWith(tarball, want+" "), want); c != 6 {
@@ -567,14 +570,14 @@ func TestTheChecklistKeyLineNamesWhatEnterDoes(t *testing.T) {
 		scroll bool
 		want   string
 	}{
-		{"rest, page 1, an answer", pageOneFresh(), 2, 80, false, "↑↓ row · ←→ choose · enter run 4 steps · esc quit · ctrl+c quit"},
-		{"rest, page 1, one step", pageOne(keepAsIs), 4, 80, false, "↑↓ row · ←→ choose · enter run 1 step · esc quit · ctrl+c quit"},
-		{"rest, ASCII", withGlyphs(pageOneFresh(), GlyphsASCII), 2, 80, false, "up/down row · left/right choose · enter run 4 steps · esc quit · ctrl+c quit"},
+		{"rest, page 1, an answer", pageOneFresh(), 2, 80, false, "↑↓ row · ←→ move · space pick · enter run 4 steps · esc quit · ctrl+c quit"},
+		{"rest, page 1, one step", pageOne(keepAsIs), 4, 80, false, "↑↓ row · ←→ move · space pick · enter run 1 step · esc quit · ctrl+c quit"},
+		{"rest, ASCII", withGlyphs(pageOneFresh(), GlyphsASCII), 2, 80, false, "up/down row · left/right move · enter run 4 steps · esc quit · ctrl+c quit"},
 		{"rest, a field", pageTwo(), 3, 80, false, "↑↓ row · type to edit · enter run 1 step · esc back · ctrl+c quit"},
-		{"rest, nothing will run", pageTwoRerun(), 5, 80, false, "↑↓ row · ←→ choose · enter next · esc back · ctrl+c quit"},
+		{"rest, nothing will run", pageTwoRerun(), 5, 80, false, "↑↓ row · ←→ move · space pick · enter next · esc back · ctrl+c quit"},
 		{"rest, page 4", pageFour(), 3, 80, false, "↑↓ row · type to edit · enter finish · esc back · ctrl+c quit"},
-		{"the body scrolls, 80", pageOne("rootless tarball"), 4, 80, true, "↑↓ row · ←→ choose · pgup/pgdn scroll · enter run 4 steps · esc quit"},
-		{"the body scrolls, 120", pageOne("rootless tarball"), 4, 120, true, "↑↓ row · ←→ choose · pgup/pgdn scroll · enter run 4 steps · esc quit · ctrl+c quit"},
+		{"the body scrolls, 80", pageOne("rootless tarball"), 4, 80, true, "↑↓ row · ←→ move · pgup/pgdn scroll · enter run 4 steps · esc quit"},
+		{"the body scrolls, 120", pageOne("rootless tarball"), 4, 120, true, "↑↓ row · ←→ move · space pick · pgup/pgdn scroll · enter run 4 steps · esc quit · ctrl+c quit"},
 		{"a blocking prereq", blocked, 4, 80, false, "esc quit · ctrl+c quit"},
 		{"running", pageOneRunning(), -1, 80, false, "running 1 of 1 — Docker login · ctrl+c stop"},
 		{"stopping", stopping, -1, 80, false, "stopping after Docker login …"},

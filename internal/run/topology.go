@@ -20,7 +20,7 @@ func topologyWith(target, credsDefault string, alwaysMCP bool) func(*choiceui.Fo
 		tier := egressTier(f, cursor, "")
 		creds := "broker"
 		lane, open, refused := lanesOf(tier)
-		option := f.Selection(rowModel)
+		option := rowChoice(f, cursor, rowModel, "")
 		model := modelShort(option)
 		host, hostRight, hostModel := hostAccount(), "", ""
 		hostOS := hostOSArch()
@@ -66,7 +66,7 @@ func topologyWith(target, credsDefault string, alwaysMCP bool) func(*choiceui.Fo
 			Lane:      lane,
 			Open:      open,
 			Refused:   refused,
-			Speaking:  f.Selection(evidenceLabel) == EvidenceVerbose,
+			Speaking:  rowChoice(f, cursor, evidenceLabel, "") == EvidenceVerbose,
 			Focus:     focusOf(f, cursor),
 		}
 		if cloud {
@@ -89,8 +89,8 @@ func rowChoice(f *choiceui.Form, cursor int, label, fallback string) string {
 			continue
 		}
 		idx := r.Selected
-		if r.Locked && i == cursor {
-			idx = r.Hover
+		if i == cursor {
+			idx = r.Cursor()
 		}
 		if idx >= 0 && idx < len(r.Options) {
 			return r.Options[idx]
@@ -119,10 +119,7 @@ func hoveredExecution(f *choiceui.Form, cursor int) string {
 	if r.Label != rowExecution {
 		return ""
 	}
-	idx := r.Selected
-	if r.Locked {
-		idx = r.Hover
-	}
+	idx := r.Cursor()
 	if idx >= 0 && idx < len(r.Options) {
 		return r.Options[idx]
 	}

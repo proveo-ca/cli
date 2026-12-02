@@ -121,6 +121,16 @@ skinparam noteTextAlignment left
 ' row the cursor has walked away from, still shows what is in force rather
 ' than what someone once pointed at. egressTier reads through it.
 ' Credential inventory hovers keep KeyAtHop at the broker.
+' AMENDED 2026-12-02 (ARROWS MOVE, SPACE PICKS, wizard-keys.puml). An unlocked
+' radio row's arrows no longer write Selected, so "Selected unless locked"
+' would freeze the figure while the cursor walks. rowChoice now reads
+' Row.Cursor() on the cursor's row for every row kind, and Selected
+' elsewhere; hoveredExecution reads Row.Cursor() too. The model row and the
+' outputs row read through rowChoice, so a walk over model or outputs still
+' previews before space picks, as it did when the walk picked. Off the row,
+' the figure shows the picked answer.
+' Pinned by internal/run/topology_test.go
+'   TestTheFigurePreviewsAnUnpickedRadioOptionUnderTheCursor
 '
 ' WHERE THE BUG WAS NOT: lanesOf was already correct — balanced is 2 open and 1
 ' refused, and always was. The wrong tier reached it. That distinction is
