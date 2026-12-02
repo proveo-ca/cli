@@ -878,7 +878,7 @@ func TestMoreDrawsUnderTheFourthColumn(t *testing.T) {
 		Options: []string{"3000 next", "5173 vite", "8080 web", "...More"},
 		Cols:    []int{0, 1, 2, 3},
 		On:      []bool{false, false, false, true},
-		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}},
+		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}, open: true},
 		Help:    map[string]string{"4000 jekyll": "the jekyll server"},
 	}
 	lines := render(t, &Form{Rows: []Row{row}})
@@ -929,7 +929,7 @@ func TestMoreListMovesAndTicks(t *testing.T) {
 		Label: "ports", Multi: true, Selected: 3,
 		Options: []string{"3000 next", "5173 vite", "8080 web", "...More"},
 		On:      []bool{false, false, false, true},
-		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}},
+		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "1313 hugo"}, On: []bool{true, false}, open: true},
 	}}}
 	down := named("down")
 	space := key(' ')

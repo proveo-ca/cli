@@ -38,12 +38,13 @@ func listCases() []listCase {
 		return f
 	}
 	standing := append(append([]press{key('/')}, pressesOf("mod")...), named("enter"))
+	opens := []press{key(' ')}
 	return []listCase{
-		{"a credentials list", creds, 0, nil, Back, "↑↓ entry · enter close · esc close · ctrl+c quit"},
-		{"a credentials list on a lone form", listsForm, 0, nil, Cancelled, "↑↓ entry · enter close · esc close"},
-		{"the .env list", envForm, 0, nil, Back, "↑↓ entry · / filter · enter close · esc close · ctrl+c quit"},
+		{"a credentials list", creds, 0, opens, Back, "↑↓ entry · enter close · esc close · ctrl+c quit"},
+		{"a credentials list on a lone form", listsForm, 0, opens, Cancelled, "↑↓ entry · enter close · esc close"},
+		{"the .env list", envForm, 0, opens, Back, "↑↓ entry · / filter · enter close · esc close · ctrl+c quit"},
 		{"the .env list with a query", envForm, 0, standing, Back, "↑↓ entry · / filter · enter close · esc close · ctrl+c quit"},
-		{"the ports fold", portsFold, 1, nil, Back, "↑↓ entry · space toggle · enter close · esc close · ctrl+c quit"},
+		{"the ports fold", portsFold, 1, opens, Back, "↑↓ entry · space toggle · enter close · esc close · ctrl+c quit"},
 	}
 }
 
@@ -108,7 +109,7 @@ func TestEscClosesAnOpenListAndNeverGoesBack(t *testing.T) {
 	}
 }
 
-func TestAClosedListOpensAgainWhenTheCursorLeavesItsCellAndReturns(t *testing.T) {
+func TestSpaceOpensAListAndLeavingItsCellClosesIt(t *testing.T) {
 	t.Parallel()
 	for _, c := range listCases() {
 		away, back := named("down"), named("up")
@@ -122,19 +123,47 @@ func TestAClosedListOpensAgainWhenTheCursorLeavesItsCellAndReturns(t *testing.T)
 			on, cells := slices.Clone(m.On), slices.Clone(f.Rows[cursor].On)
 			for _, p := range []press{key(' '), named("tab")} {
 				f.key(&cursor, p, 120, 36)
-				if f.openList(cursor) != nil || !slices.Equal(m.On, on) || !slices.Equal(f.Rows[cursor].On, cells) {
-					t.Errorf("%s: %q on the closed list's cell opened it or changed a tick: %v %v", c.name, p.key+p.text, m.On, f.Rows[cursor].On)
+				if f.openList(cursor) != m || !slices.Equal(m.On, on) || !slices.Equal(f.Rows[cursor].On, cells) {
+					t.Errorf("%s: %q on the closed list's cell: open %v, ticks %v %v; want it open and no tick changed",
+						c.name, p.key+p.text, f.openList(cursor) == m, m.On, f.Rows[cursor].On)
 				}
+				f.key(&cursor, named("esc"), 120, 36)
+			}
+			if trip[0].key == "left" {
+				f.key(&cursor, key(' '), 120, 36)
 			}
 			f.key(&cursor, trip[0], 120, 36)
 			if f.listAt(cursor) == m {
 				t.Fatalf("%s: %s never left the cell", c.name, trip[0].key)
 			}
 			f.key(&cursor, trip[1], 120, 36)
-			if cursor != c.cursor || f.openList(cursor) != m || m.typing || m.query != "" {
-				t.Errorf("%s: %s then %s left the list open %v (cursor %d); want it open again with no query",
+			if cursor != c.cursor || f.listAt(cursor) != m || f.openList(cursor) != nil || m.typing || m.query != "" {
+				t.Errorf("%s: %s then %s left the list open %v (cursor %d); want it closed with no query until space",
 					c.name, trip[0].key, trip[1].key, f.openList(cursor) == m, cursor)
 			}
+			if f.key(&cursor, key(' '), 120, 36); f.openList(cursor) != m {
+				t.Errorf("%s: space on the returned-to cell did not open its list", c.name)
+			}
+		}
+	}
+}
+
+// The cursor reaching a cell with a list never opens it, so the key line keeps "enter accept" and
+// names "space open".
+func TestTheCursorReachingAListLeavesItClosed(t *testing.T) {
+	t.Parallel()
+	for _, c := range listCases() {
+		f := c.form()
+		cursor := f.startCursor()
+		for range len(f.Rows) + 4 {
+			if f.openList(cursor) != nil {
+				t.Fatalf("%s: a list opened under the cursor on row %d without space", c.name, cursor)
+			}
+			f.key(&cursor, named("left"), 120, 36)
+			f.key(&cursor, named("up"), 120, 36)
+		}
+		if hint := c.form().hint(120, 0, c.cursor); !strings.Contains(hint, "space open") || !strings.Contains(hint, "enter accept") {
+			t.Errorf("%s: on the closed list's cell the key line = %q, want `space open` and `enter accept`", c.name, hint)
 		}
 	}
 }
@@ -207,7 +236,7 @@ func TestEnterAndEscEachCloseOneLayerInnermostFirst(t *testing.T) {
 		{"esc", teaEsc, "", Back},
 	} {
 		f := envForm()
-		m, _ := pressKeys(formAt(f, 120, 36), up)
+		m, _ := pressKeys(formAt(f, 120, 36), up, teaSpace)
 		env := envOpen(f)
 		if m.(formModel).cursor != 0 || f.openList(0) != env {
 			t.Fatalf("%s: up from model did not open the .env list", c.name)
@@ -239,7 +268,7 @@ func TestCtrlCAsksFromEveryLayer(t *testing.T) {
 	up := teaKey(tea.KeyUp, 0)
 	for name, keys := range map[string][]tea.KeyPressMsg{
 		"the form":       nil,
-		"an open list":   {up},
+		"an open list":   {up, teaSpace},
 		"a typing query": append([]tea.KeyPressMsg{up}, typed("/mo")...),
 	} {
 		m, cmd := pressKeys(formAt(envForm(), 120, 36), append(keys, teaCtrlC)...)
@@ -256,7 +285,7 @@ func TestEnterAndEscReachTheQuitGateBeforeTheFormUnderIt(t *testing.T) {
 		name string
 		keys []tea.KeyPressMsg
 	}{
-		{"an open list", []tea.KeyPressMsg{up}},
+		{"an open list", []tea.KeyPressMsg{up, teaSpace}},
 		{"a typing query", append([]tea.KeyPressMsg{up}, typed("/mo")...)},
 	} {
 		for _, k := range []tea.KeyPressMsg{teaEsc, teaEnter} {
@@ -309,4 +338,13 @@ func TestEnterAnswersTheSelectedButtonAndEscTheSafeOneInEveryDialog(t *testing.T
 			}
 		}
 	}
+}
+
+// teaSpace is the space key as the terminal sends it.
+var teaSpace = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+
+// opened is f with space pressed on row, as the operator opens the list under the cursor there.
+func opened(f *Form, row int) *Form {
+	f.key(&row, key(' '), 120, 36)
+	return f
 }

@@ -170,6 +170,8 @@ title Wizard keys — Esc steps back, Ctrl+C asks before it quits, Skip is a but
 ' rows, and space and tab tick nothing there. It opens again when the
 ' cursor leaves the cell and comes back (←/→, ↑/↓, paging), or when "/" is
 ' pressed on a filterable cell, which opens it typing.
+' SUPERSEDED 2026-12-02 (SPACE OPENS A LIST, below): no list opens by itself;
+' space opens it, and the cursor leaving its cell closes it.
 ' Ctrl+C asks from every layer; shift+tab still steps back; q is text while
 ' the filter types and asks otherwise.
 ' THE KEY LINE NAMES THE LAYER. With a list open and not typing it reads
@@ -187,7 +189,7 @@ title Wizard keys — Esc steps back, Ctrl+C asks before it quits, Skip is a but
 ' Pinned by internal/choiceui/list_layer_test.go:
 '   TestEnterClosesAnOpenListAndNeverAccepts
 '   TestEscClosesAnOpenListAndNeverGoesBack
-'   TestAClosedListOpensAgainWhenTheCursorLeavesItsCellAndReturns
+'   TestSpaceOpensAListAndLeavingItsCellClosesIt
 '   TestSlashOpensAClosedFilterableListTyping
 '   TestTheKeyLineNamesWhatEnterAndEscCloseOnAList
 '   TestEnterAndEscEachCloseOneLayerInnermostFirst
@@ -288,6 +290,40 @@ title Wizard keys — Esc steps back, Ctrl+C asks before it quits, Skip is a but
 '   TestOnChangeFiresSoConstraintsStayLive, TestGatedOptionRendersItsReason
 ' Pinned by e2e/init_steps_test.go TestInitSignInRowsRunSbxsOwnFlows (→,
 ' space on each sign-in row).
+'
+' ── SPACE OPENS A LIST (DECIDED 2026-12-02) ────────────────────────────────
+' The owner: "Only open the list popup when space is pressed".
+' WHAT WAS WRONG. A list opened by itself when the cursor reached its cell.
+' The run form opens on the model row, and its answer cell (API keys ▾ or
+' plan ▾) owns a list, so the form opened with a list up. The key line read
+' "enter close", and the e2e drivers waiting for "enter accept" timed out.
+' THE RULES:
+'   1 The cursor reaching a cell never opens its list. More.open starts false.
+'   2 Space or tab on a cell with a list opens it. On an unlocked radio row
+'     the same press picks the cell, unless the cell is off. This replaces
+'     ARROWS MOVE rule 2's "a cell with a list picks nothing". A locked row
+'     and a checkbox row only open the list.
+'   3 "/" on a filterable cell opens the list typing (unchanged).
+'   4 Enter or Esc closes an open list first (ONE LAYER PER KEY, unchanged).
+'   5 The cursor leaving the cell closes its list and drops its filter. The
+'     list stays closed when the cursor comes back.
+' THE KEY LINE on a cell with a closed list reads "space open" (rank 2), then
+' "/ filter" (rank 2) on a filterable list, and keeps "enter accept". An open
+' list shows its own line (ONE LAYER PER KEY).
+' THE HELP on a closed list's cell is the cell's own. It names an entry only
+' while the list is open.
+' MEASURED: claudecode's run form at 160x45 opens on "› model … (•) plan ▾"
+' over "↑↓ row · ←→ move · space open · pgup/pgdn scroll · enter accept ·
+' 3 steps · esc cancel".
+' Pinned by internal/choiceui/list_layer_test.go:
+'   TestSpaceOpensAListAndLeavingItsCellClosesIt
+'   TestTheCursorReachingAListLeavesItClosed
+' Pinned by internal/choiceui/radio_list_test.go:
+'   TestSpaceOnARadioCellWithAListPicksItAndOpensTheList
+' Pinned by e2e/scope_picker_test.go
+'   TestTheFormStepsBackToTheScopePageWhereItWasLeft
+' and by e2e/form_tty_test.go
+'   TestTheRunFormDrawsOnTheTerminalWhenStdoutIsRedirected
 '
 ' ── A RADIO SET INSIDE A CHECKBOX ROW (2026-12-01) ─────────────────────────
 ' Space on a Row.RadioSet cell ticks it and clears its set's other cells.
@@ -503,8 +539,9 @@ end note
 note bottom of LIST
   **One layer per key.** Enter or Esc closes
   the open list before either reaches the form.
-  The list opens again once the cursor leaves
-  its cell and comes back, or on "/".
+  Space opens the list, and "/" opens a
+  filterable one typing. The cursor leaving
+  its cell closes it (2026-12-02).
 end note
 
 note bottom of LONE

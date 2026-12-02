@@ -78,7 +78,7 @@ func TestTheRunFormDrawsOnTheTerminalWhenStdoutIsRedirected(t *testing.T) {
 	if !regexp.MustCompile(`\bOS\b[^\n]*host[^\n]*sandbox[^\n]*cloud`).MatchString(screen) {
 		t.Errorf("expected the cloud option after sandbox in the OS row\n%s", tail(screen, 45))
 	}
-	if !regexp.MustCompile(`\bdevices\b[^\n]*android[^\n]*ios\n[^\n]*\bbrowser\b[^\n]*\[x\] host bridge[^\n]*\boff\b[^\n]*\bisolated\b[^\n]*\bnamed\b[^\n]*\n[^\n]*sandbox \+ playwright`).MatchString(screen) {
+	if !regexp.MustCompile(`\bdevices\b[^\n]*android[^\n]*\bios\b[^\n]*\n[^\n]*\bbrowser\b[^\n]*\[x\] host bridge[^\n]*\boff\b[^\n]*\bisolated\b[^\n]*\bnamed\b[^\n]*\n[^\n]*sandbox \+ playwright`).MatchString(screen) {
 		t.Errorf("expected mobile devices followed by the host bridge, ticked, and the sandbox + playwright radios\n%s", tail(screen, 45))
 	}
 	if err := sess.SendKeys("End", "Up", "Right", "Right", "Right", "Space"); err != nil {

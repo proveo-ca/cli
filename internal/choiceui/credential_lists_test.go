@@ -14,17 +14,18 @@ func TestDisabledCredentialListsNavigateWithoutChangingCredentials(t *testing.T)
 		r.Lists[i] = &More{Cell: i, Options: []string{fmt.Sprintf("credential-%d-one", i), fmt.Sprintf("credential-%d-two", i)}, On: []bool{true, true}, ReadOnly: true}
 	}
 	f := &Form{Title: "test", Rows: []Row{r}}
+	cursor := 0
 	for i := range r.Options {
+		f.key(&cursor, key(' '), 120, 36)
 		if got := f.Rows[0].activeMore(); got != r.Lists[i] {
-			t.Fatalf("cell %d opened wrong list", i)
+			t.Fatalf("space on cell %d opened the wrong list", i)
 		}
-		f.moreKey(0, named("down"))
-		f.moreKey(0, key(' '))
-		f.toggle(0)
+		f.key(&cursor, named("down"), 120, 36)
+		f.key(&cursor, key(' '), 120, 36)
 		if !r.Lists[i].On[1] || !r.On[i] {
 			t.Fatalf("read-only cell %d changed", i)
 		}
-		f.cycle(0, 1)
+		f.key(&cursor, named("right"), 120, 36)
 	}
 	if got := f.Selections("credentials"); len(got) != 0 {
 		t.Fatalf("inventory became run choices: %v", got)
@@ -37,7 +38,7 @@ func TestCredentialListsDrawAtTheirOwnColumnAndScroll(t *testing.T) {
 	for i := range items {
 		items[i] = fmt.Sprintf("item-%02d", i)
 	}
-	m := &More{Cell: 1, Options: items, ReadOnly: true, At: 39}
+	m := &More{Cell: 1, Options: items, ReadOnly: true, At: 39, open: true}
 	f := &Form{Title: "test", Rows: []Row{{Label: "credentials", Multi: true, Locked: true, Hover: 1, Options: []string{"API keys", "OAuth", "SSH"}, Cols: []int{0, 1, 2}, Lists: map[int]*More{1: m}}}}
 	f.draw(s, 0, 0)
 	var out strings.Builder

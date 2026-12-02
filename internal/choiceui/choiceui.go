@@ -100,7 +100,7 @@ type More struct {
 	Help     map[string]string // an entry's help line; Row.Help answers for an entry it lacks
 	query    string
 	typing   bool
-	closed   bool // Enter or Esc closed it; the cursor leaving its cell opens it again
+	open     bool // space or `/` opened it; Enter, Esc or the cursor leaving its cell closes it
 }
 
 // under reports whether the list sits under the row's cursor, open or closed.
@@ -143,14 +143,14 @@ func (m *More) settle() {
 	}
 }
 
-// reset empties the filter, stops typing and opens the list again.
-func (m *More) reset() { m.query, m.typing, m.closed = "", false, false }
+// unfilter empties the filter and stops typing.
+func (m *More) unfilter() { m.query, m.typing = "", false }
 
 // close shuts the list and drops its filter.
-// SPEC: _spec/internal/choiceui/wizard-keys.puml
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (SPACE OPENS A LIST)
 func (m *More) close() {
-	m.reset()
-	m.closed = true
+	m.unfilter()
+	m.open = false
 }
 
 // tick is an entry's tick box, or "" on a bare list.
@@ -171,7 +171,7 @@ func (m *More) tick(i int) string {
 
 // activeMore is the list open under the row's cursor, or nil.
 func (r *Row) activeMore() *More {
-	if m := r.listUnder(); m != nil && !m.closed {
+	if m := r.listUnder(); m != nil && m.open {
 		return m
 	}
 	return nil
@@ -841,12 +841,12 @@ func (f *Form) plainFrame(w, h, cursor int) string {
 }
 
 // key applies one key press: it moves the cursor, changes an answer, or ends the form. A list the
-// cursor leaves drops its filter and opens again when the cursor returns.
+// cursor leaves closes and drops its filter.
 func (f *Form) key(cursor *int, p press, w, h int) (Outcome, bool) {
 	at := f.listAt(*cursor)
 	out, done := f.apply(cursor, p, w, h)
 	if at != nil && f.listAt(*cursor) != at {
-		at.reset()
+		at.close()
 	}
 	return out, done
 }
@@ -915,7 +915,7 @@ func (f *Form) apply(cursor *int, p press, w, h int) (Outcome, bool) {
 
 // openList is the list open under the cursor, or nil.
 func (f *Form) openList(cursor int) *More {
-	if m := f.listAt(cursor); m != nil && !m.closed {
+	if m := f.listAt(cursor); m != nil && m.open {
 		return m
 	}
 	return nil
@@ -941,12 +941,12 @@ func (f *Form) filterKey(cursor int, p press, w, h int) bool {
 		if p.text != "/" {
 			return false
 		}
-		m.closed, m.typing = false, true
+		m.open, m.typing = true, true
 		return true
 	}
 	switch {
 	case p.key == "esc":
-		m.reset()
+		m.unfilter()
 	case p.key == "enter":
 		m.typing = false
 	case p.key == "backspace":
@@ -1204,18 +1204,23 @@ func (f *Form) cycle(cursor, delta int) {
 }
 
 // toggle answers with the option under the cursor: a checkbox cell flips, a radio cell or a radio
-// row's option becomes the one in force. A locked row, an off option and a cell with a list change
-// nothing.
-// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS)
+// row's option becomes the one in force. A cell with a list opens it, and on a radio row picks the
+// cell too. A locked row and an off option change nothing.
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS; SPACE OPENS A LIST)
 func (f *Form) toggle(cursor int) {
 	if cursor < 0 || cursor >= len(f.Rows) {
 		return
 	}
 	r := &f.Rows[cursor]
-	if r.listUnder() != nil {
+	at := r.cursorAt()
+	if m := r.listUnder(); m != nil {
+		m.open = true
+		if !r.Locked && !r.Multi && !r.offAt(at) && at != r.Selected {
+			r.Selected = at
+			f.changed()
+		}
 		return
 	}
-	at := r.cursorAt()
 	if r.Locked || at < 0 || at >= len(r.Options) || r.offAt(at) {
 		return
 	}
@@ -1642,15 +1647,12 @@ func (f *Form) keyParts(hidden, cursor int) []hintPart {
 	if cursor >= 0 && cursor < len(f.Rows) && !f.onSkip {
 		toggle = f.Rows[cursor].spaceHint()
 	}
-	if list := f.listAt(cursor); list != nil {
-		toggle = hintPart{}
-		if list.Filter {
-			toggle = hintPart{"/", "filter", 2}
-		}
-	}
 	parts = append(parts, move)
 	if toggle.key != "" {
 		parts = append(parts, toggle)
+	}
+	if list := f.listAt(cursor); list != nil && list.Filter {
+		parts = append(parts, hintPart{"/", "filter", 2})
 	}
 	parts = append(parts, hintPart{"pgup/pgdn", "scroll", 1})
 	enter := hintPart{"enter", "accept", 9}
@@ -1665,12 +1667,17 @@ func (f *Form) keyParts(hidden, cursor int) []hintPart {
 	return f.hintTail(parts, hidden)
 }
 
-// spaceHint is the key line's space segment for the row's cursor: "space toggle" on a checkbox cell,
-// "space pick" on a radio row or radio cell, none on a field or a row with nothing to change.
-// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS)
+// spaceHint is the key line's space segment for the row's cursor: "space open" on a cell with a
+// closed list, "space toggle" on a checkbox cell, "space pick" on a radio row or radio cell, none on
+// a field or a row with nothing to change.
+// SPEC: _spec/internal/choiceui/wizard-keys.puml (ARROWS MOVE, SPACE PICKS; SPACE OPENS A LIST)
 func (r *Row) spaceHint() hintPart {
 	switch {
-	case r.Field || r.Kind != RowAnswer || !r.changeable():
+	case r.Field || r.Kind != RowAnswer:
+		return hintPart{}
+	case r.listUnder() != nil:
+		return hintPart{"space", "open", 2}
+	case !r.changeable():
 		return hintPart{}
 	case r.Multi && !r.radioAt(r.cursorAt()):
 		return hintPart{"space", "toggle", 2}

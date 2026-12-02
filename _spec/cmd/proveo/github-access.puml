@@ -113,6 +113,9 @@ title GitHub access — host selection, sandbox verification
 ' Each populated cell opens its complete read-only list with the ports dropdown
 ' mechanism. Left/right changes the list; up/down moves inside it; space cannot
 ' mutate credentials. Lists scroll to the highlighted entry on short terminals.
+' AMENDED 2026-12-02 (_spec/internal/choiceui/wizard-keys.puml SPACE OPENS A
+' LIST): space opens a cell's list; up/down move inside it while it is open,
+' and left/right close it.
 ' AMENDED 2026-11-13 (owner, O7 and O4): credentials is the run form's first
 ' row, under "agent", above model. It gains a fourth class, ".env": the
 ' names the run's env file sets, names only, filterable with "/". Each list

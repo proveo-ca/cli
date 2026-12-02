@@ -259,7 +259,7 @@ func TestTheKeyLineWhileTypingNeverOffersAccept(t *testing.T) {
 			t.Fatalf("width %d: the key line offers accept while typing: %q", w, hint)
 		}
 	}
-	rest := envForm()
+	rest := opened(envForm(), 0)
 	if got, want := rest.hint(120, 0, 0), "↑↓ entry · / filter · enter close · esc close · ctrl+c quit"; got != want {
 		t.Errorf("on the open .env list the key line = %q, want %q", got, want)
 	}
@@ -307,7 +307,7 @@ func TestTheKeyLineWhileTypingAnEmptyQuerySaysEscClear(t *testing.T) {
 
 func TestTheEnvHelpNamesTheEntryOnceAndTheFile(t *testing.T) {
 	t.Parallel()
-	f := envForm()
+	f := opened(envForm(), 0)
 	f.Rows[1].Help = map[string]string{"ARCHITECT_MODEL": "a row help that must not answer for the list"}
 	f.Rows[0].Help = map[string]string{"ARCHITECT_MODEL": "a cell help that must not answer for the list"}
 	lines := f.Rows[0].helpLines(116)
@@ -364,11 +364,11 @@ func listBox(lines []string, name string) (top, bottom int) {
 func TestTheOpenListNeverCoversTheTitleItsRowOrTheFoot(t *testing.T) {
 	t.Parallel()
 	forms := map[string]func() *Form{
-		"env":     envForm,
+		"env":     func() *Form { return opened(envForm(), 0) },
 		"env-mod": func() *Form { return filtering("mod") },
-		"lists":   listsForm,
+		"lists":   func() *Form { return opened(listsForm(), 0) },
 		"long": func() *Form {
-			f := envForm()
+			f := opened(envForm(), 0)
 			f.Rows = append(f.Rows[:1], append(slices.Repeat([]Row{{Label: "pad", Options: []string{"a", "b"}}}, 12), f.Rows[1:]...)...)
 			return f
 		},
@@ -460,7 +460,7 @@ func TestTheListCountsWhatItHidesAboveAndBelowApart(t *testing.T) {
 	reached := map[string]bool{}
 	for _, sz := range [][2]int{{120, 36}, {80, 24}, {80, 16}} {
 		for down := range len(envNames) {
-			f := envForm()
+			f := opened(envForm(), 0)
 			cursor := 0
 			for range down {
 				f.key(&cursor, named("down"), sz[0], sz[1])
@@ -479,7 +479,7 @@ func TestTheListCountsWhatItHidesAboveAndBelowApart(t *testing.T) {
 			reached["both"] = reached["both"] || above > 0 && below > 0
 		}
 	}
-	lines := renderAt(t, listsForm(), 0, 80, 10)
+	lines := renderAt(t, opened(listsForm(), 0), 0, 80, 10)
 	if above, entries, below := listCounts(t, lines, "OAuth"); above != 3 || !slices.Equal(entries, []string{"credential-03"}) || below != 8 {
 		t.Errorf("lists 80x10: %d above, %q, %d below; want 3, credential-03, 8:\n%s", above, entries, below, strings.Join(lines, "\n"))
 	}
@@ -509,7 +509,7 @@ func TestTheOpenListKeepsItsHeightWhileTheFilterNarrows(t *testing.T) {
 	for _, sz := range [][2]int{{120, 36}, {80, 24}} {
 		var spans [][2]int
 		for _, q := range []string{"", "mod", "zzq"} {
-			f := envForm()
+			f := opened(envForm(), 0)
 			if q != "" {
 				f = filtering(q)
 			}
@@ -528,7 +528,7 @@ func TestTheEnvListCountsAndDrawsItsFilterLine(t *testing.T) {
 		form       *Form
 		want, none []string
 	}{
-		{envForm(), []string{"── .env ──", "── 12 ─╮", "│ / filter", "│ › ARCHITECT_MODEL", "5 more"}, []string{"[x] ARCHITECT", "[ ] ARCHITECT", "nothing matches"}},
+		{opened(envForm(), 0), []string{"── .env ──", "── 12 ─╮", "│ / filter", "│ › ARCHITECT_MODEL", "5 more"}, []string{"[x] ARCHITECT", "[ ] ARCHITECT", "nothing matches"}},
 		{filtering("mod"), []string{"── 5 of 12 ─╮", "│ / mod_", "│ › ARCHITECT_MODEL", "│   SMALL_MODEL"}, []string{"CODE_THEME", "more ─"}},
 		{filtering("zzq"), []string{"── 0 of 12 ─╮", "│ / zzq_", "│   nothing matches"}, []string{"ARCHITECT_MODEL"}},
 	} {
@@ -588,7 +588,7 @@ func TestTheEnvListDrawsFromTheCellsColumnAndTheTiersRunes(t *testing.T) {
 		tier GlyphTier
 		w    int
 	}{{GlyphsSafe, 120}, {GlyphsNerd, 120}, {GlyphsASCII, 120}, {GlyphsOff, 120}, {GlyphsSafe, 80}} {
-		f := envForm()
+		f := opened(envForm(), 0)
 		f.Glyphs = tc.tier
 		g := glyphsFor(tc.tier)
 		lines := renderAt(t, f, 0, tc.w, 36)

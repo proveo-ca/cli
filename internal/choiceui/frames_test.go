@@ -49,7 +49,7 @@ func withGlyphs(f *Form, t GlyphTier) *Form {
 	return f
 }
 
-// listsForm opens a read-only list under the cursor's cell.
+// listsForm is a read-only list under the cursor's cell.
 func listsForm() *Form {
 	items := make([]string, 12)
 	for i := range items {
@@ -95,8 +95,8 @@ func frameCases() []frameCase {
 		{"locked", lockedForm, 1, 0, [][2]int{{100, 30}}},
 		{"step-first", func() *Form { return stepForm(1, 3) }, 0, 0, [][2]int{{80, 24}}},
 		{"step-second", func() *Form { return stepForm(2, 3) }, 1, 0, [][2]int{{80, 24}, {64, 12}}},
-		{"lists-open", listsForm, 0, 0, [][2]int{{120, 24}, {80, 24}, {80, 10}}},
-		{"env-list", envForm, 0, 0, [][2]int{{120, 36}, {80, 24}}},
+		{"lists-open", func() *Form { return opened(listsForm(), 0) }, 0, 0, [][2]int{{120, 24}, {80, 24}, {80, 10}}},
+		{"env-list", func() *Form { return opened(envForm(), 0) }, 0, 0, [][2]int{{120, 36}, {80, 24}}},
 		{"env-filter", func() *Form { return filtering("mod") }, 0, 0, [][2]int{{120, 36}, {80, 24}}},
 		{"env-nomatch", func() *Form { return filtering("zzq") }, 0, 0, [][2]int{{120, 36}, {80, 24}}},
 		{"unframed-tall", tallForm, 0, 0, [][2]int{{36, 24}}},

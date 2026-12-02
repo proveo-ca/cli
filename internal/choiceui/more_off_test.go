@@ -12,7 +12,7 @@ func TestAGreyedDropdownEntryRefusesSpaceAndSaysWhy(t *testing.T) {
 		Label: "ports", Multi: true, Selected: 3,
 		Options: []string{"3000 next", "5173 vite", "8080 web", "...More"},
 		On:      []bool{false, false, false, false},
-		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "18083 api"}, On: []bool{false, false}, Off: []bool{false, true}, At: 1},
+		More:    &More{Cell: 3, Options: []string{"4000 jekyll", "18083 api"}, On: []bool{false, false}, Off: []bool{false, true}, At: 1, open: true},
 		OffWhy:  map[string]string{"18083 api": "no host port 118083…918083 fits under 65535"},
 	}}}
 	space := key(' ')
