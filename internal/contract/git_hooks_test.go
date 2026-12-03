@@ -67,6 +67,21 @@ func TestPostCommitSkipIfSpeaksTheEnvflagWords(t *testing.T) {
 	}
 }
 
+func TestLintCacheLivesInTheCheckout(t *testing.T) {
+	t.Parallel()
+	env, ok := readMise(t).tables["env"]
+	if !ok {
+		t.Fatal("mise.toml declares no [env]; GOLANGCI_LINT_CACHE must point into the checkout")
+	}
+	if got, want := env.str("GOLANGCI_LINT_CACHE"), "{{config_root}}/.cache/golangci-lint"; got != want {
+		t.Errorf("[env] GOLANGCI_LINT_CACHE = %q, want %q: a shared cache replays another worktree's paths, "+
+			"which .golangci.yml's path exclusions never match", got, want)
+	}
+	if !slices.Contains(strings.Split(readRepoFile(t, ".gitignore"), "\n"), ".cache/") {
+		t.Error(".gitignore lacks the line .cache/; the checkout's lint cache would show as untracked")
+	}
+}
+
 func TestMiseDeclaresInstallGitHooks(t *testing.T) {
 	t.Parallel()
 	task := readMise(t).task(t, "install-git-hooks")
