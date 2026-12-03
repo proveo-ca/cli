@@ -2811,6 +2811,29 @@
         "internal/run/ports_reserve_test.go"
       ],
       "fingerprint": null
+    },
+    {
+      "spec": "_spec/internal/dashboard/provider-heartbeat.puml",
+      "covers": [
+        "internal/dashboard/beat.go",
+        "internal/dashboard/beat_github.go",
+        "internal/dashboard/beat_linear.go",
+        "internal/dashboard/beat_test.go",
+        "internal/dashboard/provider.go",
+        "internal/dashboard/pr.go",
+        "internal/dashboard/pr_status.go",
+        "internal/dashboard/pr_threads.go",
+        "internal/dashboard/prref.go",
+        "internal/dashboard/review.go",
+        "internal/dashboard/stack.go",
+        "internal/dashboard/tasksources.go",
+        "internal/dashboard/cards.go",
+        "internal/dashboard/deck.go",
+        "internal/dashboard/model.go",
+        "e2e/dashboard_heartbeat_tmux_test.go",
+        "e2e/dashboard_review_base_tmux_test.go"
+      ],
+      "fingerprint": null
     }
   ],
   "unresolved": []

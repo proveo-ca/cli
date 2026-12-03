@@ -35,9 +35,11 @@
 ' kind documented there); <proveo home>/dashboard.yml tasks.sources replaces
 ' the list whole. Each source is a section: name, kind, prompt. Kinds:
 '   plans    dir, depth, extensions; hide_status words end a plan
-'   github   gh pr list --search <search> --state open; stacks folds PRs whose
+'   github   the heartbeat's search is:pr is:open repo:<slug> <search> while the
+'            picker is open (provider-heartbeat.puml); stacks folds PRs whose
 '            base is another's head into one task, ordered from the base up
-'   linear   viewer.assignedIssues minus hide_states types; token from
+'   linear   viewer.assignedIssues minus hide_states types, in the heartbeat's
+'            Linear request; token from
 '            token_var in the environment, else the workspace .env
 '   command  run (argv) prints a JSON array of {title, id, status, url, tone,
 '            prompt, task}; timeout bounds it: any other tracker plugs in here

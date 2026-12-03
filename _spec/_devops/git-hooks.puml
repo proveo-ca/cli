@@ -22,6 +22,17 @@ title git post-commit — format, then lint
 ' (it needs shell logic, _spec/tests/20-contract.puml).
 ' The two contract tests also run in test and ci.
 '
+' ── LINT CACHE (2026-12-02) ────────────────────────────────────────────────
+' [env] GOLANGCI_LINT_CACHE = {{config_root}}/.cache/golangci-lint gives each
+' checkout its own cache (.cache/ is gitignored). The shared default
+' (~/Library/Caches/golangci-lint) replayed a deleted scratchpad worktree's
+' forbidigo hit on internal/choiceui/dialog_run.go with that worktree's
+' absolute path, so the ^internal/choiceui/dialog_run\.go$ exclusion missed
+' it and lint failed after a rebase (MEASURED on golangci-lint 2.12.2;
+' `golangci-lint cache clean` cleared it). A new worktree lints cold once.
+' NOT CHOSEN: `golangci-lint cache clean` in [tasks.lint] (every run cold).
+' Pinned by TestLintCacheLivesInTheCheckout.
+'
 ' ── THE HOOK (2026-11-12) ──────────────────────────────────────────────────
 ' `mise run install-git-hooks` runs `mise generate git-pre-commit --hook
 ' post-commit --task post-commit --write`. mise writes an untracked #!/bin/sh

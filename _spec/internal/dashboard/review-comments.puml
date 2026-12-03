@@ -70,7 +70,7 @@
 ' of the edge: Outdated, Resolved, on the accent face (#CBDB2A, the identity's
 ' nearest to a pale yellow; the palette has none, so none is invented).
 ' THREADS: the task's PR (its ticket when that is a PR, else its branch's PR) is
-' read in the metadata fetch: gh api graphql, reviewThreads(first: 100) {
+' read by the heartbeat (provider-heartbeat.puml): reviewThreads(first: 100) {
 ' isResolved isOutdated path line startLine originalLine originalStartLine
 ' comments(first: 20) { body url author { login __typename ... on User { name } } } }
 ' (fields introspected 2026-11-28). A thread is one comment; its later comments

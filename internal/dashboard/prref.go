@@ -3,7 +3,6 @@ package dashboard
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -28,10 +27,10 @@ func reviewPR(t Task) (int, bool) {
 	return n, err == nil
 }
 
-// prHead is a fetched pull request: the checkout it lives in, its head commit and the branch it merges into.
+// prHead is a fetched pull request: the checkout it lives in and its head commit.
 type prHead struct {
-	repo, sha, base string
-	at              time.Time
+	repo, sha string
+	at        time.Time
 }
 
 var (
@@ -72,12 +71,6 @@ func fetchPR(dir string, n int) (prHead, error) {
 		return prHead{}, err
 	}
 	h := prHead{repo: root, sha: sha, at: time.Now()}
-	if out, err := ghCommand(root, "gh", "pr", "view", strconv.Itoa(n), "--json", "baseRefName"); err == nil {
-		var v struct{ BaseRefName string }
-		if json.Unmarshal(out, &v) == nil {
-			h.base = v.BaseRefName
-		}
-	}
 	prHeadsMu.Lock()
 	prHeads[key] = h
 	prHeadsMu.Unlock()

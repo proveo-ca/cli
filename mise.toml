@@ -11,6 +11,11 @@ node = "24"
 tmux = "3.7b"
 golangci-lint = "2.12.2"
 
+# One golangci-lint cache per checkout.
+# SPEC: _spec/_devops/git-hooks.puml
+[env]
+GOLANGCI_LINT_CACHE = "{{config_root}}/.cache/golangci-lint"
+
 # ── Contributor: format, lint, hooks, CI ────────────────────
 
 [tasks.fmt]

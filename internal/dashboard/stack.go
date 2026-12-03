@@ -2,53 +2,17 @@
 package dashboard
 
 import (
-	"encoding/json"
 	"fmt"
 	"path"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
-	"time"
 )
 
 // stackPR is one pull request of a stack, with the review threads on it.
 type stackPR struct {
 	ReviewRequest
 	threads []comment
-}
-
-// openPRs caches each repository's open pull requests for a minute; every stacked task in it reads the same list.
-var (
-	openPRsMu sync.Mutex
-	openPRs   = map[string]openPRList{}
-)
-
-type openPRList struct {
-	prs []ReviewRequest
-	at  time.Time
-}
-
-// readOpenPRs lists the open pull requests of dir's repository, through gh.
-func readOpenPRs(dir string) ([]ReviewRequest, error) {
-	openPRsMu.Lock()
-	cached, ok := openPRs[dir]
-	openPRsMu.Unlock()
-	if ok && time.Since(cached.at) < time.Minute {
-		return cached.prs, nil
-	}
-	out, err := reviewCommand(dir, "pr", "list", "--state", "open", "--limit", "200", "--json", prListFields)
-	if err != nil {
-		return nil, err
-	}
-	prs, err := decodePRList(out)
-	if err != nil {
-		return nil, err
-	}
-	openPRsMu.Lock()
-	openPRs[dir] = openPRList{prs, time.Now()}
-	openPRsMu.Unlock()
-	return prs, nil
 }
 
 // stackOf is the chain of open pull requests that number sits in, base first: down through each base that is
@@ -87,62 +51,6 @@ func stackOf(prs []ReviewRequest, number int, bases []string) []ReviewRequest {
 		return nil
 	}
 	return chain
-}
-
-// readStack is the stack the pull request number sits in, each PR with its review threads; nil when it stands alone.
-func readStack(dir string, number int, bases []string) []stackPR {
-	if ghPath() != nil || number <= 0 {
-		return nil
-	}
-	prs, err := readOpenPRs(dir)
-	if err != nil {
-		return nil
-	}
-	chain := stackOf(prs, number, bases)
-	if chain == nil {
-		return nil
-	}
-	threads := stackThreads(dir, chain)
-	out := make([]stackPR, len(chain))
-	for i, r := range chain {
-		out[i] = stackPR{ReviewRequest: r, threads: threads[r.Number]}
-	}
-	return out
-}
-
-// stackThreads reads every PR's review threads in one GraphQL call, an alias per PR.
-func stackThreads(dir string, chain []ReviewRequest) map[int][]comment {
-	owner, name, _, ok := prParts(chain[0].URL)
-	if !ok {
-		return nil
-	}
-	var q strings.Builder
-	q.WriteString("query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {")
-	for _, r := range chain {
-		fmt.Fprintf(&q, " pr%d: pullRequest(number: %d) { %s }", r.Number, r.Number, threadFields)
-	}
-	q.WriteString(" } }")
-	out, err := ghCommand(dir, "gh", "api", "graphql", "-f", "query="+q.String(), "-f", "owner="+owner, "-f", "name="+name)
-	if err != nil {
-		return nil
-	}
-	var v struct {
-		Data struct {
-			Repository map[string]json.RawMessage
-		}
-	}
-	if json.Unmarshal(out, &v) != nil {
-		return nil
-	}
-	got := map[int][]comment{}
-	for alias, raw := range v.Data.Repository {
-		n, err := strconv.Atoi(strings.TrimPrefix(alias, "pr"))
-		if err != nil {
-			continue
-		}
-		got[n] = parseThreads([]byte(`{"data":{"repository":{"pullRequest":` + string(raw) + `}}}`))
-	}
-	return got
 }
 
 // stackView is the k-th pull request of parent's stack as a task of its own: a PR view the files, the diff, the

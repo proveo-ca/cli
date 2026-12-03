@@ -39,8 +39,9 @@ func (m *dashModel) cardHeight() int {
 
 const cardDivider = "\x00divider"
 
-// cardFrame draws body inside a rounded frame w cells wide, chip on its top edge; the selected card's frame is brand.
-func (m *dashModel) cardFrame(body []string, w int, chip string, selected bool) []string {
+// cardFrame draws body inside a rounded frame w cells wide, chip and then more chips on its top edge; a narrow card
+// drops the leading chips first. The selected card's frame is brand.
+func (m *dashModel) cardFrame(body []string, w int, chip string, selected bool, more ...string) []string {
 	tl, tr, bl, br, hz, vt := "╭", "╮", "╰", "╯", "─", "│"
 	if m.glyphs == ui.GlyphsASCII || m.glyphs == ui.GlyphsOff {
 		tl, tr, bl, br, hz, vt = "+", "+", "+", "+", "-", "|"
@@ -50,16 +51,32 @@ func (m *dashModel) cardFrame(body []string, w int, chip string, selected bool) 
 		edge = brand
 	}
 	inner := max(0, w-4)
-	chipW := ansi.StringWidth(chip)
-	if chipW == 0 || chipW+4 > w {
-		chip, chipW = "", 0
+	chips := slices.DeleteFunc(append([]string{chip}, more...), func(c string) bool { return c == "" })
+	chipW := func() int {
+		n := len(chips) - 1
+		for _, c := range chips {
+			n += ansi.StringWidth(c)
+		}
+		return max(0, n)
 	}
-	fill := max(0, w-2-chipW)
-	if chipW > 0 {
+	for len(chips) > 1 && chipW()+4 > w {
+		chips = chips[1:]
+	}
+	if chipW()+4 > w {
+		chips = nil
+	}
+	fill := max(0, w-2-chipW())
+	if len(chips) > 0 {
 		fill--
 	}
-	top := edge.Render(tl+strings.Repeat(hz, fill)) + chip
-	if chipW > 0 {
+	top := edge.Render(tl + strings.Repeat(hz, fill))
+	for i, c := range chips {
+		if i > 0 {
+			top += edge.Render(hz)
+		}
+		top += c
+	}
+	if len(chips) > 0 {
 		top += edge.Render(hz)
 	}
 	out := []string{top + edge.Render(tr)}
@@ -176,7 +193,7 @@ func (m *dashModel) taskCard(i int, t Task, w int) []string {
 	if strings.EqualFold(chip, m.groupLabel(t)) || (chip == "Working" && m.groupOf(t) != taskGroup(t.State)) {
 		chip = ""
 	}
-	return m.cardFrame(body, w, m.chip(chip), selected)
+	return m.cardFrame(body, w, m.chip(chip), selected, m.verdictChip(m.taskVerdicts(t)...))
 }
 
 // prChips are the task's PRs as linked numbers in their state's tone, as many as fit room, then +N.

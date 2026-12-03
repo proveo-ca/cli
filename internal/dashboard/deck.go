@@ -181,7 +181,7 @@ func (m *dashModel) deckCard(parent Task, stack []stackPR, k int, selected bool,
 	if m.lay.short {
 		body = []string{first, ansi.Truncate(state, inner, "…"), ansi.Truncate(actions, inner, "…")}
 	}
-	return m.cardFrame(body, w, m.chip(fmt.Sprintf("%d/%d", k+1, len(stack))), selected)
+	return m.cardFrame(body, w, m.chip(fmt.Sprintf("%d/%d", k+1, len(stack))), selected, m.verdictChip(prVerdict{r.Decision, r.Reviews}))
 }
 
 // deckKey is a key on a stacked card: space folds the deck, ← → walk it, o opens the selected PR on GitHub.

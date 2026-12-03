@@ -48,97 +48,19 @@ const reviewSearch = "user-review-requested:@me"
 // reviewAgent runs reviews: /review-map and /review-demo are Claude Code skills.
 const reviewAgent = "claudecode"
 
-type (
-	reviewsEvent struct {
-		reviews []ReviewRequest
-		err     error
-	}
-	reviewPollEvent   struct{}
-	reviewQueuedEvent struct {
-		url, name string
-		number    int
-		err       error
-	}
-)
+type reviewQueuedEvent struct {
+	url, name string
+	number    int
+	err       error
+}
 
-// reviewCommand runs gh for the review list; a search with bodies and files outlasts the PR lookups' 3 s.
+// reviewCommand runs gh for what the operator submits, such as a verdict; reads come from the heartbeat.
 var reviewCommand = func(dir string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "gh", args...)
 	cmd.Dir = dir
 	return cmd.Output()
-}
-
-// readReviewRequests lists the open PRs in dir's repository that ask the gh user for a review.
-func readReviewRequests(dir string) ([]ReviewRequest, error) {
-	if ghPath() != nil {
-		return nil, errors.New("install gh to see review requests")
-	}
-	out, err := reviewCommand(dir, "pr", "list", "--search", reviewSearch, "--state", "open", "--limit", "30", "--json", prListFields)
-	if err != nil {
-		return nil, err
-	}
-	reviews, err := decodePRList(out)
-	if err != nil {
-		return nil, err
-	}
-	slices.SortStableFunc(reviews, func(a, b ReviewRequest) int { return b.Created.Compare(a.Created) })
-	return reviews, nil
-}
-
-// prListFields are what gh pr list reports for a review card or a stacked PR.
-const prListFields = "number,url,title,author,headRefName,baseRefName,body,files,additions,deletions,createdAt,isDraft,mergeable,statusCheckRollup,reviewDecision,latestReviews"
-
-// decodePRList reads gh pr list's JSON for prListFields.
-func decodePRList(out []byte) ([]ReviewRequest, error) {
-	var raw []struct {
-		Number                   int
-		URL, Title, Body         string
-		Author                   struct{ Login string }
-		HeadRefName, BaseRefName string
-		Files                    []struct{ Path string }
-		Additions, Deletions     int
-		CreatedAt                time.Time
-		IsDraft                  bool
-		Mergeable                string
-		StatusCheckRollup        []checkItem
-		ReviewDecision           string
-		LatestReviews            []reviewItem
-	}
-	if err := json.Unmarshal(out, &raw); err != nil {
-		return nil, err
-	}
-	var reviews []ReviewRequest
-	for _, p := range raw {
-		r := ReviewRequest{Number: p.Number, URL: p.URL, Title: p.Title, Author: p.Author.Login, Head: p.HeadRefName,
-			Base: p.BaseRefName, Body: p.Body, Additions: p.Additions, Deletions: p.Deletions, Created: p.CreatedAt, Draft: p.IsDraft,
-			Mergeable: p.Mergeable, Checks: checksOf(p.StatusCheckRollup),
-			Decision: p.ReviewDecision, Reviews: reviewsOf(p.LatestReviews)}
-		if _, rest, ok := strings.Cut(p.URL, "github.com/"); ok {
-			if owner, tail, ok := strings.Cut(rest, "/"); ok {
-				repo, _, _ := strings.Cut(tail, "/")
-				r.Repo = owner + "/" + repo
-			}
-		}
-		for _, f := range p.Files {
-			r.Files = append(r.Files, f.Path)
-		}
-		reviews = append(reviews, r)
-	}
-	return reviews, nil
-}
-
-func (m *dashModel) readReviews() tea.Cmd {
-	dir := m.CWD
-	return func() tea.Msg {
-		reviews, err := readReviewRequests(dir)
-		return reviewsEvent{reviews, err}
-	}
-}
-
-func nextReviewPoll() tea.Cmd {
-	return tea.Tick(time.Minute, func(time.Time) tea.Msg { return reviewPollEvent{} })
 }
 
 // withGhosts is tasks with a ghost for every review request no task has taken; a task takes a PR by its ticket.
@@ -169,7 +91,7 @@ func ghostTask(r ReviewRequest) Task {
 }
 
 func prOf(r ReviewRequest) prInfo {
-	return prInfo{Number: r.Number, URL: r.URL, State: "OPEN", Draft: r.Draft, Review: "REVIEW_REQUIRED", Head: r.Head,
+	return prInfo{Number: r.Number, URL: r.URL, State: "OPEN", Draft: r.Draft, Review: r.Decision, Reviews: r.Reviews, Head: r.Head,
 		Base: r.Base, Title: r.Title, Tickets: linearRefs(r.Title, r.Head, r.Body), Plan: planRef(r.Body, r.Files),
 		Created: r.Created, Links: prLinks(r.Body, r.URL)}
 }

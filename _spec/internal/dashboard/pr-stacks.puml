@@ -27,17 +27,17 @@
 ' its Changes diffed the top against main, so five PRs read as one.
 '
 ' ── FINDING THE STACK (stack.go, in the metadata fetch) ────────────────────
-' The task's PR (its ticket when that is a PR, else its branch's) → gh pr list
-' --state open --limit 200 (prListFields, decodePRList shared with review
-' requests; cached per repository for a minute) → stackOf: down through each base
+' The task's PR (its ticket when that is a PR, else its branch's) → the
+' heartbeat's open list per repository (the 100 newest and the 100 oldest open
+' PRs by creation, provider-heartbeat.puml) → stackOf: down through each base
 ' that is another PR's head, up through the lowest-numbered PR on each head; one
 ' PR alone is no stack. The walk never steps onto a PR whose head is a
 ' long-lived base: dashboard.yml stacks.bases (path.Match), default main, master,
 ' develop, release/*, release-*. MEASURED 2026-11-28: the PLUV-1402 deck opened
 ' with #3922 "Release v2026…" (100 files, +57,899), the release branch's own PR
 ' into main; CHOSEN "Stop at release bases"; NOT CHOSEN: stop at another author,
-' or keep it dim with a base chip. Threads: one gh api graphql call, an alias per PR
-' (pr131: pullRequest(number: 131) { reviewThreads … }), parsed as before.
+' or keep it dim with a base chip. Threads: the heartbeat asks for each stack PR
+' (pullRequest(number: 131) { ...card ...threads }) once the walk names it.
 ' seedStack gives each PR its own metadata (pr, threads) under its view's key.
 '
 ' ── THE DECK (deck.go) ─────────────────────────────────────────────────────

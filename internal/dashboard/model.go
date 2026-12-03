@@ -51,7 +51,9 @@ type dashModel struct {
 	configCache                                       configCache        // dashboard.yml as last read
 	pickGen                                           int                // which opening of the picker a source's answer belongs to
 	pickCache                                         map[string]pickCached
-	promptTemp                                        string // the prompt file a new instance was handed; removed when it returns
+	pickSources                                       []pickSource // the sources the open picker shows, for the heartbeat's demand
+	beat                                              beat         // the provider heartbeat and what it last read
+	promptTemp                                        string       // the prompt file a new instance was handed; removed when it returns
 	tipSeq                                            int
 	exit, sbxTab, prefix, alert                       bool
 	child                                             childTerminal
@@ -177,7 +179,8 @@ func Run(ctx context.Context, opts Options) (bool, error) {
 }
 
 func (m *dashModel) Init() tea.Cmd {
-	return tea.Batch(m.readData(), nextGuestPoll(), m.readReviews(), nextReviewPoll())
+	m.beat.input = m.now()
+	return tea.Batch(m.readData(), nextGuestPoll(), m.startBeat())
 }
 
 func (m *dashModel) readData() tea.Cmd {
@@ -296,14 +299,20 @@ func (m *dashModel) receiveData(d Data) tea.Cmd {
 	drop := m.dropFailedReviews()
 	t := m.task()
 	if t.ID != id {
-		return tea.Batch(m.readChanges(t), m.readFiles(t), m.readGuest(t), m.nextMetadata(), nextPoll(), drop)
+		return tea.Batch(m.readChanges(t), m.readFiles(t), m.readGuest(t), m.nextMetadata(), nextPoll(), drop, m.coldBeat())
 	}
 	m.quietReads = true
 	defer func() { m.quietReads = false }()
-	return tea.Batch(m.readChanges(t), m.readFiles(t), m.nextMetadata(), nextPoll(), drop)
+	return tea.Batch(m.readChanges(t), m.readFiles(t), m.nextMetadata(), nextPoll(), drop, m.coldBeat())
 }
 
-func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *dashModel) Update(msg tea.Msg) (_ tea.Model, cmd tea.Cmd) {
+	switch msg.(type) {
+	case tea.KeyPressMsg, tea.MouseClickMsg, tea.MouseWheelMsg:
+		if wake := m.noteInput(); wake != nil {
+			defer func() { cmd = tea.Batch(cmd, wake) }()
+		}
+	}
 	switch event := msg.(type) {
 	case dataEvent:
 		if event.err != nil {
@@ -352,14 +361,13 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, nil
-	case reviewsEvent:
-		if event.err == nil {
-			m.reviews = event.reviews
-			m.regroup()
+	case beatTickEvent:
+		if event.gen != m.beat.gen {
+			return m, nil
 		}
-		return m, nil
-	case reviewPollEvent:
-		return m, tea.Batch(m.readReviews(), nextReviewPoll())
+		return m, m.startBeat()
+	case beatEvent:
+		return m, m.receiveBeat(event)
 	case verdictEvent:
 		if event.err != nil {
 			m.fail(fmt.Errorf("review of #%d: %w", event.number, event.err))
@@ -371,7 +379,7 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				delete(m.metadata, key)
 			}
 		}
-		return m, tea.Batch(m.readReviews(), m.nextMetadata())
+		return m, m.wantBeat()
 	case portsEvent:
 		if o, ok := topOf[*confirmOverlay](m); ok && o.ports == event.id {
 			if i := slices.IndexFunc(m.data.Tasks, func(t Task) bool { return t.ID == event.id }); i >= 0 {
@@ -394,7 +402,7 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		default:
 			m.say("Cleaned up")
 		}
-		return m, tea.Batch(m.readData(), m.readReviews())
+		return m, tea.Batch(m.readData(), m.wantBeat())
 	case reviewDroppedEvent:
 		delete(m.dropping, event.id)
 		if event.err != nil {
@@ -442,7 +450,7 @@ func (m *dashModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if t := m.task(); event.id == t.ID && event.pr.Base != "" && m.changesBase != event.pr.Base && m.changesBase != "origin/"+event.pr.Base {
 			return m, tea.Batch(m.readChanges(t), m.nextMetadata())
 		}
-		return m, m.nextMetadata()
+		return m, tea.Batch(m.nextMetadata(), m.coldBeat())
 	case tasksEvent:
 		m.receiveTasks(event)
 		return m, nil
@@ -733,12 +741,21 @@ func foreground(binary string, args ...string) tea.Cmd {
 	return tea.ExecProcess(exec.Command(binary, args...), func(err error) tea.Msg { return resultEvent{err: err} })
 }
 
+// prBase is the branch the PR a review reads merges into: the request's, else the heartbeat's copy of the PR.
+func (m *dashModel) prBase(t Task) string {
+	if t.Review != nil && t.Review.Base != "" {
+		return t.Review.Base
+	}
+	p, _ := m.beat.gh.pull(t.Ticket)
+	return p.Base
+}
+
 func (m *dashModel) readChanges(t Task) tea.Cmd {
 	if n, ok := reviewPR(t); ok {
 		if m.quietReads && m.changesLoad.pending {
 			return nil
 		}
-		req, cwd := m.changesLoad.start(m.now(), m.quietReads), m.CWD
+		req, cwd, base := m.changesLoad.start(m.now(), m.quietReads), m.CWD, m.prBase(t)
 		return tea.Batch(func() tea.Msg {
 			h, err := fetchPR(cwd, n)
 			if err != nil {
@@ -750,10 +767,6 @@ func (m *dashModel) readChanges(t Task) tea.Cmd {
 					return changesEvent{t.ID, t.Tip, ChangeSet{Rows: rows, Base: "origin/" + r.Base}, nil, req}
 				}
 				return changesEvent{t.ID, t.Tip, ChangeSet{}, err, req}
-			}
-			base := h.base
-			if base == "" && t.Review != nil {
-				base = t.Review.Base
 			}
 			if t.stackBase > 0 {
 				if _, err := fetchPR(cwd, t.stackBase); err == nil {

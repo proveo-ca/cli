@@ -2,13 +2,8 @@
 package dashboard
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -30,6 +25,8 @@ type taskMetadata struct {
 	planRefs         map[string]planInfo // the plans it waits on, by graph key
 	threads          []comment           // the review threads of the task's PR on GitHub
 	stack            []stackPR           // the stack of PRs the task's PR sits in, base first; nil when it stands alone
+	heads            []string            // the branches the PRs were looked up by, the sandbox's own included
+	beat             int                 // the heartbeat the metadata was derived from
 	at               time.Time
 }
 
@@ -68,140 +65,64 @@ func metadataKey(t Task) string {
 	return t.ID + "\x00" + t.Ticket + "\x00" + t.Repo + "\x00" + t.Branch + "\x00" + t.Tip
 }
 
+// readMetadata derives the task's PRs, threads, stack, issue and plan from the last heartbeat; it asks no provider.
 func (m *dashModel) readMetadata(t Task) tea.Cmd {
-	linear := linearIdentifier(t)
 	if t.ID == "" || m.metadataPending || m.sbxTab || t.Review != nil {
 		return nil
 	}
 	cacheKey := metadataKey(t)
-	if cached, ok := m.metadata[cacheKey]; ok && time.Since(cached.at) < time.Minute {
+	if cached, ok := m.metadata[cacheKey]; ok && cached.beat == m.beat.seq && time.Since(cached.at) < time.Minute {
 		return nil
 	}
-	cwd, plans, bases := m.CWD, m.planSource(), m.stackBases()
+	cwd, plans, bases, gh, lin, seq := m.CWD, m.planSource(), m.stackBases(), m.beat.gh, m.beat.lin, m.beat.seq
 	m.metadataPending = true
 	return func() tea.Msg {
-		meta := taskMetadata{id: t.ID, key: cacheKey, at: time.Now(), branches: strings.Join(t.Branches, ",")}
-		meta.excerpt = issueExcerpt(t.Ticket)
-		meta.prs, meta.pr = branchPRs(t, cwd)
-		meta.plan, meta.planRefs = readTaskPlan(cwd, plans, t.Ticket, meta.pr.Plan)
-		prURL := meta.pr.URL
-		if strings.Contains(t.Ticket, "/pull/") {
-			prURL = t.Ticket
-		}
-		meta.threads = prThreads(cwd, prURL)
-		if _, _, n, ok := prParts(prURL); ok {
-			meta.stack = readStack(cwd, n, bases)
-		}
-		if linear == "" && len(meta.pr.Tickets) > 0 {
-			linear = meta.pr.Tickets[0]
-		}
-		if linear != "" {
-			meta.linear = readLinearIssue(linearToken(cwd), linear)
-			if meta.linear.Description != "" {
-				meta.excerpt = meta.linear.Description
-			}
-		}
+		meta := deriveMetadata(t, cwd, plans, bases, gh, lin)
+		meta.key, meta.beat = cacheKey, seq
 		return meta
 	}
 }
 
-func issueExcerpt(ticket string) string {
-	u, err := url.Parse(ticket)
-	if err != nil || u.Scheme != "https" {
-		return ""
+// deriveMetadata reads t's metadata out of the heartbeat's snapshots and the workspace's plans.
+func deriveMetadata(t Task, cwd string, plans pickSource, bases []string, gh *ghSnapshot, lin *linSnapshot) taskMetadata {
+	meta := taskMetadata{id: t.ID, key: metadataKey(t), at: time.Now(), branches: strings.Join(t.Branches, ",")}
+	meta.excerpt = gh.issueBody(t.Ticket)
+	meta.heads, meta.prs, meta.pr = branchPRs(t, cwd, gh)
+	meta.plan, meta.planRefs = readTaskPlan(cwd, plans, t.Ticket, meta.pr.Plan)
+	prURL := meta.pr.URL
+	if strings.Contains(t.Ticket, "/pull/") {
+		prURL = t.Ticket
 	}
-	switch u.Host {
-	case "github.com":
-		b, err := providerCommand("", "gh", "issue", "view", u.String(), "--json", "body")
-		var v struct{ Body string }
-		if err == nil && json.Unmarshal(b, &v) == nil {
-			return v.Body
-		}
+	meta.threads = gh.threadsOf(prURL)
+	meta.stack = gh.stackFor(prURL, bases)
+	linear := linearIdentifier(t)
+	if linear == "" && len(meta.pr.Tickets) > 0 {
+		linear = meta.pr.Tickets[0]
 	}
-	return ""
+	if meta.linear = lin.issue(linear); meta.linear.Description != "" {
+		meta.excerpt = meta.linear.Description
+	}
+	return meta
 }
 
-func readLinearIssue(token, id string) linearIssue {
-	if token == "" || id == "" {
-		return linearIssue{}
-	}
-	var v struct {
-		Issue struct {
-			linearIssue
-			InverseRelations struct {
-				Nodes []struct {
-					Type  string
-					Issue struct {
-						Identifier, Title, URL string
-						State                  struct{ Name, Type string }
-					}
-				}
-			}
-		}
-	}
-	if linearQuery(token, linearIssueQuery, map[string]string{"id": id}, 3*time.Second, &v) != nil {
-		return linearIssue{}
-	}
-	out := v.Issue.linearIssue
-	for _, n := range v.Issue.InverseRelations.Nodes {
-		if s := n.Issue.State.Type; n.Type == "blocks" && s != "completed" && s != "canceled" {
-			out.BlockedBy = append(out.BlockedBy, linearRef{Identifier: n.Issue.Identifier, Title: n.Issue.Title, URL: n.Issue.URL,
-				State: n.Issue.State.Name, StateType: s})
-		}
-	}
-	return out
-}
-
-// linearToken is LINEAR_API_KEY from the dashboard's environment, else the workspace .env, which proveo keeps host-only.
-func linearToken(cwd string) string { return tokenFor(cwd, "LINEAR_API_KEY") }
-
-// linearQuery posts one GraphQL query to Linear and decodes its data into out.
-var linearQuery = func(token, query string, vars any, timeout time.Duration, out any) error {
-	body, err := json.Marshal(map[string]any{"query": query, "variables": vars})
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.linear.app/graphql", bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", token)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	var v struct {
-		Data   json.RawMessage
-		Errors []struct{ Message string }
-	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&v); err != nil {
-		return fmt.Errorf("linear answered %s", resp.Status)
-	}
-	if len(v.Errors) > 0 {
-		return errors.New("linear: " + v.Errors[0].Message)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("linear answered %s", resp.Status)
-	}
-	return json.Unmarshal(v.Data, out)
-}
-
-// branchPRs is every PR of the task's branches, and the first one with all their tickets and the first plan.
-func branchPRs(t Task, cwd string) ([]prInfo, prInfo) {
+// branchPRs is the branches looked up, every PR they have, and the first PR with all their tickets and the first plan.
+func branchPRs(t Task, cwd string, gh *ghSnapshot) ([]string, []prInfo, prInfo) {
 	if t.Git == "GitLab" {
 		pr := gitlabMR(t)
 		if pr.Number == 0 {
-			return nil, pr
+			return nil, nil, pr
 		}
-		return []prInfo{pr}, pr
+		return nil, []prInfo{pr}, pr
 	}
-	prs, note := taskPRs(t, cwd)
+	heads := t.Branches
+	if len(heads) == 0 {
+		heads = branches(readGuestWork(t))
+	}
+	heads = taskHeads(Task{Branches: heads, Branch: t.Branch}, nil)
+	dir := firstNonEmpty(t.Repo, cwd)
+	prs, note := gh.prsFor(dir, heads)
 	if len(prs) == 0 {
-		return nil, prInfo{Note: note}
+		return heads, nil, prInfo{Note: note}
 	}
 	first := prs[0]
 	for _, p := range prs[1:] {
@@ -214,7 +135,7 @@ func branchPRs(t Task, cwd string) ([]prInfo, prInfo) {
 			first.Plan = p.Plan
 		}
 	}
-	return prs, first
+	return heads, prs, first
 }
 
 func gitlabMR(t Task) prInfo {
@@ -233,6 +154,7 @@ func gitlabMR(t Task) prInfo {
 	return prInfo{}
 }
 
+// providerCommand runs a provider CLI with a 3 s budget and its prompts off.
 func providerCommand(dir, bin string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -242,7 +164,3 @@ func providerCommand(dir, bin string, args ...string) ([]byte, error) {
 	cmd.WaitDelay = time.Second
 	return cmd.Output()
 }
-
-// linearIssueQuery reads one issue and the relations that point at it: an inverse "blocks" is a blocker.
-const linearIssueQuery = `query($id: String!) { issue(id: $id) { identifier title description url createdAt
-  inverseRelations(first: 50) { nodes { type issue { identifier title url state { name type } } } } } }`

@@ -1,0 +1,160 @@
+@startuml
+!include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
+' purpose: one heartbeat reads GitHub and Linear for every card: a GraphQL request per provider per beat
+' covers: internal/dashboard/beat.go
+' covers: internal/dashboard/beat_github.go
+' covers: internal/dashboard/beat_linear.go
+' covers: internal/dashboard/beat_test.go
+' covers: internal/dashboard/provider.go
+' covers: internal/dashboard/pr.go
+' covers: internal/dashboard/pr_status.go
+' covers: internal/dashboard/pr_threads.go
+' covers: internal/dashboard/prref.go
+' covers: internal/dashboard/review.go
+' covers: internal/dashboard/stack.go
+' covers: internal/dashboard/tasksources.go
+' covers: internal/dashboard/cards.go
+' covers: internal/dashboard/deck.go
+' covers: internal/dashboard/model.go
+' covers: e2e/dashboard_heartbeat_tmux_test.go
+' covers: e2e/dashboard_review_base_tmux_test.go
+'
+' "the "review" task cards ... should show "approved by" or "rejected by" when
+' they're either listed as "Review requests" or any other section (requires
+' attention, working). Research ALL requests done to `gh` to feed information
+' to `proveo`. Centralize to 1 single hearbeat to reduce network requests to the
+' minimum. Propose Design Patterns to enable this; apply a similar heartbeat to
+' Linear" (2026-12-02). Then: "In a stack, show changes req as OR, and show
+' approved by as AND".
+' CHOSEN: pattern "Demand batch" (a DataLoader on a timer); cadence "60 s, keep
+' 60 s while a review run is live, every 5 m after 3 idle minutes, stop after
+' 15"; wording "✓ Approved by @a" / "Changes requested by @b" (GitHub's term:
+' it has no "rejected"); chips on review runs, stack deck PR cards and the
+' operator's own PR tasks, beside the review requests that had one.
+' NOT CHOSEN: a fixed superset snapshot (misses merged PRs and other repos); a
+' TTL cache proxy around every gh call (dedupes, never reaches one request); a
+' leader-elected heartbeat shared across dashboards through the proveo home.
+' [Inference] "keep 60s while a review run is live" pins the minute beat over the
+' idle rules, so a dashboard watched on a second screen still sees the verdict.
+'
+' ── BEFORE: every provider read (2026-12-02, f3a761c9) ─────────────────────
+'   call                                         where           cadence
+'   gh pr list --search user-review-requested    review.go       every minute
+'   gh auth token                                pr.go           per task read
+'   gh pr list --head <branch> (files, body)     pr.go           per task, per branch, a minute
+'   gh api graphql reviewThreads                 pr_threads.go   per task, a minute
+'   gh pr list --state open --limit 200          stack.go        per repository, a minute
+'   gh api graphql threads, an alias per PR      stack.go        per stacked task, a minute
+'   gh issue view <url> --json body              provider.go     per GitHub-issue task, a minute
+'   gh pr view N --json baseRefName              prref.go        per viewed PR, two minutes
+'   gh pr list --search <source>                 tasksources.go  picker opening, a minute cache
+'   POST api.linear.app issue(id:)               provider.go     per ticketed task, a minute
+'   POST api.linear.app viewer.assignedIssues    tasksources.go  picker opening, a minute cache
+' Ten tasks of 1.5 branches came to ~35 gh processes and ~10 Linear requests a
+' minute, each gh call a process and at least one GraphQL point.
+' Untouched, as writes or one-shots: gh pr review (the verdict, then an early
+' beat), glab mr list (GitLab tasks), git fetch of PR heads and bases, and init's
+' gh auth status, gh auth token, gh config get, gh api user.
+'
+' ── AFTER: one beat ──────────────────────────────────────────────────────
+' A beat is `gh api graphql --input -` with one document, and one POST to Linear
+' per token variable (LINEAR_API_KEY, else a picker source's token_var).
+'   demand    built from the model at send time: the CWD's review requests;
+'             each task's checkout branches (the sandbox's own first, then what
+'             the last read found, then its branch); its ticket PR, first PR and
+'             stack PRs with threads, its other PRs without; GitHub issue bodies;
+'             Linear ids; the open picker's GitHub searches and assigned lists.
+'   document  rateLimit; q<n>: search(...) per review dir and picker search;
+'             r<n>: repository(owner, name) { a<n>: ... } per repository holding
+'             pullRequests(headRefName:), pullRequest(number:), issue(number:)
+'             and, for repositories with threaded PRs, the open list as the 100
+'             newest and 100 oldest by creation; fragments card, edge, threads
+'             only when used, since GitHub rejects an unused fragment.
+'   repo      the checkout's owner/name, read locally once: gh-resolved, else
+'             upstream, github, origin, any remote on github.com.
+'   snapshot  ghSnapshot / linSnapshot: copied per beat, never changed after;
+'             the metadata goroutines read them without locks. What no beat
+'             asked for in an hour is pruned.
+'   metadata  readMetadata derives PRs, threads, stack, excerpt and Linear issue
+'             from the snapshots; a new beat (beat seq) or a minute re-derives.
+'   picker    GitHub and Linear sections fill from the beat; plans and command
+'             sources still read on opening.
+'
+' ── CADENCE (beat.cadence) ─────────────────────────────────────────────────
+'   live review run ........ 60 s, whatever the idle time
+'   idle < 3 m ............. 60 s
+'   3 m ≤ idle < 15 m ...... 5 m
+'   idle ≥ 15 m ............ rest: no tick until a key press, click or scroll
+'   a provider failed ...... the wait doubles per beat in a row, 5 m at most
+'   under 10 % budget ...... wait for the reset, an hour at most (GitHub
+'                            rateLimit; Linear's scarcer of requests and
+'                            complexity headers)
+' Early beats, 2 s after the last one left: a demand no beat answered yet (new
+' task, a PR's stack found, the picker opened), a verdict, a cleaned-up run, a
+' key press waking a rest. One beat flies at a time; a tick of an older
+' schedule is stale (gen).
+'
+' ── CHIPS (pr_status.go verdictChip) ───────────────────────────────────────
+' Reviewers come from latestOpinionatedReviews: an approval outlives a later
+' comment; latestReviews adds who only commented.
+'   one PR ....... changes requested (a reviewer or reviewDecision) before
+'                  approved (a reviewer or reviewDecision)
+'   many PRs ..... "Changes requested by" when any PR has it (OR); "✓ Approved
+'                  by" only when every PR is approved (AND), naming who approved
+'                  all of them, else every approver
+'   review run ... the PR its ticket names
+'   own task ..... its stack, else its branches' PRs, closed-unmerged left out
+'   deck card .... its own PR, beside the k/n chip
+' A narrow card drops the phase or k/n chip first, then the verdict.
+'
+' ── MEASURED 2026-12-02 (proveo-ca/cli, gh 2.x) ──────────────────────────────
+' A combined query (search + repository aliases + rateLimit) costs 1 point.
+' A ten-task beat (10 branch lookups, 10 PRs with threads, open lists, the review
+' search) costs 17 points in 4.2 s: 1,020 points an hour at the minute beat, a
+' fifth of 5,000. gh prints the data and exits 1 when one alias fails (NOT_FOUND);
+' the beat reads the data and treats the alias as answered with nothing.
+' e2e: the built dashboard ran gh once, `api graphql --input -`, in its first
+' seconds, and drew "✓ Approved by @kai" and "Changes requested by @lee".
+'
+' ── SOURCES ─────────────────────────────────────────────────────────────────
+' https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api
+' https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api
+' https://docs.github.com/en/graphql/reference/pulls (latestOpinionatedReviews)
+' https://docs.github.com/en/rest/pulls/review-requests (a reviewer who reviews leaves the requests)
+' https://docs.github.com/en/rest/activity/notifications (X-Poll-Interval: a polling model)
+' https://cli.github.com/manual/gh_api and https://github.com/cli/cli/issues/12812
+' https://linear.app/developers/rate-limiting (2,500 requests, 3,000,000 points an hour; 10,000 a query)
+' https://linear.app/developers/graphql and https://linear.app/developers/webhooks
+'
+' ── KNOWN GAPS ──────────────────────────────────────────────────────────────
+' A stack walk sees at most 200 open PRs: the 100 newest and 100 oldest.
+' Linear reads 40 issues a beat; more rotate, the longest unread first.
+' GitLab tasks still run glab per read. Linear webhooks need a public endpoint
+' and stay out. [Unverified] gh-resolved holding owner/name (not "base") is
+' read as the repository; gh documents neither form.
+' [Inference] Once the operator reviews a request, GitHub drops it from
+' user-review-requested, so its ghost leaves; the review run's card keeps the chip.
+
+title Provider heartbeat — one GitHub request and one Linear request per beat
+
+component "cards · deck · picker\ndemand()" as DEMAND <<app>>
+component "beat\ncadence · single flight · gen" as BEAT <<app>>
+cloud "gh api graphql\none document" as GH <<cloud>>
+cloud "api.linear.app\none POST per token" as LIN <<cloud>>
+component "ghSnapshot · linSnapshot\ncopied per beat" as SNAP <<app>>
+component "metadata · ghosts · chips\nread the snapshots" as VIEW <<app>>
+
+DEMAND ARROW_MAIN BEAT : tick · early beat
+BEAT ARROW_CLOUD GH : aliases per PR, branch, search
+BEAT ARROW_CLOUD LIN : aliases per issue, list
+GH ARROW_MAIN SNAP : keepCards
+LIN ARROW_MAIN SNAP : issues · assigned
+SNAP ARROW_MAIN VIEW : beatEvent
+VIEW ARROW_MAIN DEMAND : cold keys
+
+note right of BEAT
+  **Every card reads; only the beat asks.**
+  60 s · 5 m after 3 idle m · rest after 15 m
+  · a live review keeps 60 s
+end note
+@enduml
