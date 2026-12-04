@@ -6,6 +6,8 @@
 ' covers: internal/dashboard/cards.go
 ' covers: internal/dashboard/model.go
 ' covers: internal/dashboard/view.go
+' covers: internal/dashboard/panes.go
+' covers: internal/dashboard/pr_status.go
 ' covers: internal/dashboard/data.go
 ' covers: internal/dashboard/prref_test.go
 ' covers: internal/choiceui/attach_confirm.go
@@ -14,6 +16,8 @@
 ' covers: internal/schedule/dashboard_job.go
 ' covers: internal/schedule/dashboard_job_test.go
 ' covers: cmd/proveo/schedule.go
+' covers: cmd/proveo/queue_run_test.go
+' covers: internal/schedule/runner.go
 '
 ' "cards like this are a dead-end; enter to attach shows it failed and nothing
 ' to attach, but no action is possible to either retry or cleanup" (2026-11-26,
@@ -61,6 +65,26 @@
 ' history checkpoints, so follow up resumes that conversation.
 ' JUDGEMENT: retry and clean up run without the terminal; follow up needs it.
 ' Jobs from the schedule file never offer clean up: the file owns them.
+' SETTLED LIVE (2026-12-02, "There are cases like claudecode-conn-123-s-
+' c8d7c14f0d where the cleanup option isn't available, why?"). MEASURED: job
+' claudecode-3632bf3c7cdd ended done on 2026-11-30 and removed its sandbox; a
+' follow up on 2026-12-01 started proveo-run-claudecode-024957, which still
+' idled at Claude's prompt a day later, sandbox up, after PR #4009 merged. A
+' live session makes the card Running · ↵ attach, never ended, and drop refused
+' it. Chosen: "x ends session". A live card offers x clean up when canCleanUp
+' holds and every PR it speaks for merged or closed (settledState: the review
+' run's PR, else its branches' PRs; a stack is open PRs, so never). The danger
+' confirm adds "Ends the agent in tmux session <s>, /exit first": the follow-up
+' run's session, else the job's proveo-sched-<job>. It runs
+' `proveo schedule drop <id> [--stop] --end-session`. Open PRs keep the old
+' rule. NOT CHOSEN: a hint to exit by hand; x on every live card; no change.
+' END SESSION: drop's --end-session ends each live session through StopAgent,
+' the budget's gentle stop: C-c, /exit, Enter, 90 s; then SIGTERM to the pane's
+' command, 60 s; then kill-session. `proveo run` tears down on a SIGTERM or
+' SIGHUP like a normal exit (work home, resume state, sandbox removed), and it
+' leaves early only once the running step ends. Drop then removes what is left,
+' work home first. A session that outlives the stop refuses the drop. Without
+' --end-session a live session refuses as before.
 title Ended runs — follow up, retry or clean up
 
 state "Attention required\nended run · not running" as ENDED
@@ -69,8 +93,11 @@ state "Running\nproveo-run-<agent>-<hex>\n↵ attaches" as LIVE
 state "Queued\nschedule retry" as QUEUED
 state "Clean up card\nnames what goes" as CLEAN
 state "Gone\nghost again for a review" as GONE
+state "Running · live session\nevery PR merged or closed" as SETTLED
 
 ENDED --> CONFIRM : ↵ · s with a report (has instance)
+SETTLED --> CLEAN : x (dashboard job · lone instance)
+CLEAN --> GONE : Clean up · --end-session\n/exit, SIGTERM, kill
 CONFIRM --> LIVE : Follow up
 ENDED --> QUEUED : r (failed · not-ready)
 ENDED --> CLEAN : x (dashboard job · lone instance)

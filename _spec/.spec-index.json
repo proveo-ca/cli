@@ -2579,11 +2579,14 @@
         "internal/dashboard/guest.go",
         "internal/dashboard/items.go",
         "internal/dashboard/model.go",
+        "internal/dashboard/panes.go",
+        "internal/dashboard/pr_status.go",
         "internal/dashboard/prref_test.go",
         "internal/dashboard/sandbox_reads.go",
         "internal/dashboard/view.go",
         "internal/schedule/dashboard_job.go",
-        "internal/schedule/dashboard_job_test.go"
+        "internal/schedule/dashboard_job_test.go",
+        "internal/schedule/runner.go"
       ],
       "fingerprint": null
     },
@@ -2831,7 +2834,9 @@
         "internal/dashboard/deck.go",
         "internal/dashboard/model.go",
         "e2e/dashboard_heartbeat_tmux_test.go",
-        "e2e/dashboard_review_base_tmux_test.go"
+        "e2e/dashboard_review_base_tmux_test.go",
+        "internal/dashboard/ended_test.go",
+        "e2e/dashboard_pr_state_tmux_test.go"
       ],
       "fingerprint": null
     }

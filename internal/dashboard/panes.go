@@ -98,6 +98,9 @@ func (p tasksPane) hints(add func(k, action string)) {
 		add("↵", "Follow up")
 	case t.Live:
 		add("↵", "Attach")
+		if m.liveCleanUp(t) {
+			add("x", "clean up")
+		}
 	}
 	if t.ID != "" {
 		action := "See details"
