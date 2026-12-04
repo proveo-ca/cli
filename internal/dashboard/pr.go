@@ -51,6 +51,27 @@ func (p prInfo) label() string {
 	return fmt.Sprintf("#%d · %s", p.Number, state)
 }
 
+// stateWord is "merged", "closed" or "open" in its state's tone; "" while the state is unknown.
+func (p prInfo) stateWord() string {
+	switch p.State {
+	case "MERGED":
+		return successText.Render("merged")
+	case "CLOSED":
+		return muted.Render("closed")
+	case "OPEN":
+		return brand.Render("open")
+	}
+	return ""
+}
+
+// allPRs is every PR the task's branches have, else the one PR read.
+func (meta taskMetadata) allPRs() []prInfo {
+	if len(meta.prs) == 0 && meta.pr.Number != 0 {
+		return []prInfo{meta.pr}
+	}
+	return meta.prs
+}
+
 // ghPath says whether gh is installed.
 var ghPath = func() error { _, err := exec.LookPath("gh"); return err }
 

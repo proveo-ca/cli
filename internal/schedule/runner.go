@@ -517,20 +517,20 @@ func watch(home, name, entry, transcript string, j Job, run TmuxRunner, notify f
 				return endedEarly(finish, transcript)
 			}
 			took := compact(time.Since(started).Round(time.Minute))
-			return finish("done", "report written after "+took+"; "+stopAgent(sess, "stopped early"))
+			return finish("done", "report written after "+took+"; "+StopAgent(sess, "stopped early"))
 		}
 		time.Sleep(budgetPoll)
 	}
-	return finish("budget", stopAgent(sess, "stopped at "+compact(budget)))
+	return finish("budget", StopAgent(sess, "stopped at "+compact(budget)))
 }
 
 func isolatedReportDir(transcript string) string {
 	return strings.TrimSuffix(transcript, ".log") + ".handoff"
 }
 
-// stopAgent ends a run at its budget, gentlest first: interrupt the turn and /exit, then
+// StopAgent ends a run at its budget or for a clean up, gentlest first: interrupt the turn and /exit, then
 // SIGTERM the pane's command so `proveo run` tears its sandbox down, then kill the session.
-func stopAgent(sess *TmuxSession, why string) string {
+func StopAgent(sess *TmuxSession, why string) string {
 	if !sess.Alive() {
 		return why + "; the agent had already exited"
 	}

@@ -117,7 +117,8 @@ skinparam noteTextAlignment left
 ' "The item list having only 2 rows seems too bland. I'd like a presentation
 ' more akin to a card; similar to the way sbx does it": each task is a rounded
 ' card (internal/dashboard/cards.go): the phase as a chip on the top edge, the
-' status glyph and title, a divider, agent · ticket · every PR (#3975 #3974),
+' status glyph and title, a divider, agent · ticket · every PR with its state
+' word (#3975 open #3974 merged; bare numbers when they do not fit),
 ' then "ticket 3d - PR 7h" (Linear createdAt, the oldest PR's createdAt; the
 ' task's age when neither is known), then the resources layer: the sandbox and
 ' its last sample on two surface-tone rows, then the keys, lit on the selected

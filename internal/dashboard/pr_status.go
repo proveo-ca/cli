@@ -226,6 +226,58 @@ func approvers(vs []prVerdict) []string {
 	return all
 }
 
+var closedChip = chipStyle.Foreground(hexColor(ui.ColorMuted))
+
+// settledState is how the PRs a task card speaks for ended: MERGED when none is open and one merged, CLOSED when every
+// one closed unmerged; "" while one is open, its state is unknown, or no PR is known. A stack is open PRs.
+func (m *dashModel) settledState(t Task) string {
+	var states []string
+	switch _, isReview := reviewPR(t); {
+	case isReview:
+		if p, ok := m.beat.gh.pull(t.Ticket); ok {
+			states = append(states, p.State)
+		}
+	case len(m.stackFor(t)) > 1:
+		return ""
+	default:
+		for _, p := range m.metadata[metadataKey(t)].allPRs() {
+			states = append(states, p.State)
+		}
+	}
+	settled := ""
+	for _, s := range states {
+		switch s {
+		case "MERGED":
+			settled = s
+		case "CLOSED":
+			settled = firstNonEmpty(settled, s)
+		default:
+			return ""
+		}
+	}
+	return settled
+}
+
+// settledChip rides a card's top edge once its PRs settled: Merged, or Closed when none merged.
+func (m *dashModel) settledChip(state string) string {
+	text, style := "Merged", approvedChip
+	if state == "CLOSED" {
+		text, style = "Closed", closedChip
+	}
+	if m.glyphs == ui.GlyphsASCII || m.glyphs == ui.GlyphsOff {
+		return muted.Render("[" + text + "]")
+	}
+	return style.Render(" " + text + " ")
+}
+
+// taskChip is a task card's edge chip: how its PRs settled, else what their reviewers decided.
+func (m *dashModel) taskChip(t Task) string {
+	if s := m.settledState(t); s != "" {
+		return m.settledChip(s)
+	}
+	return m.verdictChip(m.taskVerdicts(t)...)
+}
+
 // reviewChip rides a review request's top edge when someone already reviewed it: changes requested before an approval.
 func (m *dashModel) reviewChip(r ReviewRequest) string {
 	return m.verdictChip(prVerdict{r.Decision, r.Reviews})
@@ -247,12 +299,7 @@ func (m *dashModel) taskVerdicts(t Task) []prVerdict {
 		}
 		return out
 	}
-	meta := m.metadata[metadataKey(t)]
-	prs := meta.prs
-	if len(prs) == 0 && meta.pr.Number != 0 {
-		prs = []prInfo{meta.pr}
-	}
-	for _, p := range prs {
+	for _, p := range m.metadata[metadataKey(t)].allPRs() {
 		if p.State != "CLOSED" {
 			out = append(out, prVerdict{p.Review, p.Reviews})
 		}

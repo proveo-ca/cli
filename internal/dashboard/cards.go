@@ -160,7 +160,9 @@ func (m *dashModel) taskCard(i int, t Task, w int) []string {
 		who = append(who, s)
 	}
 	if s := safeText(m.ticketFor(t)); s != "" {
-		who = append(who, linked(m.ticketURL(t), s))
+		if state, chipped := m.ticketPRState(t); !chipped {
+			who = append(who, strings.TrimSpace(linked(m.ticketURL(t), s)+" "+state))
+		}
 	}
 	work := strings.Join(who, muted.Render(" · "))
 	if prs := m.prChips(t, inner-ansi.StringWidth(work)-3); prs != "" {
@@ -193,15 +195,31 @@ func (m *dashModel) taskCard(i int, t Task, w int) []string {
 	if strings.EqualFold(chip, m.groupLabel(t)) || (chip == "Working" && m.groupOf(t) != taskGroup(t.State)) {
 		chip = ""
 	}
-	return m.cardFrame(body, w, m.chip(chip), selected, m.verdictChip(m.taskVerdicts(t)...))
+	return m.cardFrame(body, w, m.chip(chip), selected, m.taskChip(t))
 }
 
-// prChips are the task's PRs as linked numbers in their state's tone, as many as fit room, then +N.
+// ticketPRState is the state word of the PR the ticket label names as #N; chipped when a PR chip names that PR already.
+func (m *dashModel) ticketPRState(t Task) (word string, chipped bool) {
+	if !strings.Contains(t.Ticket, "/pull/") || !strings.HasPrefix(m.ticketFor(t), "#") {
+		return "", false
+	}
+	if slices.ContainsFunc(m.metadata[metadataKey(t)].allPRs(), func(p prInfo) bool { return prKey(p.URL) == prKey(t.Ticket) }) {
+		return "", true
+	}
+	p, _ := m.beat.gh.pull(t.Ticket)
+	return prInfo{State: p.State}.stateWord(), false
+}
+
+// prChips are the task's PRs as linked numbers, each with its state word when every one fits room with its word;
+// otherwise the numbers alone, as many as fit, then +N.
 func (m *dashModel) prChips(t Task, room int) string {
-	meta := m.metadata[metadataKey(t)]
-	prs := meta.prs
-	if len(prs) == 0 && meta.pr.Number != 0 {
-		prs = []prInfo{meta.pr}
+	prs := m.metadata[metadataKey(t)].allPRs()
+	var worded []string
+	for _, p := range prs {
+		worded = append(worded, strings.TrimSpace(prNumber(p)+" "+p.stateWord()))
+	}
+	if out := strings.Join(worded, " "); ansi.StringWidth(out) <= room {
+		return out
 	}
 	var out string
 	for i, p := range prs {
@@ -319,7 +337,11 @@ func (m *dashModel) cardActions(t Task, selected bool, w ...int) string {
 	case m.groupOf(t) == 1:
 		actions = append([]action{{"↵", "follow up"}}, actions...)
 	case t.Live:
-		actions = append([]action{{"↵", "attach"}}, actions...)
+		lead := []action{{"↵", "attach"}}
+		if m.liveCleanUp(t) {
+			lead = append(lead, action{"x", "clean up"})
+		}
+		actions = append(lead, actions...)
 	}
 	if m.freshReady(t) {
 		actions = append(actions, action{"e", "Fresh"})

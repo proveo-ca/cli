@@ -11,6 +11,7 @@ import (
 
 	"github.com/proveo-ca/proveo/internal/activity"
 	"github.com/proveo-ca/proveo/internal/choiceui"
+	"github.com/proveo-ca/proveo/internal/schedule"
 )
 
 // endedRun is an Attention card whose agent no longer runs: no session to attach to, and either no guest or a job
@@ -44,6 +45,22 @@ func canRetry(t Task) bool { return t.Job != "" && (t.Outcome == "failed" || t.O
 // canCleanUp is true for what `proveo schedule drop` forgets: a job the dashboard made, or an instance no job owns.
 func canCleanUp(t Task) bool {
 	return t.DashboardJob || (t.Job == "" && t.Instance != "" && t.ID == t.Instance)
+}
+
+// liveCleanUp is true for a live run that clean up may end: one canCleanUp forgets, whose PRs all merged or closed.
+func (m *dashModel) liveCleanUp(t Task) bool {
+	return t.Live && t.Review == nil && canCleanUp(t) && m.settledState(t) != ""
+}
+
+// agentSession is the host tmux session a live task's agent runs in: its follow-up run's, else its job's.
+func agentSession(t Task) string {
+	if t.Session != "" {
+		return t.Session
+	}
+	if t.Job != "" {
+		return schedule.SessionName(t.Job)
+	}
+	return ""
 }
 
 // followUpArgs resume t's conversation in its own instance; a review keeps its read-only shares.
@@ -106,12 +123,17 @@ func (m *dashModel) retry(t Task) tea.Cmd {
 	return tea.Batch(m.scheduleCmd(t.ID, "retry", "retry", t.Job), m.loadTick())
 }
 
-// openCleanUp asks before `proveo schedule drop` forgets the ended run, naming what goes and what stays.
+// openCleanUp asks before `proveo schedule drop` forgets the ended run, or ends the live one whose PRs settled, naming
+// what goes and what stays.
 func (m *dashModel) openCleanUp(t Task) {
-	if !m.endedRun(t) || !canCleanUp(t) || m.ending[t.ID] {
+	live := m.liveCleanUp(t)
+	if !live && (!m.endedRun(t) || !canCleanUp(t)) || m.ending[t.ID] {
 		return
 	}
 	var lines []string
+	if live {
+		lines = append(lines, "Ends     the agent in tmux session "+safeText(agentSession(t))+", /exit first")
+	}
 	if t.Sandbox != "" {
 		lines = append(lines, "Removes  sandbox "+safeText(t.Sandbox)+", after its work comes home")
 	}
@@ -135,6 +157,9 @@ func (m *dashModel) openCleanUp(t Task) {
 		args := []string{"drop", id}
 		if t.Guest {
 			args = append(args, "--stop")
+		}
+		if live {
+			args = append(args, "--end-session")
 		}
 		return tea.Batch(m.scheduleCmd(t.ID, "clean up", args...), m.loadTick())
 	})
