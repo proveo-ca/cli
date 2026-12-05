@@ -56,6 +56,7 @@ func TestCloneModeLandsTheCloneAndLiftsTheOutputDir(t *testing.T) {
 		"PROVEO_HOME="+home,
 		"PROVEO_STATE_ROOT="+t.TempDir(),
 		"PROVEO_AUTO_INSTALL_TOOLS=false",
+		"PROVEO_SCHEDULE=1",
 		// Clone is the default on sbx; said explicitly so a changed default cannot
 		// turn this into a test of the mounted-checkout path.
 		proveoBin, "run", target, "--clone", "--input", work,

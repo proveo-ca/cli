@@ -67,6 +67,8 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 '                     fixtures' private tmux servers before exiting with 130.
 '                     TestDashboardTmuxClosesOnInterrupt signals the test
 '                     binary and checks its exit status and socket cleanup.
+'                     Shared kit fixtures use the scheduled credential path
+'                     so sbx create can run unattended inside a tmux test.
 ' HISTORY, 2026-11-12 to 2026-11-17: test-go wrote cov/unit, a coverage task
 ' waited for it (`mise run -c test-go ::: coverage`), and test-go-e2e ran the
 ' e2e line without test-images. DECIDED 2026-11-17: one test task owns the

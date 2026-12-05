@@ -121,7 +121,7 @@ func launchKitWithExisting(t *testing.T, proveoBin, target, dir string, env []st
 	before, _ := sbxSandboxNames()
 	delete(before, existing)
 	sess := schedule.NewTmux(fmt.Sprintf("proveo-kit-%s-%d", target, time.Now().UnixNano()), nil)
-	cmd := append([]string{"env", "PROVEO_WIZARD=off", "PROVEO_MOUNT_GH_CONFIG=0"}, env...)
+	cmd := append([]string{"env", "PROVEO_WIZARD=off", "PROVEO_MOUNT_GH_CONFIG=0", "PROVEO_SCHEDULE=1"}, env...)
 	cmd = append(cmd, proveoBin, "run", target, "--credentials", "forward", "--input", dir)
 	if err := sess.Start(220, 50, append(cmd, extra...)...); err != nil {
 		t.Fatalf("start proveo run %s: %v", target, err)

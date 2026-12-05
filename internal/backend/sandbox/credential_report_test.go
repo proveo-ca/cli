@@ -2,14 +2,53 @@ package sandbox
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/creack/pty"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/proveo-ca/proveo/internal/sbx"
 )
+
+func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
+	master, tty, err := pty.Open()
+	if err != nil {
+		t.Skipf("open PTY: %v", err)
+	}
+	t.Cleanup(func() { _ = master.Close() })
+	t.Cleanup(func() { _ = tty.Close() })
+	oldStdin := os.Stdin
+	os.Stdin = tty
+	t.Cleanup(func() { os.Stdin = oldStdin })
+
+	bin := t.TempDir()
+	result := filepath.Join(bin, "stdin")
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("PROVEO_TEST_SBX_STDIN_RESULT", result)
+	script := "#!/bin/sh\nif [ -t 0 ]; then echo tty; else echo unattended; fi > \"$PROVEO_TEST_SBX_STDIN_RESULT\"\n"
+	if err := os.WriteFile(filepath.Join(bin, sbx.Binary), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ schedule, want string }{
+		{schedule: "", want: "tty"},
+		{schedule: "1", want: "unattended"},
+	} {
+		t.Run(tc.want, func(t *testing.T) {
+			t.Setenv("PROVEO_SCHEDULE", tc.schedule)
+			if err := createSandbox(sbx.RunConfig{Name: "probe"}); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(result)
+			if err != nil || strings.TrimSpace(string(got)) != tc.want {
+				t.Fatalf("sbx create stdin = %q, %v, want %q", got, err, tc.want)
+			}
+		})
+	}
+}
 
 func upstreamOpenAI() sbx.CapabilityV3 {
 	return sbx.CapabilityV3{Type: sbx.CapCredential, Optional: true, Config: map[string]any{

@@ -40,6 +40,8 @@ skinparam noteTextAlignment left
 ' covers: packages/lib/proveo-await-seed
 ' covers: internal/contract/seed_shares_test.go
 ' covers: e2e/clone_test.go (TestCloneCarriesAGitignoredSymlinkedDotEnv, TestCloneLiftsTrackedSpecEdits)
+' Clone fixtures run with scheduled credential handling. They can probe
+' the guest through tmux while sbx create runs without an approval prompt.
 ' covers: internal/backend/sandbox/clone_carry_test.go
 ' covers: internal/backend/sandbox/launch_receipt.go (retireSandbox, sandboxClone)
 '   the failure it exists to avoid . _spec/internal/sbx/virtiofs-cwd-invalidation.puml
