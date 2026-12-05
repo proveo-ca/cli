@@ -49,9 +49,6 @@ func codexHistoryTool(t *testing.T) (string, string) {
 
 func TestCodexSQLiteRoundTripPreservesWALAndRejectsStalePublish(t *testing.T) {
 	node, helper := codexHistoryTool(t)
-	if _, err := exec.LookPath("flock"); err != nil {
-		t.Skip("flock is unavailable")
-	}
 	host, first, stale, fresh := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
 	invoke := func(mode, guest string) (string, error) {
 		out, err := exec.Command(node, "--disable-warning=ExperimentalWarning", helper, mode, host, guest).CombinedOutput()
@@ -90,7 +87,7 @@ process.stdin.resume();
 		t.Fatalf("SQLite fixture did not start: %q, %v", ready, err)
 	}
 	must("save", first)
-	orphan := filepath.Join(host, ".proveo-sqlite", "generation-interrupted")
+	orphan := filepath.Join(host, ".proveo-sqlite", "v2", "generation-interrupted")
 	if err := os.Mkdir(orphan, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -105,14 +102,44 @@ console.log(db.prepare("SELECT turn FROM history").get().turn);
 	if out, err := read.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "12" {
 		t.Fatalf("lost the committed WAL row: %v\n%s", err, out)
 	}
+	legacyHome := t.TempDir()
+	legacyStore := filepath.Join(legacyHome, ".proveo-sqlite")
+	legacyGeneration := filepath.Join(legacyStore, "generation-from-v1")
+	if err := os.MkdirAll(legacyGeneration, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(legacyGeneration, "thread_history_1.sqlite"), mustRead(t, freshDB))
+	writeFile(t, filepath.Join(legacyStore, "current"), []byte("generation-from-v1"))
+	migrated := t.TempDir()
+	for _, mode := range []string{"restore", "save"} {
+		if out, err := exec.Command(node, "--disable-warning=ExperimentalWarning", helper, mode, legacyHome, migrated).CombinedOutput(); err != nil {
+			t.Fatalf("migrate v1 (%s): %v\n%s", mode, err, out)
+		}
+	}
+	if got := mustRead(t, filepath.Join(legacyStore, "current")); string(got) != "generation-from-v1" {
+		t.Fatal("v2 publication changed the v1 pointer")
+	}
+	migratedPointer := filepath.Join(legacyStore, "v2", "current")
+	published := mustRead(t, migratedPointer)
+	if len(published) == 0 {
+		t.Fatal("v2 publication omitted a migrated snapshot")
+	}
+	if err := os.Mkdir(filepath.Join(legacyStore, "v2", "publish-lock"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command(node, "--disable-warning=ExperimentalWarning", helper, "save", legacyHome, migrated).CombinedOutput()
+	if err == nil || !bytes.Contains(out, []byte("publication lock held at")) ||
+		!bytes.Equal(published, mustRead(t, migratedPointer)) {
+		t.Fatalf("contended publication: %v\n%s", err, out)
+	}
 	if err := os.WriteFile(filepath.Join(stale, "thread_history_1.sqlite"), mustRead(t, freshDB), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	pointer := filepath.Join(host, ".proveo-sqlite", "current")
+	pointer := filepath.Join(host, ".proveo-sqlite", "v2", "current")
 	before := mustRead(t, pointer)
-	out, err := invoke("save", stale)
-	if err == nil || !strings.Contains(out, "validated snapshot retained at") {
-		t.Fatalf("stale save: %v\n%s", err, out)
+	staleOut, err := invoke("save", stale)
+	if err == nil || !strings.Contains(staleOut, "validated snapshot retained at") {
+		t.Fatalf("stale save: %v\n%s", err, staleOut)
 	}
 	if !bytes.Equal(before, mustRead(t, pointer)) {
 		t.Fatal("stale save changed the published generation")
@@ -190,9 +217,6 @@ func TestCodexStagedResumePreservesCorruptOriginal(t *testing.T) {
 
 func installCodexHistoryTool(t *testing.T) string {
 	t.Helper()
-	if _, err := exec.LookPath("flock"); err != nil {
-		t.Skip("flock is unavailable")
-	}
 	_, helper := codexHistoryTool(t)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "proveo-codex-history"), mustRead(t, helper), 0o700); err != nil {
@@ -234,14 +258,15 @@ proveo-codex-history restore "$shared" "$guest"
 	}()
 	go func() {
 		out, code, ok := first.try(prelude+`
-flock -w 10 "$shared/.proveo-sqlite/publish-lock" bash -c '
-  touch "$1/locked"
-  for ((i=0; i<400; i++)); do
-    if test -f "$1/release"; then exit 0; fi
-    sleep 0.1
-  done
-  exit 1
-' bash "$shared"
+lock="$shared/.proveo-sqlite/v2/publish-lock"
+mkdir "$lock"
+trap 'rmdir "$lock"' EXIT
+touch "$shared/locked"
+for ((i=0; i<400; i++)); do
+  if test -f "$shared/release"; then exit 0; fi
+  sleep 0.1
+done
+exit 1
 `, time.Minute)
 		if !ok || code != 0 {
 			owner <- out
@@ -266,12 +291,9 @@ if result=$(proveo-codex-history save "$shared" "$guest" 2>&1); then
   exit 1
 fi
 printf '%s\n' "$result" | grep -F 'validated snapshot retained at'
-test ! -e "$shared/.proveo-sqlite/current"
+printf '%s\n' "$result" | grep -F 'publication lock held at'
+test ! -e "$shared/.proveo-sqlite/v2/current"
 touch "$shared/release"
-for ((i=0; i<100; i++)); do
-  if flock -n "$shared/.proveo-sqlite/publish-lock" true; then break; fi
-  sleep 0.2
-done
 proveo-codex-history save "$shared" "$guest"
 `)
 	select {

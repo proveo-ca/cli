@@ -195,6 +195,8 @@ skinparam noteTextAlignment left
 ' pin that.
 ' The requested verified series are now {0.49, 0.50, 0.51, 0.53, 0.54}.
 ' The major.minor match includes 0.54 release candidates. 0.52 still warns.
+' Fedora sbx 0.54.0 passed the Codex staged-resume sandbox probe. The same run
+' exposed a guest-local history publication lock and a separate disk admission refusal.
 ' Unit and CLI tests verify warning behavior with reported version strings.
 ' [Unverified] Live runtime compatibility for the three added series.
 '

@@ -4,7 +4,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
+const { setTimeout: delay } = require('node:timers/promises');
 const { createInterface } = require('node:readline');
 const { DatabaseSync, backup } = require('node:sqlite');
 
@@ -104,11 +105,32 @@ function current(store) {
   return value;
 }
 
+function restoreSource(host, store, base) {
+  if (base !== 'legacy') return path.join(store, base);
+  const previousStore = path.dirname(store);
+  const previous = current(previousStore);
+  return previous === 'legacy' ? host : path.join(previousStore, previous);
+}
+
+async function acquirePublicationLock(lock) {
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    try {
+      fs.mkdirSync(lock, { mode: 0o700 });
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (Date.now() >= deadline) throw new Error(`publication lock held at ${lock}`);
+    }
+    await delay(100);
+  }
+}
+
 async function save(host, guest, store) {
   const base = optionalText(path.join(guest, baselineFile));
   const hasDatabases = databases(guest).length > 0;
   if (base === null) {
-    if (!hasDatabases && current(store) === 'legacy' && databases(host).length === 0) return;
+    if (!hasDatabases && databases(restoreSource(host, store, current(store))).length === 0) return;
     throw new Error('this guest has no verified SQLite restore baseline; its history stays in the sandbox');
   }
   if (!hasDatabases) return;
@@ -119,12 +141,16 @@ async function save(host, guest, store) {
     fs.rmSync(staged, { recursive: true });
     throw error;
   }
-  const result = spawnSync('flock', ['-w', '5', path.join(store, 'publish-lock'),
-    process.execPath, ...process.execArgv, __filename, 'publish', host, guest, path.basename(staged), base],
-  { encoding: 'utf8' });
-  if (result.status !== 0) {
-    const detail = result.stderr?.trim() || result.error?.message || 'could not acquire the publication lock';
-    throw new Error(`${detail}; validated snapshot retained at ${staged}`);
+  const lock = path.join(store, 'publish-lock');
+  try {
+    await acquirePublicationLock(lock);
+    try {
+      publish(guest, store, path.basename(staged), base);
+    } finally {
+      fs.rmdirSync(lock);
+    }
+  } catch (error) {
+    throw new Error(`${error.message}; validated snapshot retained at ${staged}`, { cause: error });
   }
 }
 
@@ -150,7 +176,7 @@ async function restore(host, guest, store) {
     return;
   }
   const base = current(store);
-  const source = base === 'legacy' ? host : path.join(store, base);
+  const source = restoreSource(host, store, base);
   const staged = fs.mkdtempSync(path.join(guest, '.proveo-sqlite-restore-'));
   const installed = [];
   try {
@@ -253,8 +279,9 @@ async function recover(host, guest, store, thread, source = 'rollout') {
   try {
     if (source === 'snapshot') {
       const base = current(store);
-      if (base === 'legacy') throw new Error('no published SQLite generation');
-      await snapshot(path.join(store, base), stage);
+      const snapshotSource = restoreSource(host, store, base);
+      if (snapshotSource === host) throw new Error('no published SQLite generation');
+      await snapshot(snapshotSource, stage);
     }
     const config = path.join(guest, 'config.toml');
     if (fs.existsSync(config)) {
@@ -275,16 +302,15 @@ async function recover(host, guest, store, thread, source = 'rollout') {
 
 async function main() {
   const [mode, host, guest, thread, source] = process.argv.slice(2);
-  if (!host || !guest || !['save', 'restore', 'recover', 'publish'].includes(mode)) {
+  if (!host || !guest || !['save', 'restore', 'recover'].includes(mode)) {
     throw new Error('usage: history-state.cjs save|restore|recover host-codex-home guest-codex-home [thread] [rollout|snapshot]');
   }
-  const store = path.join(host, '.proveo-sqlite');
+  const store = path.join(host, '.proveo-sqlite', 'v2');
   fs.mkdirSync(guest, { recursive: true, mode: 0o700 });
   fs.mkdirSync(store, { recursive: true, mode: 0o700 });
   if (mode === 'save') await save(host, guest, store);
   else if (mode === 'restore') await restore(host, guest, store);
-  else if (mode === 'recover') await recover(host, guest, store, thread, source);
-  else publish(guest, store, thread, source);
+  else await recover(host, guest, store, thread, source);
 }
 
 main().catch(error => {
