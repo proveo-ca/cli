@@ -27,7 +27,7 @@ func TestE2EMainPrintsThePassesItWouldRun(t *testing.T) {
 	if code := run(args, noEnv, ".", &stdout, &stderr, neverPick(t)); code != 0 {
 		t.Fatalf("run(%q) = %d; stderr:\n%s", args, code, stderr.String())
 	}
-	want := "# suite\nPROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -tags=e2e ./e2e/ -count=1 -timeout 150m -run TestHello\n" +
+	want := "# suite\nPROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -v -tags=e2e ./e2e/ -count=1 -timeout 150m -run TestHello\n" +
 		"# idle\nPROVEO_IDLE_TEST=1 PROVEO_IDLE_TARGETS=cursor PROVEO_IDLE_FOR=45s go test -tags=e2e -count=1 -timeout 30m ./e2e/ -run=^TestAgentSurvivesIdleAtPrompt$ -v\n" +
 		"# ladder:cursor\nPROVEO_LADDER_TEST=1 PROVEO_LADDER_TARGET=cursor go test -tags=e2e -count=1 -timeout 30m ./e2e/ -run=^TestSandboxLadder$ -v\n"
 	if stdout.String() != want {

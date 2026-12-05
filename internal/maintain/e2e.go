@@ -62,7 +62,7 @@ func E2EPlan(o E2EOptions) ([]E2EPass, error) {
 			timeout = "150m"
 		}
 		timeout = cmp.Or(strings.TrimSpace(getenv("PROVEO_TEST_GO_TIMEOUT")), timeout)
-		suite.Argv = []string{"go", "test", "-tags=e2e", "./e2e/", "-count=1", "-timeout", timeout}
+		suite.Argv = []string{"go", "test", "-v", "-tags=e2e", "./e2e/", "-count=1", "-timeout", timeout}
 		if o.Run != "" {
 			suite.Argv = append(suite.Argv, "-run", o.Run)
 		}

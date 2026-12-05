@@ -36,11 +36,11 @@ func plan(t *testing.T, o E2EOptions) []E2EPass {
 func TestE2EPlanRunsTheSuiteAloneByDefault(t *testing.T) {
 	t.Parallel()
 	ps := plan(t, E2EOptions{})
-	if len(ps) != 1 || ps[0].String() != "go test -tags=e2e ./e2e/ -count=1 -timeout 45m" {
+	if len(ps) != 1 || ps[0].String() != "go test -v -tags=e2e ./e2e/ -count=1 -timeout 45m" {
 		t.Errorf("a bare e2e plans %q, want the ungated suite at 45m", ps)
 	}
 	ps = plan(t, E2EOptions{Run: "TestHello", Ladder: true, Toolchain: true})
-	if got := ps[0].String(); got != "PROVEO_TOOLCHAIN_TEST=1 go test -tags=e2e ./e2e/ -count=1 -timeout 45m -run TestHello" {
+	if got := ps[0].String(); got != "PROVEO_TOOLCHAIN_TEST=1 go test -v -tags=e2e ./e2e/ -count=1 -timeout 45m -run TestHello" {
 		t.Errorf("suite with -toolchain -run = %q", got)
 	}
 	for _, p := range ps[1:] {
@@ -60,7 +60,7 @@ func TestE2EPlanFullIsTheSilentDeathGate(t *testing.T) {
 	if got := names(ps); !slices.Equal(got, want) {
 		t.Fatalf("--full plans %q, want %q: one process per pass, every ladder def in its own", got, want)
 	}
-	if got := ps[0].String(); got != "PROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -tags=e2e ./e2e/ -count=1 -timeout 150m" {
+	if got := ps[0].String(); got != "PROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -v -tags=e2e ./e2e/ -count=1 -timeout 150m" {
 		t.Errorf("--full suite = %q, want both gates on at 150m", got)
 	}
 	idle := ps[1]
