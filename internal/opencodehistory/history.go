@@ -51,6 +51,9 @@ func Run(mode string, in io.Reader, out, stderr io.Writer, env func(string) stri
 }
 
 func present(db string) (int, error) {
+	if !filepath.IsAbs(db) {
+		return 0, errors.New("the OpenCode history store path is not absolute")
+	}
 	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
 		if _, err := os.Lstat(db + suffix); err == nil {
 			return 0, nil

@@ -397,6 +397,36 @@ func TestRemoveKeptAllowsVerifiedEmptyOpenCodeEngine(t *testing.T) {
 	}
 }
 
+func TestRemoveKeptStopsTheOpenCodeEngineRebootedByItsSave(t *testing.T) {
+	for _, replaced := range []bool{false, true} {
+		t.Run(fmt.Sprintf("replaced=%t", replaced), func(t *testing.T) {
+			engine := newFakeEngine(t, true)
+			dir := keptStore(t, ocEngine)
+			row := sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"}
+			listing(t, true, row)
+			listSandboxes = listingFrom(func() ([]sbx.Listed, bool) {
+				log := engine.log()
+				current := row
+				if strings.LastIndex(log, "proveo_sync_config save") > strings.LastIndex(log, "stop "+ocEngine) {
+					current.Status = "running"
+					if replaced {
+						current.ID = "another-engine"
+					}
+				}
+				return []sbx.Listed{current}, true
+			})
+			err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false, RemoveOptions{DiscardOpenCodeHistory: true})
+			if replaced {
+				if err == nil || !engine.exists() || strings.Contains(engine.log(), "stop "+ocEngine) {
+					t.Fatalf("replacement was touched: %v\n%s", err, engine.log())
+				}
+			} else if err != nil || engine.exists() || !strings.Contains(engine.log(), "stop "+ocEngine) {
+				t.Fatalf("rebooted engine was not stopped and removed: %v\n%s", err, engine.log())
+			}
+		})
+	}
+}
+
 func TestAFailedEntryWriteAfterARemovalIsTheOneClosingLine(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root writes through a read-only directory")

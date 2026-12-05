@@ -94,7 +94,7 @@ func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool,
 			return notRemoved(name, errors.New("OpenCode engine identity is unavailable"), "retry once sbx reports its engine ID")
 		}
 		if !opts.DiscardOpenCodeHistory && !row.Running() {
-			if err := requireEmptyOpenCodeEngine(row); err != nil {
+			if err := probeStoppedOpenCodeEngine(row, report); err != nil {
 				return notRemoved(name, err, err.Error(), "keep the engine for reattach, or use --discard-opencode-history to delete its history and saved login")
 			}
 		}
@@ -142,25 +142,24 @@ func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool,
 			return notRemoved(name, err, err.Error())
 		}
 	}
-	report("sbx rm --force %s", name)
 	if i != nil {
 		if err := i.checkVM(); err != nil {
 			return notRemoved(name, err, err.Error())
 		}
 	}
 	if openCode {
-		if err := checkOpenCodeRemovalIdentity(row); err != nil {
+		if _, err := openCodeRemovalRunning(row); err != nil {
 			return notRemoved(name, err, err.Error())
 		}
 		if !opts.DiscardOpenCodeHistory {
-			if err := requireEmptyOpenCodeEngine(row); err != nil {
+			if err := probeStoppedOpenCodeEngine(row, report); err != nil {
 				return notRemoved(name, err, err.Error(), "keep the engine for reattach, or use --discard-opencode-history to delete its history and saved login")
 			}
-			if err := checkOpenCodeRemovalIdentity(row); err != nil {
-				return notRemoved(name, err, err.Error())
-			}
+		} else if err := stopOpenCodeForRemoval(row, report); err != nil {
+			return notRemoved(name, err, err.Error())
 		}
 	}
+	report("sbx rm --force %s", name)
 	if out, err := guestRun(sbx.RemoveArgs(name)...); err != nil && !sbx.NotFound(out) {
 		return notRemoved(name, fmt.Errorf("remove %s: %w: %s", name, err, strings.TrimSpace(out)),
 			"sbx rm: "+failure(err, out), "check `sbx ls`, then `proveo rm "+name+"` again")
@@ -191,20 +190,46 @@ func requireEmptyOpenCodeEngine(row sbx.Listed) error {
 	}
 }
 
-func checkOpenCodeRemovalIdentity(previous sbx.Listed) error {
-	rows, err := trustedListing()
+func probeStoppedOpenCodeEngine(row sbx.Listed, report func(string, ...any)) error {
+	probeErr := requireEmptyOpenCodeEngine(row)
+	return errors.Join(probeErr, stopOpenCodeForRemoval(row, report))
+}
+
+func stopOpenCodeForRemoval(row sbx.Listed, report func(string, ...any)) error {
+	running, err := openCodeRemovalRunning(row)
+	if err != nil || !running {
+		return err
+	}
+	report("sbx stop %s", row.Name)
+	if out, err := guestRun(sbx.StopArgs(row.Name)...); err != nil {
+		return fmt.Errorf("stop OpenCode engine before deletion: %s", failure(err, out))
+	}
+	running, err = openCodeRemovalRunning(row)
 	if err != nil {
 		return err
+	}
+	if running {
+		return errors.New("OpenCode engine is still running after stopping it")
+	}
+	return nil
+}
+
+func openCodeRemovalRunning(previous sbx.Listed) (bool, error) {
+	rows, err := trustedListing()
+	if err != nil {
+		return false, err
 	}
 	for _, row := range rows {
 		if row.Name == previous.Name && row.ID == previous.ID {
 			switch strings.ToLower(row.Status) {
+			case "running":
+				return true, nil
 			case "stopped", "created", "exited":
-				return nil
+				return false, nil
 			}
 		}
 	}
-	return errors.New("OpenCode engine identity or stopped state changed before deletion")
+	return false, errors.New("OpenCode engine identity or status could not be verified before deletion")
 }
 
 // saveKept saves the kept sandbox's resume state behind its live step; a failure is a ⚠ item in out
