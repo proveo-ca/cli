@@ -26,7 +26,6 @@ func TestCodexClipboardOnHostDesktop(t *testing.T) {
 	}
 	failSkipsWhenOptedIn(t, optIn)
 	requireHarness(t, "codex")
-	requireHarnessCredential(t, "codex")
 
 	switch runtime.GOOS {
 	case "linux":
@@ -51,6 +50,12 @@ func TestCodexClipboardOnHostDesktop(t *testing.T) {
 	}
 
 	key := hostEnvValue(t, "OPENAI_API_KEY")
+	if key == "" {
+		openAI := sbx.StoreEntries()["openai"]
+		if !openAI.APIKey && !openAI.OAuth {
+			t.Skip("set OPENAI_API_KEY or sign in to OpenAI through sbx for the headed Codex fixture")
+		}
+	}
 	t.Setenv("OPENAI_API_KEY", key)
 	home, work := t.TempDir(), t.TempDir()
 	seedCodexRollout(t, home)

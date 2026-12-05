@@ -56,6 +56,13 @@ proveo run codex --ls                # → codex resume (the picker)
 Run the image suite with `mise run test-images codex`
 (`PROVEO_TEST_CODEX_IMAGE=proveo/codex:local mise run test-images codex` pins the image under test).
 
+For the focused integration suite, build with `mise run build codex` and run
+`mise run e2e --no-images --run TestCodex codex`. The parser, daemon and
+recovery fixtures execute Codex inside the Proveo image. Live cases use sbx.
+The host Chrome test uses `chromedp/headless-shell:latest`. The desktop
+clipboard test requires an explicit opt-in because it replaces the host
+clipboard.
+
 ### Variants
 
 | Image | Base | Adds |

@@ -48,6 +48,9 @@
 ' retains its terminal, arguments and exit status. Host text-copy consent
 ' remains enforced by the sbx proxy. Headless and unattached runs keep their
 ' original environment. Real host clipboard delivery still needs a live attach.
+' The image records the resolved npm executable in codex-native before
+' exposing the wrapper on PATH. The image build checks the wrapper's version
+' command as the sandbox user. The install prefix can differ by base image.
 ' Controlled verification used the pinned AMD64 relay and native wl-copy
 ' through the launcher. A mock HTTP receiver got the exact text and attach ID.
 ' Native wl-paste also received the exact PNG bytes from a mock receiver

@@ -21,7 +21,7 @@ func TestCodexClipboardBridgeUsesItsOwnAttachSocket(t *testing.T) {
 	prefix := t.TempDir()
 	shim := filepath.Join(prefix, "lib", "proveo", "codex-bin", "codex")
 	bridge := filepath.Join(prefix, "lib", "proveo", "clipboard-bridge")
-	native := filepath.Join(prefix, "bin", "codex")
+	native := filepath.Join(prefix, "share", "npm-global", "bin", "codex")
 	shimBytes, err := os.ReadFile(filepath.Join(repoRoot(t), "defs", "codex", "codex-with-clipboard"))
 	if err != nil {
 		t.Fatal(err)
@@ -45,6 +45,9 @@ exit 7
 		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := os.Symlink(native, filepath.Join(filepath.Dir(shim), "codex-native")); err != nil {
+		t.Fatal(err)
 	}
 	for _, tc := range []struct {
 		name, session, arg, initialSocket string

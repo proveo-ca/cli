@@ -5,6 +5,7 @@ package e2e
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"os/exec"
@@ -180,51 +181,6 @@ test "$(cat "$fixture/.codex/thread_history_1.sqlite")" = '` + legacy + `'
 	}
 }
 
-func TestCodexStagedResumePreservesCorruptOriginal(t *testing.T) {
-	node, helper := codexHistoryTool(t)
-	if _, err := exec.LookPath("codex"); err != nil {
-		t.Skip("codex is unavailable")
-	}
-	home, guest := t.TempDir(), t.TempDir()
-	seedCodexRollout(t, home)
-	host := filepath.Join(home, ".codex")
-	original := filepath.Join(host, "thread_history_1.sqlite")
-	originalData := []byte("deliberately corrupt SQLite data")
-	writeFile(t, original, originalData)
-	if out, err := exec.Command(node, "--disable-warning=ExperimentalWarning", helper, "restore", host, guest).CombinedOutput(); err == nil {
-		t.Fatalf("corrupt legacy restore succeeded:\n%s", out)
-	}
-	out, err := exec.Command(node, "--disable-warning=ExperimentalWarning", helper, "recover", host, guest, recoveryThread).CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "with 1 turn(s)") {
-		t.Fatalf("resume probe: %v\n%s", err, out)
-	}
-	if !bytes.Equal(mustRead(t, original), originalData) {
-		t.Fatal("staged recovery modified the corrupt original")
-	}
-	_, staged, ok := strings.Cut(strings.TrimSpace(string(out)), "in staged Codex home ")
-	if !ok || !filepath.IsAbs(staged) {
-		t.Fatalf("no staged Codex home in %q", out)
-	}
-	fresh := t.TempDir()
-	restored, err := exec.Command(node, "--disable-warning=ExperimentalWarning", helper, "restore", staged, fresh).CombinedOutput()
-	if err != nil {
-		t.Fatalf("restore Codex's reconstructed databases: %v\n%s", err, restored)
-	}
-	if got, _ := filepath.Glob(filepath.Join(fresh, "*.sqlite")); len(got) == 0 {
-		t.Fatal("restore lost Codex's reconstructed SQLite state")
-	}
-}
-
-func installCodexHistoryTool(t *testing.T) string {
-	t.Helper()
-	_, helper := codexHistoryTool(t)
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "proveo-codex-history"), mustRead(t, helper), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
-
 func TestCodexSQLitePublicationAcrossSandboxes(t *testing.T) {
 	requireSbx(t)
 	requireTmux(t)
@@ -312,4 +268,32 @@ if (db.prepare('SELECT turn FROM history').get().turn !== 12) process.exit(1);
 db.close();
 JS
 `)
+}
+
+func TestCodexStagedResumePreservesCorruptOriginal(t *testing.T) {
+	script := `set -euo pipefail
+root=$(mktemp -d)
+host="$root/host"
+guest="$root/guest"
+mkdir -p "$host/sessions/2026/12/05" "$guest"
+cat > "$host/sessions/2026/12/05/rollout-2026-12-05T10-00-00-$1.jsonl"
+original="$host/thread_history_1.sqlite"
+printf 'deliberately corrupt SQLite data' > "$original"
+cp "$original" "$root/original"
+if proveo-codex-history restore "$host" "$guest"; then exit 1; fi
+out=$(proveo-codex-history recover "$host" "$guest" "$1")
+printf '%s\n' "$out"
+cmp "$root/original" "$original"
+staged="${out##*in staged Codex home }"
+test "$staged" != "$out"
+proveo-codex-history restore "$staged" "$root/restored"
+compgen -G "$root/restored/*.sqlite" >/dev/null
+`
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	cmd := codexImageCommand(t, ctx, "bash", "-c", script, "bash", recoveryThread)
+	cmd.Stdin = strings.NewReader(recoveryRollout)
+	if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "with 1 turn(s)") {
+		t.Fatalf("resume probe: %v\n%s", err, out)
+	}
 }

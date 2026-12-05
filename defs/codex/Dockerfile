@@ -89,7 +89,8 @@ RUN set -eu; \
     curl -fsSL --retry 3 -o "$bridge_path" "https://github.com/docker/clipboardbridge/releases/download/v0.3.1/clipboard-bridge-linux-${bridge_arch}"; \
     echo "$bridge_sha  $bridge_path" | sha256sum -c -; \
     chmod 0755 "$bridge_path"; \
-    test "$("$bridge_path" --version)" = v0.3.1
+    test "$("$bridge_path" --version)" = v0.3.1; \
+    ln -s "$(command -v codex)" /usr/local/lib/proveo/codex-bin/codex-native
 RUN chmod +x /entrypoint.sh /usr/local/bin/proveo-seed \
     && chmod 0755 /etc/codex && chmod 0644 /etc/codex/requirements.toml \
     && node --disable-warning=ExperimentalWarning -e 'if (typeof require("node:sqlite").backup !== "function") process.exit(1)'
@@ -103,6 +104,8 @@ WORKDIR /app
 # NODE_ENV and CODEX_HOME are deliberately not baked.
 ENV YAMA_PTRACE_SCOPE=1 \
     PATH="/usr/local/lib/proveo/codex-bin:/usr/local/bin:${PATH}"
+
+RUN codex --version | grep -qF "${CODEX_VERSION}"
 
 LABEL security.non-root=true \
       security.hardened=true \

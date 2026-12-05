@@ -32,6 +32,8 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 ' from the invoking session. Tests set the launch choices each case needs.
 ' Init's flow fixtures provide a private Git identity and a controlled gh PATH.
 ' Syntax checks probe the optional shell before giving it the prompt snippet.
+' Harness executables used by E2E come from Proveo images. Parser and daemon
+' fixtures use the image in Docker. Launch and attachment fixtures use sbx.
 ' Keep Python as a toolchain target under e2e. Use Go, shell or Node for
 ' Proveo-owned runtime and fixture drivers. TestPythonIsAToolchainTargetOnly
 ' checks for Python drivers and interpreter calls outside that target.

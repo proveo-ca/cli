@@ -5,8 +5,6 @@ package e2e
 
 import (
 	"context"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,22 +14,6 @@ import (
 	"github.com/proveo-ca/proveo/internal/manifest"
 	"github.com/proveo-ca/proveo/internal/proveohome"
 )
-
-// codexForDaemon is a codex with an app-server daemon (≥0.157): PROVEO_TEST_CODEX, else codex on PATH.
-func codexForDaemon(t *testing.T) string {
-	t.Helper()
-	bin := os.Getenv("PROVEO_TEST_CODEX")
-	if bin == "" {
-		var err error
-		if bin, err = exec.LookPath("codex"); err != nil {
-			t.Skip("codex not on PATH; set PROVEO_TEST_CODEX to a codex ≥0.157 binary")
-		}
-	}
-	if out, err := exec.Command(bin, "app-server", "daemon", "--help").CombinedOutput(); err != nil {
-		t.Skipf("%s has no app-server daemon (%v): %s", bin, err, out)
-	}
-	return bin
-}
 
 func codexHomeMount(t *testing.T) manifest.Home {
 	t.Helper()
@@ -48,87 +30,67 @@ func codexHomeMount(t *testing.T) manifest.Home {
 	return manifest.Home{}
 }
 
-// sandboxHome is one sandbox's agent home: the image's empty ~/.codex, then the seed's config restore.
-func sandboxHome(t *testing.T, state, set string) string {
-	t.Helper()
-	home := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(home, ".codex"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	configSync(t, home, state, set, "restore")
-	return home
-}
+const restoredDaemonStart = "Starting daemon in restored home"
 
-func configSync(t *testing.T, home, state, set, mode string) {
-	t.Helper()
-	c := exec.Command("bash", "-c", `source "$1/packages/lib/entrypoint-lib.sh"; proveo_sync_config "$2"`, "bash", repoRoot(t), mode)
-	c.Env = []string{"PATH=" + installCodexHistoryTool(t) + string(os.PathListSeparator) + os.Getenv("PATH"),
-		"HOME=" + home, "PROVEO_STATE_HOME=" + state, "PROVEO_CONFIG_DIRS=" + set}
-	if out, err := c.CombinedOutput(); err != nil {
-		t.Fatalf("proveo_sync_config %s: %v\n%s", mode, err, out)
-	}
-}
+const codexDaemonRoundTrip = `
+set -euo pipefail
+source /entrypoint-lib.sh
+unset PROVEO_HOME
+fixture=$(mktemp -d "$HOME/proveo-daemon.XXXXXX")
+export PROVEO_STATE_HOME="$fixture/state" PROVEO_CONFIG_DIRS="$1"
+export HOME="$fixture/first" CODEX_HOME="$fixture/first/.codex"
+mkdir -p "$PROVEO_STATE_HOME" "$CODEX_HOME" "$fixture/second/.codex"
+proveo_sync_config restore
+codex app-server daemon start >"$fixture/first-start"
+if ! grep -Eq '"status"[[:space:]]*:[[:space:]]*"started"' "$fixture/first-start"; then
+  cat "$fixture/first-start"
+  exit 1
+fi
+printf 'hide_agent_reasoning = false\n' > "$CODEX_HOME/config.toml"
+codex app-server daemon stop
+proveo_sync_config save
+export HOME="$fixture/second" CODEX_HOME="$fixture/second/.codex"
+proveo_sync_config restore
+test -f "$CODEX_HOME/config.toml"
+printf '%s\n' '` + restoredDaemonStart + `'
+codex app-server daemon start
+`
 
-// codexIn runs codex against one sandbox home and stops its daemon when the test ends.
-func codexIn(t *testing.T, bin, home string, args ...string) (string, error) {
+func codexDaemonAcrossHomes(t *testing.T, set string) (string, error) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
-	env := []string{"PATH=" + filepath.Dir(bin) + ":/usr/local/bin:/usr/bin:/bin", "HOME=" + home, "CODEX_HOME=" + filepath.Join(home, ".codex")}
-	c := exec.CommandContext(ctx, bin, args...)
-	c.Env = env
-	out, err := c.CombinedOutput()
-	t.Cleanup(func() {
-		stop := exec.Command(bin, "app-server", "daemon", "stop")
-		stop.Env = env
-		_ = stop.Run()
-		_ = exec.Command("pkill", "-f", filepath.Join(home, ".codex")).Run()
-	})
+	cmd := codexImageCommand(t, ctx, "bash", "-c", codexDaemonRoundTrip, filepath.Base(t.Name()), set)
+	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
 
-// The report: a second sandbox restored a daemon install whose `current` link the sync had dropped.
-func roundTrip(t *testing.T, bin, set string) (string, string, error) {
-	t.Helper()
-	state := t.TempDir()
-	first := sandboxHome(t, state, set)
-	if out, err := codexIn(t, bin, first, "app-server", "daemon", "start"); err != nil || !strings.Contains(out, `"status":"started"`) {
-		t.Fatalf("the first sandbox could not start codex's daemon: %v\n%s", err, out)
-	}
-	if err := os.WriteFile(filepath.Join(first, ".codex", "config.toml"), []byte("hide_agent_reasoning = false\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	_, _ = codexIn(t, bin, first, "app-server", "daemon", "stop")
-	configSync(t, first, state, set, "save")
-	second := sandboxHome(t, state, set)
-	out, err := codexIn(t, bin, second, "app-server", "daemon", "start")
-	return out, second, err
-}
-
 func TestCodexDaemonStartsInEverySandboxAfterAHomeRoundTrip(t *testing.T) {
-	bin := codexForDaemon(t)
-	set := proveohome.ConfigSet(codexHomeMount(t))
-	out, second, err := roundTrip(t, bin, set)
+	out, err := codexDaemonAcrossHomes(t, proveohome.ConfigSet(codexHomeMount(t)))
 	if err != nil || !strings.Contains(out, `"status":"started"`) {
 		t.Fatalf("the second sandbox's daemon did not start: %v\n%s", err, out)
 	}
-	if strings.Contains(out, "daemon executable not found") {
-		t.Fatalf("the reported failure is back:\n%s", out)
-	}
-	if _, err := os.Stat(filepath.Join(second, ".codex", "config.toml")); err != nil {
-		t.Errorf("the round trip dropped config.toml: %v", err)
-	}
 }
 
-// Without the transient paths the same round trip reproduces the operator's error; this pins what the test guards.
 func TestCodexDaemonRoundTripWithoutTransientReproducesTheReport(t *testing.T) {
-	bin := codexForDaemon(t)
 	home := codexHomeMount(t)
 	for i := range home.Mounts {
 		home.Mounts[i].Transient = nil
 	}
-	out, _, _ := roundTrip(t, bin, proveohome.ConfigSet(home))
-	if !strings.Contains(out, "daemon executable not found") {
-		t.Skipf("this codex repairs a synced install itself; the transient paths stay as the sbx-native shape:\n%s", out)
+	out, err := codexDaemonAcrossHomes(t, proveohome.ConfigSet(home))
+	_, restored, started := strings.Cut(out, restoredDaemonStart)
+	if !started {
+		t.Fatalf("fixture did not reach the restored home: %v\n%s", err, out)
 	}
+	if strings.Contains(restored, "daemon executable not found") {
+		return
+	}
+	if err != nil && strings.Contains(restored, "the daemon or updater is starting or running") {
+		t.Log("the copied daemon state prevented package repair")
+		return
+	}
+	if err != nil || !strings.Contains(out, `"status":"started"`) {
+		t.Fatalf("unexpected daemon restart result: %v\n%s", err, out)
+	}
+	t.Log("the current Codex repairs a synced daemon install")
 }
