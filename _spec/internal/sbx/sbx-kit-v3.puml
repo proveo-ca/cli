@@ -139,6 +139,11 @@ skinparam noteTextAlignment left
 '     sets its default approval policy and sandbox mode in config.toml.
 '     A caller's CLI flags pass through once. Codex 0.173.0 rejects a
 '     duplicated bypass flag, including its --yolo alias.
+'     TestCodexTaskCardCLIPrintsLaunch runs the attended job's proveo
+'     argv and checks the printed default and explicit launches.
+'     TestCodexAdhocTaskReachesPromptOnSbx runs a private ad hoc Codex
+'     task and waits for the agent prompt and input echo. Setting
+'     PROVEO_DASHBOARD_LIVE_TEST=1 makes missing prerequisites fail.
 '   * the recipe's ENV minus upstreamLayoutEnv (PATH, CODEX_INSTALL_DIR: the
 '     upstream image's install layout, not agent behaviour).
 ' Kit files: agent-context@1 names ./claude-context.md, which ships beside the
