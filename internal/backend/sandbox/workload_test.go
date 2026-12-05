@@ -422,3 +422,20 @@ func credentialAPIKey(t *testing.T, w Workload, service string) map[string]any {
 	t.Fatalf("workload declares no %s credential", service)
 	return nil
 }
+
+func TestCodexWorkloadLaunchUsesConfigDefaults(t *testing.T) {
+	for _, args := range [][]string{
+		nil,
+		{"--dangerously-bypass-approvals-and-sandbox"},
+		{"--yolo"},
+		{"exec", "--sandbox", "read-only", "inspect"},
+	} {
+		cfg, w := specFor(t, "codex", args...)
+		if got := w.Recipe.Entrypoint; !slices.Equal(got, []string{"codex"}) {
+			t.Errorf("ENTRYPOINT = %q, want [codex]", got)
+		}
+		if got := sbx.Launched(w.Entrypoint, w.Recipe.Cmd, cfg.Command); !slices.Equal(got, append([]string{"codex"}, args...)) {
+			t.Errorf("launch with %q = %q", args, got)
+		}
+	}
+}

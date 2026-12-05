@@ -57,6 +57,7 @@ func TestCloneLeavesTheHostTreeAlone(t *testing.T) {
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
 		"PROVEO_AUTO_INSTALL_TOOLS=false",
+		"PROVEO_SCHEDULE=1",
 		proveoBin, "run", target, "--clone", "--input", work,
 	)
 	if err := sess.Start(220, 50, cmd...); err != nil {
@@ -128,6 +129,7 @@ func TestCloneCarriesAGitignoredSymlinkedDotEnv(t *testing.T) {
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
 		"PROVEO_AUTO_INSTALL_TOOLS=false",
+		"PROVEO_SCHEDULE=1",
 		proveoBin, "run", target, "--clone", "--input", work,
 	)
 	if err := sess.Start(220, 50, cmd...); err != nil {
@@ -209,6 +211,7 @@ func TestCloneLiftsTrackedSpecEdits(t *testing.T) {
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
 		"PROVEO_AUTO_INSTALL_TOOLS=false",
+		"PROVEO_SCHEDULE=1",
 		proveoBin, "run", target, "--clone", "--input", work,
 	)
 	if err := sess.Start(220, 50, cmd...); err != nil {
@@ -288,6 +291,7 @@ func TestCloneOfALinkedWorktreeLeavesItsHostTreeAlone(t *testing.T) {
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
 		"PROVEO_AUTO_INSTALL_TOOLS=false",
+		"PROVEO_SCHEDULE=1",
 		proveoBin, "run", target, "--input", wt,
 	)
 	if err := sess.Start(220, 50, cmd...); err != nil {

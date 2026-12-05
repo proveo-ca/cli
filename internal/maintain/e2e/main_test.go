@@ -27,9 +27,9 @@ func TestE2EMainPrintsThePassesItWouldRun(t *testing.T) {
 	if code := run(args, noEnv, ".", &stdout, &stderr, neverPick(t)); code != 0 {
 		t.Fatalf("run(%q) = %d; stderr:\n%s", args, code, stderr.String())
 	}
-	want := "# suite\nPROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -tags=e2e ./e2e/ -count=1 -timeout 150m -run TestHello\n" +
-		"# idle\nPROVEO_IDLE_TEST=1 PROVEO_IDLE_TARGETS=cursor PROVEO_IDLE_FOR=45s go test -tags=e2e -count=1 -timeout 30m ./e2e/ -run=^TestAgentSurvivesIdleAtPrompt$ -v\n" +
-		"# ladder:cursor\nPROVEO_LADDER_TEST=1 PROVEO_LADDER_TARGET=cursor go test -tags=e2e -count=1 -timeout 30m ./e2e/ -run=^TestSandboxLadder$ -v\n"
+	want := "# suite\nPROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -json -tags=e2e ./e2e/ -count=1 -timeout 150m -run TestHello | tparse -follow-verbose\n" +
+		"# idle\nPROVEO_IDLE_TEST=1 PROVEO_IDLE_TARGETS=cursor PROVEO_IDLE_FOR=45s go test -json -tags=e2e -count=1 -timeout 30m ./e2e/ '-run=^TestAgentSurvivesIdleAtPrompt$' | tparse -follow-verbose\n" +
+		"# ladder:cursor\nPROVEO_LADDER_TEST=1 PROVEO_LADDER_TARGET=cursor go test -json -tags=e2e -count=1 -timeout 30m ./e2e/ '-run=^TestSandboxLadder$' | tparse -follow-verbose\n"
 	if stdout.String() != want {
 		t.Errorf("run(%q) printed\n%s\nwant\n%s", args, stdout.String(), want)
 	}

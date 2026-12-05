@@ -7,6 +7,9 @@ skinparam noteTextAlignment left
 ' covers: internal/sbx/sbx.go (BuiltinAgents)
 ' covers: internal/sbx/upstream.go
 ' covers: internal/sbx/upstream_test.go
+' covers: internal/backend/sandbox/sandbox.go (Codex workload launch)
+' covers: internal/backend/sandbox/workload_test.go (TestCodexWorkloadLaunchUsesConfigDefaults)
+' covers: e2e/codex_launch_test.go
 ' covers: internal/sbx/third_party/ (vendored, Apache-2.0, LICENSE beside it)
 ' covers: internal/contract/contract_test.go (TestOwnAgentDefsDeclareAnImageEntrypoint)
 ' covers: internal/claudecfg/claudecfg.go
@@ -132,6 +135,15 @@ skinparam noteTextAlignment left
 '     kit declares volume@1 since 2026-11-14 (vendored-kit-deltas.puml DELTA 3);
 '   * the recipe's ENTRYPOINT with argv0 reduced to its PATH name, so the
 '     image's /opt/proveo/shims/<agent> → proveo-await-seed still runs first;
+'     Spec uses only argv0 for the Codex workload. The kit install hook
+'     sets its default approval policy and sandbox mode in config.toml.
+'     A caller's CLI flags pass through once. Codex 0.173.0 rejects a
+'     duplicated bypass flag, including its --yolo alias.
+'     TestCodexTaskCardCLIPrintsLaunch runs the attended job's proveo
+'     argv and checks the printed default and explicit launches.
+'     TestCodexAdhocTaskReachesPromptOnSbx runs a private ad hoc Codex
+'     task and waits for the agent prompt and input echo. Setting
+'     PROVEO_DASHBOARD_LIVE_TEST=1 makes missing prerequisites fail.
 '   * the recipe's ENV minus upstreamLayoutEnv (PATH, CODEX_INSTALL_DIR: the
 '     upstream image's install layout, not agent behaviour).
 ' Kit files: agent-context@1 names ./claude-context.md, which ships beside the
