@@ -34,6 +34,8 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 ' Syntax checks probe the optional shell before giving it the prompt snippet.
 ' Harness executables used by E2E come from Proveo images. Parser and daemon
 ' fixtures use the image in Docker. Launch and attachment fixtures use sbx.
+' If a kit exits before readiness, include its Proveo run log. Bounded fixture
+' cleanup verifies that sbx removed the owned sandbox from inventory.
 ' Keep Python as a toolchain target under e2e. Use Go, shell or Node for
 ' Proveo-owned runtime and fixture drivers. TestPythonIsAToolchainTargetOnly
 ' checks for Python drivers and interpreter calls outside that target.
