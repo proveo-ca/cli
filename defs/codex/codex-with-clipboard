@@ -6,7 +6,7 @@ dir="$(cd -- "$(dirname -- "$0")" && pwd)"
 native="$dir/../../../bin/codex"
 bridge="$dir/../clipboard-bridge"
 
-if [[ -z "${SBX_HOST_SESSION_ID:-}" || -z "${WAYLAND_DISPLAY:-}" || ! -x "$bridge" ]] ||
+if [[ -z "${SBX_HOST_SESSION_ID:-}" || ! -x "$bridge" ]] ||
    [[ ! -t 0 && ! -t 1 ]]; then
   exec "$native" "$@"
 fi

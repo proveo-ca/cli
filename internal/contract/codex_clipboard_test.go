@@ -47,16 +47,17 @@ exit 7
 		}
 	}
 	for _, tc := range []struct {
-		name, session, arg string
-		wantPrivate        bool
+		name, session, arg, initialSocket string
+		wantPrivate                       bool
 	}{
-		{"attached TUI", "fixture-attach", "resume", true},
-		{"unattached TUI", "", "resume", false},
-		{"attached utility", "fixture-attach", "--version", false},
+		{"attached TUI", "fixture-attach", "resume", "wayland-0", true},
+		{"attached TUI without a guest Wayland socket", "fixture-attach", "resume", "", true},
+		{"unattached TUI", "", "resume", "wayland-0", false},
+		{"attached utility", "fixture-attach", "--version", "wayland-0", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cmd := exec.CommandContext(t.Context(), shim, tc.arg)
-			cmd.Env = append(os.Environ(), "SBX_HOST_SESSION_ID="+tc.session, "WAYLAND_DISPLAY=wayland-0")
+			cmd.Env = append(os.Environ(), "SBX_HOST_SESSION_ID="+tc.session, "WAYLAND_DISPLAY="+tc.initialSocket)
 			terminal, err := pty.Start(cmd)
 			if err != nil {
 				t.Fatal(err)
@@ -77,7 +78,7 @@ exit 7
 				!strings.HasSuffix(socket, "/wayland")) {
 				t.Fatalf("expected private attach socket, got %q", socket)
 			}
-			if !tc.wantPrivate && socket != "wayland-0" {
+			if !tc.wantPrivate && socket != tc.initialSocket {
 				t.Fatalf("expected inherited socket, got %q", socket)
 			}
 			if tc.wantPrivate {

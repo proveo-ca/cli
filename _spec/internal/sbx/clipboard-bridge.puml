@@ -4,6 +4,7 @@
 ' covers: defs/codex/codex-with-clipboard
 ' covers: defs/codex/Dockerfile
 ' covers: internal/contract/codex_clipboard_test.go
+' covers: e2e/codex_clipboard_test.go
 '
 ' Observed 2026-11-09: Codex 0.167.0 used the native Wayland clipboard.
 ' /usr/local/bin/clipboard-bridge identified itself in Go build metadata as
@@ -49,8 +50,18 @@
 ' original environment. Real host clipboard delivery still needs a live attach.
 ' Controlled verification used the pinned AMD64 relay and native wl-copy
 ' through the launcher. A mock HTTP receiver got the exact text and attach ID.
+' Native wl-paste also received the exact PNG bytes from a mock receiver
+' using only the private socket and attach ID. No boot socket was present.
 ' With the extracted v0.1.0 bridge, the same client sent an image read and no
 ' text write to the mock receiver.
+'
+' The guest always uses Wayland. The sbx proxy selects the real host desktop
+' for Linux Wayland and macOS using the attach ID. Terminal text paste is
+' delivered as PTY input. Image paste reads image/png through the bridge.
+' TestCodexClipboardOnHostDesktop asserts all three with a real host clipboard
+' when PROVEO_CODEX_CLIPBOARD_TEST=1. It replaces the clipboard, so opt in in a
+' dedicated graphical session. The macOS fixture uses pbcopy/pbpaste for
+' text and AppleScript for PNG. The Wayland fixture uses wl-copy/wl-paste.
 '
 ' Sources:
 ' https://github.com/docker/sbx-releases/issues/646
