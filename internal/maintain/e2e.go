@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/proveo-ca/proveo/internal/sbx"
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
@@ -35,8 +36,10 @@ type E2EPass struct {
 }
 
 func (p E2EPass) String() string {
-	return strings.TrimSpace(strings.Join(p.Env, " ") + " " + strings.Join(p.Argv, " "))
+	return strings.TrimSpace(strings.Join(p.Env, " ") + " " + sbx.ShellJoin(p.Argv))
 }
+
+var e2eReporter = []string{"tparse", "-follow-verbose"}
 
 // E2EPlan is the suite, idle and ladder passes o selects, in that order.
 func E2EPlan(o E2EOptions) ([]E2EPass, error) {
@@ -62,7 +65,7 @@ func E2EPlan(o E2EOptions) ([]E2EPass, error) {
 			timeout = "150m"
 		}
 		timeout = cmp.Or(strings.TrimSpace(getenv("PROVEO_TEST_GO_TIMEOUT")), timeout)
-		suite.Argv = []string{"go", "test", "-v", "-tags=e2e", "./e2e/", "-count=1", "-timeout", timeout}
+		suite.Argv = []string{"go", "test", "-json", "-tags=e2e", "./e2e/", "-count=1", "-timeout", timeout}
 		if o.Run != "" {
 			suite.Argv = append(suite.Argv, "-run", o.Run)
 		}
@@ -73,14 +76,14 @@ func E2EPlan(o E2EOptions) ([]E2EPass, error) {
 			out = append(out, E2EPass{Name: "idle",
 				Env: []string{"PROVEO_IDLE_TEST=1", "PROVEO_IDLE_TARGETS=" + strings.Join(idle, ","),
 					"PROVEO_IDLE_FOR=" + cmp.Or(strings.TrimSpace(getenv("PROVEO_IDLE_FOR")), "45s")},
-				Argv: []string{"go", "test", "-tags=e2e", "-count=1", "-timeout", "30m", "./e2e/", "-run=^TestAgentSurvivesIdleAtPrompt$", "-v"}})
+				Argv: []string{"go", "test", "-json", "-tags=e2e", "-count=1", "-timeout", "30m", "./e2e/", "-run=^TestAgentSurvivesIdleAtPrompt$"}})
 		}
 	}
 	if o.Ladder || o.Full {
 		for _, a := range agents {
 			out = append(out, E2EPass{Name: "ladder:" + a,
 				Env:  []string{"PROVEO_LADDER_TEST=1", "PROVEO_LADDER_TARGET=" + a},
-				Argv: []string{"go", "test", "-tags=e2e", "-count=1", "-timeout", "30m", "./e2e/", "-run=^TestSandboxLadder$", "-v"}})
+				Argv: []string{"go", "test", "-json", "-tags=e2e", "-count=1", "-timeout", "30m", "./e2e/", "-run=^TestSandboxLadder$"}})
 		}
 	}
 	return out, nil
@@ -115,20 +118,47 @@ func RunE2E(passes []E2EPass, root string, printOnly bool, out io.Writer) error 
 	var red []string
 	for _, p := range passes {
 		if printOnly {
-			fmt.Fprintf(out, "# %s\n%s\n", p.Name, p)
+			fmt.Fprintf(out, "# %s\n%s | %s\n", p.Name, p, sbx.ShellJoin(e2eReporter))
 			continue
 		}
 		ui.Appf("e2e %s", p.Name)
-		cmd := exec.Command(p.Argv[0], p.Argv[1:]...)
-		cmd.Dir, cmd.Stdout, cmd.Stderr = root, os.Stdout, os.Stderr
-		cmd.Env = append(os.Environ(), p.Env...)
-		if err := cmd.Run(); err != nil {
+		if err := runE2EPass(p, root, out); err != nil {
 			ui.Failf("e2e %s: %v", p.Name, err)
 			red = append(red, p.Name)
 		}
 	}
 	if len(red) > 0 {
 		return fmt.Errorf("red e2e passes: %s", strings.Join(red, ", "))
+	}
+	return nil
+}
+
+func runE2EPass(p E2EPass, root string, out io.Writer) error {
+	events, writer, err := os.Pipe()
+	if err != nil {
+		return err
+	}
+	defer events.Close()
+	defer writer.Close()
+
+	reporter := exec.Command(e2eReporter[0], e2eReporter[1:]...)
+	reporter.Dir, reporter.Stdin, reporter.Stdout, reporter.Stderr = root, events, out, os.Stderr
+	if err := reporter.Start(); err != nil {
+		return fmt.Errorf("start tparse: %w", err)
+	}
+	_ = events.Close()
+
+	cmd := exec.Command(p.Argv[0], p.Argv[1:]...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = root, writer, os.Stderr
+	cmd.Env = append(os.Environ(), p.Env...)
+	testErr := cmd.Run()
+	_ = writer.Close()
+	reportErr := reporter.Wait()
+	if testErr != nil {
+		return fmt.Errorf("go test: %w", testErr)
+	}
+	if reportErr != nil {
+		return fmt.Errorf("tparse: %w", reportErr)
 	}
 	return nil
 }

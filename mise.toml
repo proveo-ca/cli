@@ -88,7 +88,7 @@ run = "go run ./internal/maintain/fleet {% if usage.print %}-print {% endif %}te
 [tasks.e2e]
 description = "E2E on the sbx runtime: the image gate, then the e2e suite; --idle, --ladder, --toolchain and --full add the opt-in passes, each its own go test process, past a red one"
 dir = "{{config_root}}"
-tools = { goreleaser = "2.17.0" }
+tools = { goreleaser = "2.17.0", "go:github.com/mfridman/tparse" = "0.20.0" }
 usage = '''
 arg "[agent]..." var=#true help="agents for --idle and --ladder (default: all; a terminal with none named opens a checklist)" {
   choices "all" "claudecode" "codex" "cursor" "opencode"

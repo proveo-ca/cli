@@ -56,13 +56,15 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 '                     then go tool covdata percent and textfmt
 '                     -i=cov/unit -o=cov/coverage.out
 '   e2e ............. go run ./internal/maintain/e2e: the image gate unless
-'                     --no-images, then go test -v -tags=e2e ./e2e/ -count=1
+'                     --no-images, then go test -json -tags=e2e ./e2e/ -count=1
 '                     -timeout <PROVEO_TEST_GO_TIMEOUT trimmed, or 45m when it
 '                     is unset or blank; 150m with --full> [-run <--run>];
 '                     --idle, --ladder, --toolchain and --full add or swap the
 '                     passes (_spec/_devops/release-gate.puml)
-'                     Go streams test and subtest starts, logs and outcomes
-'                     during the suite, idle and ladder passes.
+'                     Each suite, idle, and ladder pass streams Go events
+'                     through mise's pinned tparse -follow-verbose.
+'                     Stdout shows test starts, logs, and a package tally.
+'                     A failed Go process stays failed even if tparse exits 0.
 '                     On Ctrl+C, the e2e test process closes the dashboard
 '                     fixtures' private tmux servers before exiting with 130.
 '                     TestDashboardTmuxClosesOnInterrupt signals the test
