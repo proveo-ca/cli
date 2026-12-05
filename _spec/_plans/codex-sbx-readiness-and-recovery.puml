@@ -3,7 +3,7 @@ title Codex on sbx — version readiness, durable history, and resume recovery
 skinparam noteTextAlignment left
 
 start
-:Reject unverified sbx versions before the full E2E run;
+:Resolve the requested or installed sbx for E2E;
 :Persist Codex history through a SQLite-aware path;
 :Identify corrupt Codex history at restore or failed resume;
 :Verify recovery on a staged copy and on a verified sbx host;
@@ -20,18 +20,25 @@ legend bottom
     12 turns with its recorded sandboxd provider configured. Recovery of other
     sessions and Codex versions still requires verification.
 
-  **1. Gate the full E2E run on the verified sbx series**
-  * Keep internal/sbx/version.go as the source for the verified series.
-    Preserve the existing runtime minimum and interactive warning.
-  * In internal/maintain/e2e, preflight live full and ladder runs before
-    image work or test subprocesses. Check the version from the binary on PATH.
-    Report the detected version and path, verified series, and platform-appropriate
-    upgrade guidance. Require the CLI and daemon for these live runs.
-  * Preserve print-only and focused fixture runs. Keep direct go test usable
-    for tests that deliberately skip missing host capabilities.
-  * Test 0.45.0, a verified patch, an unknown newer series, a missing binary,
-    unreadable version output, and an unavailable daemon. Assert that a failed
-    preflight never starts the image gate or suite.
+  **1. Select the sbx version for E2E and report it**
+  * Expose mise run e2e --sbx-version X.Y.Z and forward it to internal/maintain/e2e.
+    With no flag, use the sbx currently on PATH and read its exact version.
+  * An explicit version selects an exact build. Reuse a matching installed or
+    cached binary, or stage the exact release in run-local tooling. Verify the
+    selected binary's version and give all live passes the same sbx on PATH.
+    Keep the system sbx installation intact. Fail before the image gate if the
+    requested release cannot be resolved or its compatible daemon is unavailable.
+  * Use the existing runtime minimum for supported commands. Report whether the
+    selected series is verified. Treat a runnable unverified series as a warning
+    so E2E can qualify new versions. Preserve the interactive runtime policy.
+  * End the run with the exact sbx version used, including when a test pass fails.
+    Report that no sbx tests ran when preflight aborts or no sbx is available for
+    a fixture-only run. Print-only shows the planned selection without fetching
+    a release or contacting a daemon.
+  * Test the installed default, an exact version override, an unresolved or
+    mismatched release, an unverified version, and an unavailable daemon.
+    Assert that all live passes resolve the selected binary and that red as well
+    as green runs report its version.
 
   **2. Replace generic SQLite copying for Codex**
   * Inventory SQLite stores in the pinned Codex image across auth modes and
@@ -72,7 +79,7 @@ legend bottom
 
   **Verification**
   |= Area |= Test target and acceptance |
-  | Preflight | internal/maintain/e2e tests prove early rejection and fixture/print-only behavior. internal/sbx tests preserve the distinction between the runtime floor and verified series. |
+  | Version selection | Runner tests prove mise argument forwarding, exact binary selection across passes, early failure on unresolved versions, and version reporting on green and red runs. Fixture and print-only runs preserve their existing host requirements. |
   | Persistence | Contract tests prove generic sync excludes SQLite families and preserves config, auth, and JSONL. Exercise WAL writes, invalid legacy state, interrupted publish, stale competing publishers, and an intact previous generation. |
   | Resume | Backend tests cover classification, preserved exit status, and actionable output. Include ordinary agent exit, missing rollout, provider mismatch, and corruption outside thread history. |
   | Live Codex | Add a focused e2e beside e2e/codex_daemon_sync_test.go. Use an isolated test home and the pinned image. Resume after a clean round trip, then inject fixture corruption and verify staged recovery with the originals preserved. No inference request is needed for the resume assertion. |
