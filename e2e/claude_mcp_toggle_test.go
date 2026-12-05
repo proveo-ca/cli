@@ -74,7 +74,7 @@ func TestClaudeMCPToggleLoadsTheCurrentConfig(t *testing.T) {
 		missing          string
 	}{
 		{"enabled", "on", "mcp-gateway", ""},
-		{"disabled", "off", "No MCP servers configured", "mcp-gateway"},
+		{"disabled", "off", "", "mcp-gateway"},
 		{"enabled-after-edit", "on", "edited-fixture", "mcp-gateway"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -108,9 +108,17 @@ func TestClaudeMCPToggleLoadsTheCurrentConfig(t *testing.T) {
 			if err := tm.Enter(); err != nil {
 				t.Fatal(err)
 			}
-			screen, err := tm.WaitFor(tc.want, 15*time.Second)
-			if err != nil {
-				t.Fatalf("unexpected MCP state for %s: %v\n%s", flags, err, screen)
+			var screen string
+			if tc.mode == "off" && !waitUntil(15*time.Second, func() bool {
+				frame, err := tm.Capture()
+				if err != nil {
+					return false
+				}
+				screen = frame
+				return strings.Contains(screen, "No MCP servers configured") ||
+					strings.Contains(screen, "No MCP servers loaded.")
+			}) {
+				t.Fatalf("Claude Code did not report zero MCP servers for %s:\n%s", flags, screen)
 			}
 			if tc.mode == "on" {
 				if !waitUntil(15*time.Second, func() bool {

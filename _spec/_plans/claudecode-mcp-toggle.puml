@@ -37,6 +37,8 @@ legend bottom
   **1. Claude Code flag**
   * Claude Code 2.1.322 from the published image loads zero servers with
     --strict-mcp-config alone with user, project and plugin servers. The flag changes launch only.
+  * The /mcp probe accepts both zero-server messages: "No MCP servers configured"
+    and "No MCP servers loaded." (observed in 2.1.335).
   * An enterprise-managed MCP config makes Claude Code reject the strict launch.
     Proveo leaves that policy in force and propagates the launch failure.
 
