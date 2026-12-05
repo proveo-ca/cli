@@ -1,6 +1,9 @@
 @startuml ClipboardBridge
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 ' purpose: native Codex text copy and image paste across the sbx boundary
+' covers: defs/codex/codex-with-clipboard
+' covers: defs/codex/Dockerfile
+' covers: internal/contract/codex_clipboard_test.go
 '
 ' Observed 2026-11-09: Codex 0.167.0 used the native Wayland clipboard.
 ' /usr/local/bin/clipboard-bridge identified itself in Go build metadata as
@@ -29,10 +32,25 @@
 ' This process replacement lasts only for the current sandbox lifetime.
 ' A real copy followed by paste into a host application confirms delivery.
 '
-' Durable fix: upgrade host sbx to v0.51.0 or later, enable the host setting
-' `sbx settings set clipboard.textCopy true`, and restart the sandbox.
-' Check the running bridge version if an older sandbox still shows the bug.
+' Host support starts at sbx v0.51.0 and requires the host setting
+' `sbx settings set clipboard.textCopy true`. The guest also needs a bridge
+' with text forwarding. A host upgrade can leave a built image's bridge intact.
 ' Do not remove a sandbox merely to refresh helpers before carrying work home.
+'
+' Observed again on 2026-12-05 in a running Codex guest. The Wayland listener
+' still ran v0.1.0 at revision 9fdd7ed5cd1b, even though separate wl-copy and
+' sbx-clipboard-write shims were present. The listener did not inherit
+' SBX_HOST_SESSION_ID. Codex used arboard directly, bypassing those shims.
+' The Codex image pins v0.3.1. A headed sbx attach with a session ID gives the
+' Codex process a private Wayland socket and leaves the boot listener alone.
+' The bridge inherits the attach ID for both host requests. The native command
+' retains its terminal, arguments and exit status. Host text-copy consent
+' remains enforced by the sbx proxy. Headless and unattached runs keep their
+' original environment. Real host clipboard delivery still needs a live attach.
+' Controlled verification used the pinned AMD64 relay and native wl-copy
+' through the launcher. A mock HTTP receiver got the exact text and attach ID.
+' With the extracted v0.1.0 bridge, the same client sent an image read and no
+' text write to the mock receiver.
 '
 ' Sources:
 ' https://github.com/docker/sbx-releases/issues/646

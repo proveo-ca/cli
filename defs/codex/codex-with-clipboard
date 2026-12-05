@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# SPEC: _spec/internal/sbx/clipboard-bridge.puml
+set -u
+
+dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+native="$dir/../../../bin/codex"
+bridge="$dir/../clipboard-bridge"
+
+if [[ -z "${SBX_HOST_SESSION_ID:-}" || -z "${WAYLAND_DISPLAY:-}" || ! -x "$bridge" ]] ||
+   [[ ! -t 0 && ! -t 1 ]]; then
+  exec "$native" "$@"
+fi
+
+case "${1:-}" in
+  --version|-V|--help|-h|exec|app-server|login|logout|mcp|mcp-server|completion|doctor|update)
+    exec "$native" "$@"
+    ;;
+esac
+
+runtime="$(mktemp -d /tmp/proveo-codex-clipboard.XXXXXX)" || exec "$native" "$@"
+socket="$runtime/wayland"
+leader=$$
+(
+  bridge_pid=""
+  trap 'if [[ -n "$bridge_pid" ]]; then kill "$bridge_pid" 2>/dev/null || true; wait "$bridge_pid" 2>/dev/null || true; fi; if [[ -S "$socket" ]]; then unlink "$socket"; fi; rmdir "$runtime"' EXIT
+  trap 'exit 0' HUP INT TERM
+  WAYLAND_DISPLAY="$socket" "$bridge" >&3 2>&3 3>&- &
+  bridge_pid=$!
+  while kill -0 "$leader" 2>/dev/null && kill -0 "$bridge_pid" 2>/dev/null; do
+    sleep 0.2
+  done
+) 3>&2 </dev/null >/dev/null 2>&1 &
+monitor=$!
+
+for ((attempt=0; attempt<40; attempt++)); do
+  if [[ -S "$socket" ]]; then
+    export WAYLAND_DISPLAY="$socket"
+    exec "$native" "$@"
+  fi
+  kill -0 "$monitor" 2>/dev/null || break
+  sleep 0.05
+done
+
+kill "$monitor" 2>/dev/null || true
+wait "$monitor" 2>/dev/null || true
+printf 'proveo: Codex clipboard bridge did not start; using the sandbox clipboard\n' >&2
+exec "$native" "$@"
