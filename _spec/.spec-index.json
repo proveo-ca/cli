@@ -1731,6 +1731,9 @@
     {
       "spec": "_spec/internal/sbx/sbx-kit-v3.puml",
       "covers": [
+        "e2e/codex_launch_test.go",
+        "internal/backend/sandbox/sandbox.go",
+        "internal/backend/sandbox/workload_test.go",
         "internal/claudecfg/claudecfg.go",
         "internal/claudecfg/claudecfg_test.go",
         "internal/contract/contract_test.go",
