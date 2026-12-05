@@ -24,7 +24,7 @@ legend bottom
   * Expose mise run e2e --sbx-version X.Y.Z and forward it to internal/maintain/e2e.
     With no flag, use the sbx currently on PATH and read its exact version.
   * An explicit version selects an exact build. Reuse a matching installed or
-    cached binary, or stage the exact release in run-local tooling. Verify the
+    cached binary, or stage and verify the exact release before caching it. Verify the
     selected binary's version and give all live passes the same sbx on PATH.
     Keep the system sbx installation intact. Fail before the image gate if the
     requested release cannot be resolved or its compatible daemon is unavailable.
@@ -45,6 +45,10 @@ legend bottom
     daemon startup. Classify durable stores and disposable caches using Codex
     source and fresh-home restore probes. Include WAL, SHM, and rollback journals
     in the exclusion rules for generic config sync.
+  * Codex 0.173.0 opens top-level goals, logs, memories, queue, state and
+    thread_history SQLite files. Snapshot that family conservatively in the
+    default Codex home. Persist aliases or custom SQLite directories only
+    after a probe of the effective Codex configuration.
   * Keep ordinary config, auth, rollout JSONL, and existing instance checkpoints
     on their current paths. Apply the new SQLite rules to seed restore, normal
     teardown, failed teardown, kept-sandbox save, and stale-sandbox retirement.
@@ -58,6 +62,10 @@ legend bottom
     restore and reject a stale writer's publish. Retain its staged snapshot for
     reconciliation and report its location. Restore into a guest before Codex
     opens the stores. Preserve and report a running guest's existing state.
+  * Keep prior generations and conflict snapshots as recovery inputs.
+    Use an advisory file lock for the pointer update, released by the kernel
+    if the publisher exits. Older images may still boot, but host-side
+    teardown must refuse their raw Codex database export and retain the sandbox.
   * Import an existing compatible database and its journals through SQLite.
     Preserve the original files when the import is corrupt or fails validation.
     Keep the sandbox and last valid generation on failed saves. Do not mutate

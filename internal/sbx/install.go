@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -681,9 +682,11 @@ func VersionAt(bin string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	m := verLine.FindStringSubmatch(string(out))
-	if m == nil {
+	m := versionAtLine.FindString(string(out))
+	if m == "" {
 		return "", fmt.Errorf("no version in %q", strings.TrimSpace(string(out)))
 	}
-	return m[1] + "." + m[2] + "." + m[3], nil
+	return strings.TrimPrefix(m, "v"), nil
 }
+
+var versionAtLine = regexp.MustCompile(verLine.String() + `(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?`)

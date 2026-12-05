@@ -17,7 +17,7 @@ import (
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
-const usage = "usage: e2e [-print] [-idle] [-ladder] [-toolchain] [-full] [-no-images] [-run=<regex>] [agent...]"
+const usage = "usage: e2e [-print] [-idle] [-ladder] [-toolchain] [-full] [-no-images] [-sbx-version=X.Y.Z] [-run=<regex>] [agent...]"
 
 func main() {
 	cwd, err := os.Getwd()
@@ -69,6 +69,7 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 	fs.BoolVar(&o.Toolchain, "toolchain", false, "suite with PROVEO_TOOLCHAIN_TEST on")
 	fs.BoolVar(&o.Full, "full", false, "toolchain, idle and ladder, with the suite's idle gate on")
 	noImages := fs.Bool("no-images", false, "skip the image gate")
+	version := fs.String("sbx-version", "", "exact sbx release to test (default: sbx on PATH)")
 	fs.StringVar(&o.Run, "run", "", "go test -run for the suite pass")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -87,12 +88,42 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 		pr.Failf("%v", err)
 		return 2
 	}
+	ran := false
+	if !*printOnly {
+		restore, selected, err := selectSBX(*version, o.Full || o.Ladder || o.Idle)
+		if err != nil {
+			pr.Failf("%v", err)
+			fmt.Fprintln(stdout, "sbx tested: none (preflight failed)")
+			return 1
+		}
+		defer restore()
+		defer func() {
+			if ran && selected != "" {
+				fmt.Fprintf(stdout, "sbx version used by E2E: %s\n", selected)
+			} else {
+				fmt.Fprintln(stdout, "sbx tested: none")
+			}
+		}()
+	} else if *version != "" {
+		if !validSBXVersion(*version) {
+			pr.Failf("invalid sbx version %q; use X.Y.Z", *version)
+			return 2
+		}
+	}
 	if !*noImages {
 		if err := maintain.RunImageGate(*printOnly, stdout); err != nil {
 			pr.Failf("%v", err)
 			return 1
 		}
 	}
+	if *printOnly {
+		if *version == "" {
+			fmt.Fprintln(stdout, "# sbx from PATH")
+		} else {
+			fmt.Fprintf(stdout, "# sbx release %s\n", *version)
+		}
+	}
+	ran = true
 	if err := maintain.RunE2E(passes, cwd, *printOnly, stdout); err != nil {
 		pr.Failf("%v", err)
 		return 1

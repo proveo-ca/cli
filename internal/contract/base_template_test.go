@@ -256,7 +256,8 @@ func TestOptedInE2EGatesFailTheirSkips(t *testing.T) {
 // e2eRun is the e2e task's run line: every flag reaches the e2e main, and each agent is one quoted word.
 const e2eRun = "go run ./internal/maintain/e2e {% if usage.print %}-print {% endif %}{% if usage.idle %}-idle {% endif %}" +
 	"{% if usage.ladder %}-ladder {% endif %}{% if usage.toolchain %}-toolchain {% endif %}{% if usage.full %}-full {% endif %}" +
-	"{% if usage.no_images %}-no-images {% endif %}{% if usage.run %}-run={{ usage.run | quote }}{% endif %}" +
+	"{% if usage.no_images %}-no-images {% endif %}{% if usage.sbx_version %}-sbx-version={{ usage.sbx_version | quote }} {% endif %}" +
+	"{% if usage.run %}-run={{ usage.run | quote }}{% endif %}" +
 	"{% for a in usage.agent %} {{ a | quote }}{% endfor %}"
 
 func TestE2EIsTheOneE2ETask(t *testing.T) {
@@ -268,7 +269,7 @@ func TestE2EIsTheOneE2ETask(t *testing.T) {
 	}
 	usage := e2e.str("usage")
 	for _, line := range []string{`arg "[agent]..." var=#true`, `flag "--idle"`, `flag "--ladder"`, `flag "--toolchain"`,
-		`flag "--full"`, `flag "--no-images"`, `flag "--run <regex>"`, `flag "--print"`} {
+		`flag "--full"`, `flag "--no-images"`, `flag "--sbx-version <version>"`, `flag "--run <regex>"`, `flag "--print"`} {
 		if !strings.Contains(usage, line) {
 			t.Errorf("e2e's usage lacks %s", line)
 		}

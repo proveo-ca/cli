@@ -77,8 +77,10 @@ COPY --chmod=0755 packages/lib/hooks/git-sync-turn.sh /opt/proveo/hooks/git-sync
 COPY packages/lib/hooks/proveo-git-sync-turn.js /opt/proveo/hooks/proveo-git-sync-turn.js
 COPY defs/codex/managed/requirements.toml /etc/codex/requirements.toml
 COPY --chown=${USER_ID}:${USER_ID} defs/codex/entrypoint.sh /entrypoint.sh
+COPY --chmod=0755 defs/codex/history-state.cjs /usr/local/bin/proveo-codex-history
 RUN chmod +x /entrypoint.sh /usr/local/bin/proveo-seed \
-    && chmod 0755 /etc/codex && chmod 0644 /etc/codex/requirements.toml
+    && chmod 0755 /etc/codex && chmod 0644 /etc/codex/requirements.toml \
+    && node --disable-warning=ExperimentalWarning -e 'if (typeof require("node:sqlite").backup !== "function") process.exit(1)'
 
 # Default to the non-root build user; the wrapper overrides the runtime uid with
 # `--user $(id -u):$(id -g)` (proveo-entrypoint prep adds the passwd entry for an arbitrary uid).

@@ -280,7 +280,7 @@ func retireSandbox(in Input, cfg sbx.RunConfig, report func(string, ...any)) err
 		}
 	}
 	if out, err := SaveState(cfg.Name, cfg.Env, !sbx.Gone(cfg.Name), guestRun); err != nil {
-		carried.Item(Item{Warn: true, Text: "resume state — not saved", Detail: []string{failure(err, out)}})
+		Item{Warn: true, Text: "resume state — not saved", Detail: []string{failure(err, out)}}.print()
 		return fmt.Errorf("%s — %s kept; %s", keptUnsaved, cfg.Name, retireUnsavedFix(cfg.Name, sbx.Running(cfg.Name)))
 	}
 	if in.Instance != nil {

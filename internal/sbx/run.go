@@ -389,6 +389,10 @@ func SaveSessionArgs(name, target string) []string {
 func saveStateArgs(name, guard string) []string {
 	return []string{"exec", "-w", "/", name, "--", "bash", "-c",
 		". /entrypoint-lib.sh" + guard +
+			`; case ";${PROVEO_CONFIG_DIRS:-};" in
+			   *"|.codex|"*) { declare -F _proveo_codex_history >/dev/null && command -v proveo-codex-history >/dev/null; } ||
+			    { echo "proveo: this Codex image predates safe SQLite saves; history remains in the sandbox" >&2; exit 1; };;
+			   esac` +
 			"; rc=0; proveo_sync_config save || rc=1" +
 			"; { proveo_sync_tools save || true; }" +
 			"; proveo_sync_state save || rc=1; exit $rc"}

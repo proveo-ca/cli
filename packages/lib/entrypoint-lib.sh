@@ -1815,6 +1815,12 @@ _proveo_config_tree() {
   [[ -n "$sub" ]] || continue
   prune+=(-path "./$sub" -prune -o)
  done < <(_proveo_config_skips "$arel" "$deny")
+ if [[ "$arel" == .codex ]]; then
+  prune+=(-path './.proveo-sqlite*' -prune -o)
+  for sub in sqlite sqlite3 db; do
+   prune+=(\( ! -path './*/*' \( -name "*.$sub" -o -name "*.$sub-wal" -o -name "*.$sub-shm" -o -name "*.$sub-journal" \) \) -prune -o)
+  done
+ fi
 
  plan="$(mktemp)" || return 1
  _proveo_config_plan "$src" "$dst" ${prune[@]+"${prune[@]}"} > "$plan"
@@ -1830,6 +1836,34 @@ _proveo_config_tree() {
  done < <(sed -n 's/^U\t//p' "$plan")
  rm -f "$plan" 2>/dev/null
  return "$failed"
+}
+
+# SPEC: _spec/_plans/codex-sbx-readiness-and-recovery.puml
+_proveo_codex_history() {
+ local mode="$1" host="$2" guest="$3" helper
+ shift 3
+ if ! helper="$(type -P proveo-codex-history)"; then
+  if [[ "$mode" != recover ]] && ! compgen -G "$host/*.sqlite*" >/dev/null && ! compgen -G "$guest/*.sqlite*" >/dev/null; then
+   return 0
+  fi
+  printf 'proveo: Codex SQLite sync requires a current Proveo Codex image\n' >&2
+  return 1
+ fi
+ timeout 45s node --disable-warning=ExperimentalWarning "$helper" "$mode" "$host" "$guest" "$@"
+}
+
+proveo_codex_history_recover() {
+ local entry hrel arel
+ while IFS= read -r entry; do
+  hrel="${entry%%|*}"
+  arel="${entry#*|}"
+  if [[ "${arel%%|*}" == .codex && -n "${PROVEO_STATE_HOME:-}" ]]; then
+   _proveo_codex_history recover "$PROVEO_STATE_HOME/$hrel" "$(_proveo_agent_home)/.codex" "$@"
+   return
+  fi
+ done < <(_proveo_config_entries)
+ printf 'proveo: this sandbox has no configured Codex history mount\n' >&2
+ return 1
 }
 
 _proveo_config_file() {
@@ -1876,6 +1910,9 @@ proveo_sync_config() {
   save) src="$home/$arel" dst="$host/$hrel" ;;
   esac
   _proveo_config_tree "$src" "$dst" "$arel" "$deny" || rc=1
+  if [[ "$arel" == .codex ]]; then
+   _proveo_codex_history "$mode" "$host/$hrel" "$home/$arel" || rc=1
+  fi
  done < <(_proveo_config_entries)
 
  while IFS= read -r entry; do

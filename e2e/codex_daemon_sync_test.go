@@ -62,7 +62,8 @@ func sandboxHome(t *testing.T, state, set string) string {
 func configSync(t *testing.T, home, state, set, mode string) {
 	t.Helper()
 	c := exec.Command("bash", "-c", `source "$1/packages/lib/entrypoint-lib.sh"; proveo_sync_config "$2"`, "bash", repoRoot(t), mode)
-	c.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin", "HOME=" + home, "PROVEO_STATE_HOME=" + state, "PROVEO_CONFIG_DIRS=" + set}
+	c.Env = []string{"PATH=" + installCodexHistoryTool(t) + string(os.PathListSeparator) + os.Getenv("PATH"),
+		"HOME=" + home, "PROVEO_STATE_HOME=" + state, "PROVEO_CONFIG_DIRS=" + set}
 	if out, err := c.CombinedOutput(); err != nil {
 		t.Fatalf("proveo_sync_config %s: %v\n%s", mode, err, out)
 	}
