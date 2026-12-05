@@ -39,7 +39,7 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			t.Setenv("PROVEO_SCHEDULE", tc.schedule)
-			if err := createSandbox(sbx.RunConfig{Name: "probe"}); err != nil {
+			if err := createSandbox(sbx.RunConfig{Name: "probe"}, ""); err != nil {
 				t.Fatal(err)
 			}
 			got, err := os.ReadFile(result)

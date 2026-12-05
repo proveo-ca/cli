@@ -218,6 +218,9 @@ func preflightImage(rs *Spec, p *Params, d Deps) error {
 			Ref: p.Image, Browser: hasAddon(p.Addons, addonBrowser), Explicit: p.ImageSet,
 		})
 		if err != nil {
+			if rs.Man.Name == "cursor" {
+				sandbox.ReportCursorFailure("image preflight", cmp.Or(image, p.Image), exitStatus(err))
+			}
 			return err
 		}
 		p.Image = image

@@ -94,12 +94,13 @@ func createProbe(t *testing.T, from string, env []string) (string, error) {
 // kitRun is one `proveo run <target>` through its kit under tmux, and the
 // sandbox it runs in.
 type kitRun struct {
-	t      *testing.T
-	sess   *schedule.TmuxSession
-	name   string
-	dir    string
-	last   string
-	target string
+	t       *testing.T
+	sess    *schedule.TmuxSession
+	name    string
+	dir     string
+	last    string
+	target  string
+	logHome string
 }
 
 // launchKit starts `proveo run <target>` through its kit under tmux, with the
@@ -114,8 +115,15 @@ func launchKit(t *testing.T, proveoBin, target, dir string, env []string, extra 
 func launchKitWithExisting(t *testing.T, proveoBin, target, dir string, env []string, existing string, extra ...string) *kitRun {
 	t.Helper()
 	requireSbx(t)
-	if !slices.ContainsFunc(env, func(kv string) bool { return strings.HasPrefix(kv, "PROVEO_HOME=") }) {
-		env = append(env, "PROVEO_HOME="+t.TempDir())
+	var logHome string
+	for _, kv := range env {
+		if home, ok := strings.CutPrefix(kv, "PROVEO_HOME="); ok {
+			logHome = home
+		}
+	}
+	if logHome == "" {
+		logHome = t.TempDir()
+		env = append(env, "PROVEO_HOME="+logHome)
 	}
 	sweepSandboxesAfter(t)
 	before, _ := sbxSandboxNames()
@@ -133,16 +141,19 @@ func launchKitWithExisting(t *testing.T, proveoBin, target, dir string, env []st
 			t.Fatalf("sandbox %s did not resume:\n%s", existing, tail(screen, 40))
 		}
 	}
-	return awaitKit(t, sess, before, target, dir)
+	return awaitKit(t, sess, before, target, dir, logHome)
 }
 
 // awaitKit names the sandbox the `proveo run <target> --input dir` in sess
 // created since before, waits for its seed, and at cleanup ends the run and
 // removes the sandbox before any directory it mounts.
-func awaitKit(t *testing.T, sess *schedule.TmuxSession, before map[string]bool, target, dir string) *kitRun {
+func awaitKit(t *testing.T, sess *schedule.TmuxSession, before map[string]bool, target, dir string, logHome ...string) *kitRun {
 	t.Helper()
 	pid, _ := sess.PanePID()
 	k := &kitRun{t: t, sess: sess, dir: dir, target: target}
+	if len(logHome) != 0 {
+		k.logHome = logHome[0]
+	}
 	t.Cleanup(func() {
 		killAndAwait(t, sess, pid, durationEnv(t, "PROVEO_TEST_TEARDOWN", 3*time.Minute))
 		if k.name != "" {
@@ -155,7 +166,7 @@ func awaitKit(t *testing.T, sess *schedule.TmuxSession, before map[string]bool, 
 	})
 	timeout := durationEnv(t, "PROVEO_TEST_TIMEOUT", 8*time.Minute)
 	if !waitUntil(timeout, func() bool { k.tend(); k.name = kitSandbox(before, target, dir); return k.name != "" }) {
-		t.Fatalf("no %s sandbox appeared within %s\n%s", target, timeout, tail(k.last, 40))
+		t.Fatalf("no %s sandbox appeared within %s\n%s%s", target, timeout, tail(k.last, 40), k.startupEvidence())
 	}
 	k.awaitSeed()
 	// wait again once the pane settles
@@ -174,7 +185,7 @@ func (k *kitRun) awaitSeed() {
 		return ok && rc == 0
 	}) {
 		log, _, _ := k.try("tail -40 /var/log/sbx-kit-startup.log", time.Minute)
-		k.t.Fatalf("the seed in %s did not finish within %s:\n%s\n%s", k.name, seed, log, tail(k.last, 40))
+		k.t.Fatalf("the seed in %s did not finish within %s:\n%s\n%s%s", k.name, seed, log, tail(k.last, 40), k.startupEvidence())
 	}
 }
 
@@ -223,7 +234,7 @@ func (k *kitRun) tend() {
 		k.t.Fatalf("%s\n%s", consentFailure(services, k.target), tail(screen, 20))
 	}
 	if line := sbxError(screen); line != "" && !retryable(line) {
-		k.t.Fatalf("sbx refused the run — %s\n%s", line, tail(screen, 40))
+		k.t.Fatalf("sbx refused the run — %s\n%s%s", line, tail(screen, 40), k.startupEvidence())
 	}
 	if line := brokenPrompt(screen); line != "" {
 		k.t.Fatalf("a confirmation is eating input meant for something else — %s\n%s", line, tail(screen, 40))
@@ -239,7 +250,25 @@ func (k *kitRun) ended() {
 			k.t.Skipf("proveo exited before the sandbox was ready: the agent is not authenticated (%q)", f)
 		}
 	}
-	k.t.Fatalf("proveo exited before the sandbox was ready\n%s", tail(k.last, 40))
+	k.t.Fatalf("proveo exited before the sandbox was ready\n%s%s", tail(k.last, 40), k.startupEvidence())
+}
+
+func (k *kitRun) startupEvidence() string {
+	if k.target != "cursor" || k.logHome == "" {
+		return ""
+	}
+	log := readIn(filepath.Join(k.logHome, "logs"), "latest.log")
+	var evidence []string
+	for _, line := range strings.Split(log, "\n") {
+		row := strings.TrimPrefix(strings.TrimSpace(line), "· ")
+		if strings.HasPrefix(row, "cursor run evidence: ") {
+			evidence = append(evidence, row)
+		}
+	}
+	if len(evidence) == 0 {
+		return ""
+	}
+	return "\n" + strings.Join(evidence, "\n")
 }
 
 // with is k bound to t, for subtests that share one run.

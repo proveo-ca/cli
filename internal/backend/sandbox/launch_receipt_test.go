@@ -202,7 +202,7 @@ func TestAFailedUpgradeScreenKeepsAStoppedSandbox(t *testing.T) {
 	writeTestReceipt(t, cfg.Name, receiptOf(cfg, cfg.Image, []byte("k1"), "s1", "img"))
 	now := receiptOf(cfg, cfg.Image, []byte("k2"), "s1", "img")
 	retired := 0
-	_, err := retireIfStale(Input{Target: "cursor"}, cfg, staleChanges(cfg.Name, now, true), func(string) bool { return false },
+	_, err := retireIfStale(Input{Target: "codex"}, cfg, staleChanges(cfg.Name, now, true), func(string) bool { return false },
 		func(Input, sbx.RunConfig, func(string, ...any)) error { retired++; return nil }, func(string, ...any) {}, func(string, ...string) {})
 	if err == nil || retired != 0 || !strings.Contains(err.Error(), "asks again") {
 		t.Fatalf("a screen failure must count as no: err=%v retired=%d", err, retired)
