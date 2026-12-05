@@ -1,0 +1,81 @@
+@startuml
+title Codex on sbx — version readiness, durable history, and resume recovery
+skinparam noteTextAlignment left
+
+start
+:Reject unverified sbx versions before the full E2E run;
+:Persist Codex history through a SQLite-aware path;
+:Identify corrupt Codex history at restore or failed resume;
+:Verify recovery on a staged copy and on a verified sbx host;
+stop
+
+legend bottom
+  **Scope and evidence**
+  * #1: The host accepted sbx 0.45.0 at the CLI compatibility floor.
+    That series is outside the verified E2E set.
+  * #9: The Codex home sync copies SQLite databases and journal companions as
+    independent files. The reported history DB failed a read-only SQLite check.
+    The operation that corrupted it remains unknown.
+  * #11: Codex 0.173.0 resumed the reported rollout in an isolated home and returned
+    12 turns with its recorded sandboxd provider configured. Recovery of other
+    sessions and Codex versions still requires verification.
+
+  **1. Gate the full E2E run on the verified sbx series**
+  * Keep internal/sbx/version.go as the source for the verified series.
+    Preserve the existing runtime minimum and interactive warning.
+  * In internal/maintain/e2e, preflight live full and ladder runs before
+    image work or test subprocesses. Check the version from the binary on PATH.
+    Report the detected version and path, verified series, and platform-appropriate
+    upgrade guidance. Require the CLI and daemon for these live runs.
+  * Preserve print-only and focused fixture runs. Keep direct go test usable
+    for tests that deliberately skip missing host capabilities.
+  * Test 0.45.0, a verified patch, an unknown newer series, a missing binary,
+    unreadable version output, and an unavailable daemon. Assert that a failed
+    preflight never starts the image gate or suite.
+
+  **2. Replace generic SQLite copying for Codex**
+  * Inventory SQLite stores in the pinned Codex image across auth modes and
+    daemon startup. Classify durable stores and disposable caches using Codex
+    source and fresh-home restore probes. Include WAL, SHM, and rollback journals
+    in the exclusion rules for generic config sync.
+  * Keep ordinary config, auth, rollout JSONL, and existing instance checkpoints
+    on their current paths. Apply the new SQLite rules to seed restore, normal
+    teardown, failed teardown, kept-sandbox save, and stale-sandbox retirement.
+  * For each durable store, use SQLite's online backup API to stage a standalone
+    snapshot. Bound retry time for busy writers and require an integrity check.
+    Validate the durable set in a fresh Codex home before treating independently
+    captured databases as a compatible generation. If that fails, capture after
+    verified writer shutdown or leave the previous generation in place.
+  * Publish a complete validated generation with an atomic pointer update.
+    Serialize publication per durable home. Record the base generation at guest
+    restore and reject a stale writer's publish. Retain its staged snapshot for
+    reconciliation and report its location. Restore into a guest before Codex
+    opens the stores. Preserve and report a running guest's existing state.
+  * Import an existing compatible database and its journals through SQLite.
+    Preserve the original files when the import is corrupt or fails validation.
+    Keep the sandbox and last valid generation on failed saves. Do not mutate
+    production history during fixture or recovery probes.
+
+  **3. Give failed resume a recoverable exit**
+  * Classify a Codex resume bootstrap failure only when the evidence identifies
+    SQLite corruption in thread history. Report the native thread ID, affected
+    database path when known, sandbox name, and retained rollout/checkpoint
+    status. Keep the original exit status and general diagnostic output.
+  * Offer an explicit staged recovery from the last valid generation or the
+    target rollout. Preserve the original DB and companions. Use the same Codex
+    build and provider configuration. Keep credential values and transcript
+    contents out of diagnostics.
+  * Verify that the native thread resumes with representative history before
+    marking recovery successful. Report missing rollouts, incompatible providers,
+    unsupported formats, and incomplete history. Keep replacement of the live
+    store operator-controlled and require Codex writers to be stopped first.
+
+  **Verification**
+  |= Area |= Test target and acceptance |
+  | Preflight | internal/maintain/e2e tests prove early rejection and fixture/print-only behavior. internal/sbx tests preserve the distinction between the runtime floor and verified series. |
+  | Persistence | Contract tests prove generic sync excludes SQLite families and preserves config, auth, and JSONL. Exercise WAL writes, invalid legacy state, interrupted publish, stale competing publishers, and an intact previous generation. |
+  | Resume | Backend tests cover classification, preserved exit status, and actionable output. Include ordinary agent exit, missing rollout, provider mismatch, and corruption outside thread history. |
+  | Live Codex | Add a focused e2e beside e2e/codex_daemon_sync_test.go. Use an isolated test home and the pinned image. Resume after a clean round trip, then inject fixture corruption and verify staged recovery with the originals preserved. No inference request is needed for the resume assertion. |
+  | Host verification | Run the focused Codex e2e on a verified sbx host, then the full lane. Report missing images, credentials, or host capabilities separately from code failures. Run go vet and validate the affected PlantUML specs. |
+endlegend
+@enduml
