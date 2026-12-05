@@ -36,7 +36,11 @@ func trustedListing() ([]sbx.Listed, error) {
 // RemoveKept carries home what sandbox name holds, saves its resume state, removes it and clears its entry; a running one needs stop,
 // and an untrusted listing changes nothing. One closing line; a refusal is "× <name> — not removed", Reported.
 // SPEC: _spec/internal/results/result-store.puml (THE VERBS)
-func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool, deleteProfile ...bool) error {
+func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool, options ...RemoveOptions) error {
+	var opts RemoveOptions
+	if len(options) != 0 {
+		opts = options[0]
+	}
 	named := profileSandbox.MatchString(name)
 	if named {
 		release, err := profileLease(name)
@@ -76,12 +80,26 @@ func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool,
 			return notRemoved(name, err, err.Error())
 		}
 	}
-	if named && !slices.Contains(deleteProfile, true) {
+	if named && !opts.DeleteBrowserProfile {
 		return notRemoved(name, fmt.Errorf("%s holds a named browser profile", name), "`"+profileDeletion(name)+"` deletes the sandbox and its profile")
 	}
 	if row.Running() && !stop {
 		return notRemoved(name, fmt.Errorf("%s is running; `proveo rm --stop %s` stops it, carries its work home and removes it", name, name),
 			"it is running", keptFix(name, true))
+	}
+	openCode := opencodeTarget(strings.TrimPrefix(row.Agent, sbx.NamePrefix)) ||
+		(i != nil && opencodeTarget(i.Target))
+	if openCode {
+		if row.ID == "" {
+			return notRemoved(name, errors.New("OpenCode engine identity is unavailable"), "retry once sbx reports its engine ID")
+		}
+		if !opts.DiscardOpenCodeHistory && !row.Running() {
+			if err := requireEmptyOpenCodeEngine(row); err != nil {
+				return notRemoved(name, err, err.Error(), "keep the engine for reattach, or use --discard-opencode-history to delete its history and saved login")
+			}
+		}
+	} else if opts.DiscardOpenCodeHistory {
+		return notRemoved(name, errors.New("sandbox is not an OpenCode engine"), "--discard-opencode-history requires an OpenCode engine")
 	}
 	if row.Running() {
 		report("sbx stop %s", name)
@@ -130,13 +148,63 @@ func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool,
 			return notRemoved(name, err, err.Error())
 		}
 	}
+	if openCode {
+		if err := checkOpenCodeRemovalIdentity(row); err != nil {
+			return notRemoved(name, err, err.Error())
+		}
+		if !opts.DiscardOpenCodeHistory {
+			if err := requireEmptyOpenCodeEngine(row); err != nil {
+				return notRemoved(name, err, err.Error(), "keep the engine for reattach, or use --discard-opencode-history to delete its history and saved login")
+			}
+			if err := checkOpenCodeRemovalIdentity(row); err != nil {
+				return notRemoved(name, err, err.Error())
+			}
+		}
+	}
 	if out, err := guestRun(sbx.RemoveArgs(name)...); err != nil && !sbx.NotFound(out) {
 		return notRemoved(name, fmt.Errorf("remove %s: %w: %s", name, err, strings.TrimSpace(out)),
 			"sbx rm: "+failure(err, out), "check `sbx ls`, then `proveo rm "+name+"` again")
 	}
 	_ = os.Remove(receiptPath(name))
 	_ = os.Remove(legacyOwnerRecord(name))
+	if openCode && opts.DiscardOpenCodeHistory {
+		report("OpenCode history and in-engine login discarded")
+	}
 	return settleKept(name, resultsDir, "removed")
+}
+
+// SPEC: _spec/_plans/opencode-engine-removal-history.puml
+type RemoveOptions struct {
+	DeleteBrowserProfile   bool
+	DiscardOpenCodeHistory bool
+}
+
+func requireEmptyOpenCodeEngine(row sbx.Listed) error {
+	out, err := guestRun(sbx.OpenCodeHistoryPresentArgs(row.Name)...)
+	switch {
+	case exitCodeOf(err) == sbx.OpenCodeExportNone:
+		return nil
+	case err == nil:
+		return errors.New("OpenCode history or saved login may still be in the engine")
+	default:
+		return fmt.Errorf("could not verify that the OpenCode history store is empty: %s", failure(err, out))
+	}
+}
+
+func checkOpenCodeRemovalIdentity(previous sbx.Listed) error {
+	rows, err := trustedListing()
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if row.Name == previous.Name && row.ID == previous.ID {
+			switch strings.ToLower(row.Status) {
+			case "stopped", "created", "exited":
+				return nil
+			}
+		}
+	}
+	return errors.New("OpenCode engine identity or stopped state changed before deletion")
 }
 
 // saveKept saves the kept sandbox's resume state behind its live step; a failure is a ⚠ item in out
@@ -182,17 +250,6 @@ func carryKept(in Input, cfg sbx.RunConfig, report func(string, ...any), out *Bl
 				return err
 			}
 		}
-	}
-	if !opencodeTarget(in.Target) {
-		return nil
-	}
-	dest, size, err := exportOpenCodeHistory(in.HomeRoot, cfg.Name)
-	switch {
-	case err != nil:
-		out.Item(Item{Warn: true, Text: "history — not carried", Detail: []string{failure(err, "")}})
-		return fmt.Errorf("OpenCode history could not be carried out of %s: %w", cfg.Name, err)
-	case dest != "":
-		out.Fact(ui.Fact{Role: ui.RoleApp, Key: "history", Value: "carried history (" + byteSize(size) + ") to " + ui.Tilde(dest)})
 	}
 	return nil
 }

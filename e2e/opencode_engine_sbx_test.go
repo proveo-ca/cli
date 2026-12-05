@@ -316,3 +316,35 @@ printf '{"data":{"id":"ses_fixture"}}\n'`
 		t.Fatal("a leg past its deadline must fail")
 	}
 }
+
+func TestOpenCodeRemoveRequiresExplicitHistoryDisposition(t *testing.T) {
+	requireSbx(t)
+	requireTmux(t)
+	harnessImage(t, "opencode")
+	home, work, binary := t.TempDir(), t.TempDir(), buildProveo(t)
+	env := []string{"PROVEO_HOME=" + home}
+	k := launchKit(t, binary, "opencode", work, env)
+	if out, code := k.exec(`proveo-entrypoint opencode-history present`, time.Minute); code != 0 {
+		t.Fatalf("OpenCode did not open its native history store: %d\n%s", code, out)
+	}
+	if out, ok := k.end(); !ok {
+		t.Fatalf("OpenCode run did not end:\n%s", out)
+	}
+	if sbx.Running(k.name) {
+		if out, err := exec.Command(sbx.Binary, "stop", k.name).CombinedOutput(); err != nil {
+			t.Fatalf("stop fixture engine: %v\n%s", err, out)
+		}
+	}
+	remove := func(args ...string) (string, error) {
+		cmd := exec.CommandContext(t.Context(), binary, append([]string{"rm", k.name}, args...)...)
+		cmd.Env = append(os.Environ(), env...)
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	if out, err := remove(); err == nil || !strings.Contains(out, "--discard-opencode-history") || !sbx.Exists(k.name) {
+		t.Fatalf("default removal did not preserve the engine: %v\n%s", err, out)
+	}
+	if out, err := remove("--discard-opencode-history"); err != nil || sbx.Exists(k.name) {
+		t.Fatalf("explicit discard did not remove the engine: %v\n%s", err, out)
+	}
+}

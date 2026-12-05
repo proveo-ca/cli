@@ -150,6 +150,9 @@ A skipped or failed import preserves the host history source and stops the launc
 proveo sets neither `OPENCODE_DB` nor `XDG_DATA_HOME` for an agent launch.
 The database survives reattach and `sbx stop`.
 `sbx rm` removes it with the engine.
+`proveo rm` keeps an engine when a native store or its journals exist, or
+when their absence cannot be verified. Pass `--discard-opencode-history` to
+authorize deleting that store and any saved login it contains.
 
 A new engine imports one database once, before the agent starts.
 The import takes the first regular file (not a symlink) of these, under the proveo home (`~/.proveo` by default):

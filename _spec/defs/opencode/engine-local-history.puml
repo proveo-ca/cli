@@ -202,8 +202,10 @@ skinparam noteTextAlignment left
 ' --force <name>` that deletes it is a run-log row) — e2e/seed_ready_test.go
 ' matches "retained engine ". `sbx rm` deletes the engine and its history, and
 ' so does the Ctrl+C "remove" answer, which closes on "✓ <name> — removed with
-' its OpenCode history"; no carry runs on either. `proveo rm --stop <name>`
-' carries the history first; the expired-login ⚠ names it as its fix.
+' its OpenCode history"; no carry runs on either. `proveo rm` verifies the
+' engine ID and requires --discard-opencode-history when a native store
+' exists or its absence cannot be verified. Replacement still uses its
+' private carry path. A portable history-only export is planned separately.
 ' A NEW ENGINE'S HISTORY IS ONE FACT of the sbx block (R2, carry-over e):
 ' "history: empty in new engine <name>", "carried history (12 MB) into new
 ' engine <name>" or "imported <path> (12 MB) into new engine <name>", dim "the
