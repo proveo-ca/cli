@@ -14,8 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/proveo-ca/proveo/internal/backend/sandbox"
 	"github.com/proveo-ca/proveo/internal/manifest"
 	"github.com/proveo-ca/proveo/internal/run"
+	"github.com/proveo-ca/proveo/internal/sbx"
 	"github.com/proveo-ca/proveo/internal/schedule"
 )
 
@@ -23,27 +25,67 @@ import (
 // that a credential the operator holds still authenticates after crossing the
 // egress layer, under both ways of handling it.
 func TestClaudeCodeAuth(t *testing.T) {
+	const required = "PROVEO_CLAUDE_AUTH_TEST"
+	failSkipsWhenOptedIn(t, required)
 	requireHarness(t, "claudecode")
 
 	proveoBin := buildProveo(t)
 
-	declared := declaredSecrets(t, "claudecode")
-
 	for _, c := range claudecodeAuth {
 		t.Run(c.name, func(t *testing.T) {
-			requireValidAnthropicCredential(t, c)
 			for _, creds := range run.CredentialModes() {
 				t.Run(creds, func(t *testing.T) {
-					if creds == "forward" && !declared[c.envVar] {
-						t.Skipf("claudecode does not declare %s in its manifest env, so "+
-							"--credentials forward has nothing to forward — it is reachable "+
-							"only through the broker", c.envVar)
+					failSkipsWhenOptedIn(t, required)
+					if creds == "broker" {
+						requireClaudeBrokerCredential(t, c)
+					} else {
+						requireValidAnthropicCredential(t, c)
 					}
 					probeCredentialBoundary(t, c, proveoBin, creds)
 				})
 			}
 		})
 	}
+}
+
+const claudeRunRequired = "PROVEO_CLAUDE_RUN_TEST"
+
+func requireClaudeBrokerCredential(t *testing.T, c claudecodeAuthCase) {
+	t.Helper()
+	store, err := sbx.ReadStoreEntriesFor("")
+	if err != nil {
+		t.Fatalf("read Anthropic credentials with sbx secret ls: %v", err)
+	}
+	entry := store["anthropic"]
+	if c.bearer {
+		if !entry.OAuth || entry.APIKey {
+			t.Skip("the brokered subscription probe needs an sbx Anthropic sign-in as its sole Anthropic mechanism")
+		}
+		return
+	}
+	if !entry.APIKey {
+		t.Skip("the brokered API-key probe needs an Anthropic API key in the sbx secret store")
+	}
+	path := sbx.BindingsPath(os.Getenv)
+	bindings, err := sbx.LoadBindings(path)
+	if err != nil {
+		t.Fatalf("read sbx credential approvals in %s: %v", path, err)
+	}
+	_, w, _ := sandbox.Spec(sandbox.Input{Target: "claudecode", Lookup: func(string) string { return "" }})
+	for _, d := range w.Credentials() {
+		if d.Service != "anthropic" || d.APIKey == nil {
+			continue
+		}
+		var domains []string
+		for _, rule := range d.APIKey.Inject {
+			domains = append(domains, rule.Domain)
+		}
+		if !bindings[d.Service].CoversAPIKeyDomains(domains) {
+			t.Skipf("approve the Anthropic binding for %v in %s before running the brokered API-key probe", domains, path)
+		}
+		return
+	}
+	t.Fatal("Claude Code workload has no Anthropic API-key declaration")
 }
 
 func declaredSecrets(t *testing.T, target string) map[string]bool {
@@ -101,12 +143,16 @@ func probeCredentialBoundary(t *testing.T, c claudecodeAuthCase, proveoBin, cred
 	t.Cleanup(sess.Kill)
 
 	cmd := []string{"env"}
-	cmd = append(cmd, childEnvArgsFor(t, c.envVar)...)
+	if creds == "broker" {
+		cmd = append(cmd, claudeNoCredentialEnv(t)...)
+	} else {
+		cmd = append(cmd, childEnvArgsFor(t, c.envVar)...)
+	}
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
 	)
 	cmd = append(cmd, proveoBin, "run", "claudecode",
-		"--credentials", creds, "--input", work)
+		"--credentials", creds, "--yes", "--input", work)
 
 	if err := sess.Start(220, 50, cmd...); err != nil {
 		t.Fatalf("start tmux session: %v", err)
@@ -119,14 +165,20 @@ func probeCredentialBoundary(t *testing.T, c claudecodeAuthCase, proveoBin, cred
 			"too low' under --credentials %s; fund it to exercise this path", c.envVar, creds)
 	}
 	if got := probeStatus(out); got != "200" {
-		t.Fatalf("%s reached the provider as HTTP %s under --credentials %s, want 200 — "+
-			"the host accepted this same credential on this same endpoint, so sbx's proxy is what changed the answer\n%s\n%s",
+		t.Fatalf("%s reached the provider as HTTP %s under --credentials %s, want 200\n%s\n%s",
 			c.envVar, got, creds, out, k.pane(40))
 	}
 	screen, _ := sess.CaptureAll()
 	assertCleanBoot(t, screen)
 	t.Logf("%s authenticated through --credentials %s (GET /v1/models → 200)",
 		c.envVar, creds)
+}
+
+func claudeNoCredentialEnv(t *testing.T) []string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), ".env")
+	writeFile(t, file, nil)
+	return append(childEnvArgsNoCredential(t), "PROVEO_ENV_FILE="+file)
 }
 
 func credentialProbeLine(c claudecodeAuthCase, creds string) string {

@@ -29,6 +29,7 @@ var deviceLineRE = regexp.MustCompile(`emulator-\d+\s+device\b`)
 // keystrokes in the real choice form, then proves the run
 // booted an emulator on the host and handed the sandbox a working route to it.
 func TestAndroidTickedInTheChoiceFormOpensTheHostEmulator(t *testing.T) {
+	failSkipsWhenOptedIn(t, claudeRunRequired)
 	if !sbxAvailable() {
 		t.Skip("sandbox backend unavailable")
 	}
@@ -53,8 +54,9 @@ func TestAndroidTickedInTheChoiceFormOpensTheHostEmulator(t *testing.T) {
 	before, _ := sbxSandboxNames()
 	sess := schedule.NewTmux(fmt.Sprintf("proveo-android-%d", time.Now().UnixNano()), nil)
 	t.Cleanup(sess.Kill)
-	cmd := []string{"env", "PROVEO_WIZARD=on", "PROVEO_HOME=" + home, "PROVEO_MOUNT_GH_CONFIG=0",
-		proveoBin, "run", target, "--input", work}
+	cmd := append([]string{"env"}, claudeNoCredentialEnv(t)...)
+	cmd = append(cmd, "PROVEO_WIZARD=on", "PROVEO_HOME="+home, "PROVEO_MOUNT_GH_CONFIG=0",
+		proveoBin, "run", target, "--credentials", "forward", "--input", work)
 	if err := sess.Start(220, 60, cmd...); err != nil {
 		t.Fatalf("start session: %v", err)
 	}
@@ -103,6 +105,7 @@ ADB_SERVER_SOCKET="tcp:${ip}:${PROVEO_HOST_ADB_PORT}" adb devices`
 // TestAndroidLeftUntickedOpensNoEmulator is the control: the same run, the
 // form accepted as it comes up, and the host must stay without a device.
 func TestAndroidLeftUntickedOpensNoEmulator(t *testing.T) {
+	failSkipsWhenOptedIn(t, claudeRunRequired)
 	if !sbxAvailable() {
 		t.Skip("sandbox backend unavailable")
 	}
@@ -126,8 +129,9 @@ func TestAndroidLeftUntickedOpensNoEmulator(t *testing.T) {
 	before, _ := sbxSandboxNames()
 	sess := schedule.NewTmux(fmt.Sprintf("proveo-android-off-%d", time.Now().UnixNano()), nil)
 	t.Cleanup(sess.Kill)
-	cmd := []string{"env", "PROVEO_WIZARD=on", "PROVEO_HOME=" + home, "PROVEO_MOUNT_GH_CONFIG=0",
-		proveoBin, "run", target, "--input", work}
+	cmd := append([]string{"env"}, claudeNoCredentialEnv(t)...)
+	cmd = append(cmd, "PROVEO_WIZARD=on", "PROVEO_HOME="+home, "PROVEO_MOUNT_GH_CONFIG=0",
+		proveoBin, "run", target, "--credentials", "forward", "--input", work)
 	if err := sess.Start(220, 60, cmd...); err != nil {
 		t.Fatalf("start session: %v", err)
 	}

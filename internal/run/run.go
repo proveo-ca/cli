@@ -1047,6 +1047,7 @@ func launchSandbox(rs *Spec, p *Params, d Deps, cdpEnv []string) error {
 		Roles:        p.Roles,
 		Evidence:     p.evidenceOrDefault(),
 		Forwards:     p.forwards(),
+		Unattended:   p.Yes,
 		MCPGateway:   p.mcpAllowed() || rs.Man.Capabilities.AlwaysMCPGateway(),
 		MiseTrust:    p.miseTrustAllowed(),
 		GitTransport: p.GitTransport,

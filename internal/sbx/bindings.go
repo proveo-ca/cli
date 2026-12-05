@@ -14,6 +14,7 @@ import (
 // Binding is one service's approved mechanisms in sbx's credentials.yaml.
 type Binding struct {
 	APIKey, OAuth bool
+	APIKeyDomains []string
 }
 
 // BindingsPath is sbx's credential-bindings file on Linux and macOS.
@@ -37,8 +38,10 @@ func LoadBindings(path string) (map[string]Binding, error) {
 	}
 	var doc struct {
 		Bindings map[string]struct {
-			APIKey *struct{} `yaml:"apiKey"`
-			OAuth  *struct{} `yaml:"oauth"`
+			APIKey *struct {
+				Domains []string `yaml:"domains"`
+			} `yaml:"apiKey"`
+			OAuth *struct{} `yaml:"oauth"`
 		} `yaml:"bindings"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
@@ -46,9 +49,37 @@ func LoadBindings(path string) (map[string]Binding, error) {
 	}
 	out := make(map[string]Binding, len(doc.Bindings))
 	for name, v := range doc.Bindings {
-		out[name] = Binding{APIKey: v.APIKey != nil, OAuth: v.OAuth != nil}
+		b := Binding{APIKey: v.APIKey != nil, OAuth: v.OAuth != nil}
+		if v.APIKey != nil {
+			b.APIKeyDomains = v.APIKey.Domains
+		}
+		out[name] = b
 	}
 	return out, nil
+}
+
+func (b Binding) CoversAPIKeyDomains(domains []string) bool {
+	if !b.APIKey {
+		return false
+	}
+	for _, domain := range domains {
+		covered := false
+		for _, approved := range b.APIKeyDomains {
+			if approved == domain || approved == "**" {
+				covered = true
+				break
+			}
+			if suffix, wildcard := strings.CutPrefix(approved, "*"); wildcard &&
+				strings.HasPrefix(suffix, ".") && strings.HasSuffix(domain, suffix) && !strings.Contains(domain, "*") {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			return false
+		}
+	}
+	return true
 }
 
 // StoreEntry is what the global store holds for one service.
@@ -62,11 +93,16 @@ func StoreEntries() map[string]StoreEntry { return StoreEntriesFor("") }
 
 // StoreEntriesFor adds the rows scoped to sandbox to the global ones.
 func StoreEntriesFor(sandbox string) map[string]StoreEntry {
+	entries, _ := ReadStoreEntriesFor(sandbox)
+	return entries
+}
+
+func ReadStoreEntriesFor(sandbox string) (map[string]StoreEntry, error) {
 	out, err := sh.SecretList()
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return parseStoreEntries(string(out), sandbox)
+	return parseStoreEntries(string(out), sandbox), nil
 }
 
 // StoredServices names every global service the store holds a key or an OAuth login for.

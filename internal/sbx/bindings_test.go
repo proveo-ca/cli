@@ -35,12 +35,23 @@ remembered:
 		t.Fatal(err)
 	}
 	want := map[string]Binding{
-		"anthropic": {APIKey: true, OAuth: true},
-		"openai":    {APIKey: true},
+		"anthropic": {APIKey: true, OAuth: true, APIKeyDomains: []string{"api.anthropic.com"}},
+		"openai":    {APIKey: true, APIKeyDomains: []string{"openai.com"}},
 		"cursor":    {OAuth: true},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("LoadBindings mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestAPIKeyBindingCoversEveryRequestedDomain(t *testing.T) {
+	t.Parallel()
+	b := Binding{APIKey: true, APIKeyDomains: []string{"*.anthropic.com", "claude.ai"}}
+	if !b.CoversAPIKeyDomains([]string{"api.anthropic.com", "claude.ai"}) {
+		t.Error("the stored wildcard and exact domain should cover the request")
+	}
+	if b.CoversAPIKeyDomains([]string{"api.anthropic.com", "anthropic.com"}) {
+		t.Error("a subdomain wildcard does not cover the apex")
 	}
 }
 

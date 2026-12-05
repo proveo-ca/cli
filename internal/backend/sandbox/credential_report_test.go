@@ -33,13 +33,17 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bin, sbx.Binary), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct{ schedule, want string }{
+	for _, tc := range []struct {
+		schedule, want string
+		unattended     bool
+	}{
 		{schedule: "", want: "tty"},
 		{schedule: "1", want: "unattended"},
+		{unattended: true, want: "unattended"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			t.Setenv("PROVEO_SCHEDULE", tc.schedule)
-			if err := createSandbox(sbx.RunConfig{Name: "probe"}); err != nil {
+			if err := createSandbox(Input{Unattended: tc.unattended}, sbx.RunConfig{Name: "probe"}, nil, os.Environ()); err != nil {
 				t.Fatal(err)
 			}
 			got, err := os.ReadFile(result)
@@ -47,6 +51,88 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 				t.Fatalf("sbx create stdin = %q, %v, want %q", got, err, tc.want)
 			}
 		})
+	}
+}
+
+// SPEC: _spec/_plans/claude-unattended-credential-readiness.puml
+func TestClaudeUnattendedCreateChecksEffectiveCredentialApproval(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	bindings := sbx.BindingsPath(os.Getenv)
+	if err := os.MkdirAll(filepath.Dir(bindings), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PROVEO_TEST_CREATE_CALL", filepath.Join(home, "created"))
+	t.Setenv("PATH", home+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fake := `#!/bin/sh
+case "$1" in
+  secret)
+    test "$2" = ls || exit 5
+    test "$PROVEO_TEST_SECRET_LIST" != unreadable || exit 7
+    printf '%s\n' "$PROVEO_TEST_SECRET_LIST"
+    ;;
+  create)
+    printf '%s' "${ANTHROPIC_API_KEY:-created}" > "$PROVEO_TEST_CREATE_CALL"
+    ;;
+  *) exit 8 ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(home, "sbx"), []byte(fake), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	const key = "(global) service anthropic (stored)"
+	const oauth = "(global) service anthropic (oauth configured)"
+	const approved = "bindings: {anthropic: {apiKey: {domains: [api.anthropic.com, console.anthropic.com, claude.ai, mcp-proxy.anthropic.com]}}}"
+	const partial = "bindings: {anthropic: {apiKey: {domains: [api.anthropic.com]}}}"
+	for _, tc := range []struct{ name, binding, store, want string }{
+		{name: "approved", binding: approved, store: key},
+		{name: "declined or missing", store: key, want: "lacks approval"},
+		{name: "missing domains", binding: partial, store: key, want: "lacks approval"},
+		{name: "unapproved key alongside oauth", store: key + "\n" + oauth, want: "lacks approval"},
+		{name: "unreadable bindings", binding: "[", store: key, want: "cannot verify unattended Claude Code credential approval"},
+		{name: "unreadable secret listing", binding: approved, store: "unreadable", want: "sbx secret ls"},
+		{name: "oauth only", store: oauth},
+		{name: "no credential"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.binding != "" {
+				if err := os.WriteFile(bindings, []byte(tc.binding), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = os.Remove(bindings) })
+			}
+			t.Setenv("PROVEO_TEST_SECRET_LIST", tc.store)
+			in := Input{Target: "claudecode", Unattended: true, Lookup: func(string) string { return "" }}
+			cfg, w, _ := Spec(in)
+			err := createSandbox(in, cfg, w.Descriptor.Capabilities, os.Environ())
+			_, stat := os.Stat(os.Getenv("PROVEO_TEST_CREATE_CALL"))
+			t.Cleanup(func() { _ = os.Remove(os.Getenv("PROVEO_TEST_CREATE_CALL")) })
+			if tc.want != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.want) || !os.IsNotExist(stat) {
+					t.Fatalf("create = %v, stub marker = %v, want refusal %q before create", err, stat, tc.want)
+				}
+			} else if err != nil || stat != nil {
+				t.Fatalf("create = %v, stub marker = %v", err, stat)
+			}
+		})
+	}
+	in := Input{Target: "claudecode", Unattended: true, Forwards: true, Lookup: func(key string) string {
+		if key == "ANTHROPIC_API_KEY" {
+			return "test-key"
+		}
+		return ""
+	}}
+	cfg, w, _ := Spec(in)
+	if states := declaredCredentials(w.Descriptor.Capabilities); len(states) != 0 {
+		t.Fatalf("forwarded kit unexpectedly declares broker credentials: %v", states)
+	}
+	t.Setenv("PROVEO_TEST_SECRET_LIST", "unreadable")
+	if err := createSandbox(in, cfg, w.Descriptor.Capabilities, append(os.Environ(), "ANTHROPIC_API_KEY=test-key")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(os.Getenv("PROVEO_TEST_CREATE_CALL"))
+	if err != nil || string(got) != "test-key" {
+		t.Fatalf("forwarded environment in create = %q, %v", got, err)
 	}
 }
 
