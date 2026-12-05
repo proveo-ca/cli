@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -217,7 +216,7 @@ func openHermesViewportTab(t *testing.T, name, page string) {
 	script := `set -a
 . /var/lib/proveo/browser/hermes-isolated/.env
 set +a
-test -n "$BROWSER_CDP_URL" && curl -fsS -X PUT -- "$BROWSER_CDP_URL/json/new?"` + shellQuote([]string{url.QueryEscape(page)})
+test -n "$BROWSER_CDP_URL" && /app/browserprobe "$BROWSER_CDP_URL" ` + shellQuote([]string{page})
 	if out, rc := hermesExec(t, name, script, time.Minute); rc != 0 {
 		t.Fatalf("Hermes browser endpoint exited %d: %s", rc, out)
 	}
