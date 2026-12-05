@@ -149,6 +149,16 @@ func TestTheSelectionWrapsAndTheEnterMarkFollowsIt(t *testing.T) {
 	}
 }
 
+func TestOpenCodeCloseDialogNamesTheHistoryAndLoginItDiscards(t *testing.T) {
+	t.Parallel()
+	d := NewOpenCodeSandboxClose(nil, 30*time.Second).(dialog)
+	d.w, d.h = 100, 30
+	out := plain(d.View().Content)
+	if !strings.Contains(out, "OpenCode history and saved login will be permanently lost.") {
+		t.Fatalf("dialog omits the consequence:\n%s", out)
+	}
+}
+
 func TestTheCloseDialogSaysWhatItDoesAndNamesItsKeys(t *testing.T) {
 	t.Parallel()
 	d := NewSandboxClose(nil, 30*time.Second).(dialog)

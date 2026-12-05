@@ -1976,12 +1976,14 @@ func Run(in Input) (runResultErr error) {
 					removeAsked.Store(time.Now().UnixNano())
 					cancelRun()
 				}
-				px.HandleCtrlC(func(in io.Reader, _ io.Writer) ptyproxy.CtrlCAction {
+				px.HandleCtrlC(func(input io.Reader, _ io.Writer) ptyproxy.CtrlCAction {
 					closeDialog := choiceui.NewSandboxClose
 					if named {
 						closeDialog = choiceui.NewSandboxStop
+					} else if opencodeTarget(in.Target) {
+						closeDialog = choiceui.NewOpenCodeSandboxClose
 					}
-					closed, _ := px.OverlayProgram(in, closeDialog(stop, stopWait))
+					closed, _ := px.OverlayProgram(input, closeDialog(stop, stopWait))
 					if choiceui.SandboxCloseAnswer(closed) == choiceui.SandboxClosePass {
 						return ptyproxy.CtrlCPass
 					}
