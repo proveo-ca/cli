@@ -5,6 +5,7 @@ package e2e
 
 import (
 	"bytes"
+	"github.com/proveo-ca/proveo/internal/sbx"
 	"io"
 	"os"
 	"os/exec"
@@ -197,4 +198,68 @@ func installCodexHistoryTool(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return dir
+}
+
+func TestCodexSQLitePublicationAcrossSandboxes(t *testing.T) {
+	requireSbx(t)
+	requireTmux(t)
+	image := harnessImage(t, "codex")
+	version, err := sbx.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("sbx %s, Codex image %s (%s)", version, image, sbx.LocalImageID(image))
+	binary, home := buildProveo(t), t.TempDir()
+	env := []string{"PROVEO_HOME=" + home}
+	first := launchKit(t, binary, "codex", t.TempDir(), env)
+	second := launchKit(t, binary, "codex", t.TempDir(), env)
+	const prelude = `set -euo pipefail
+shared="$PROVEO_STATE_HOME/.codex/.proveo-sqlite-e2e"
+mkdir -p "$shared"
+guest=$(mktemp -d)
+proveo-codex-history restore "$shared" "$guest"
+`
+	run := func(k *kitRun, script string) string {
+		t.Helper()
+		out, code := k.exec(script, time.Minute)
+		if code != 0 {
+			t.Fatalf("sandbox %s exited %d:\n%s", k.name, code, out)
+		}
+		return out
+	}
+	run(first, prelude+`
+flock "$shared/.proveo-sqlite/publish-lock" bash -c 'touch "$1"; sleep 18' bash "$shared/locked" >/tmp/proveo-codex-fixture-lock.log 2>&1 </dev/null &
+`)
+	run(second, prelude+`
+for ((i=0; i<100; i++)); do
+  test ! -f "$shared/locked" || break
+  sleep 0.1
+done
+test -f "$shared/locked"
+node --disable-warning=ExperimentalWarning - "$guest" <<'JS'
+const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync(process.argv[2] + '/fixture.sqlite');
+db.exec('CREATE TABLE history (turn); INSERT INTO history VALUES (12)');
+db.close();
+JS
+if result=$(proveo-codex-history save "$shared" "$guest" 2>&1); then
+  printf 'unexpected publication while a different sandbox held the lock\n' >&2
+  exit 1
+fi
+printf '%s\n' "$result" | grep -F 'validated snapshot retained at'
+test ! -e "$shared/.proveo-sqlite/current"
+for ((i=0; i<100; i++)); do
+  if flock -n "$shared/.proveo-sqlite/publish-lock" true; then break; fi
+  sleep 0.2
+done
+proveo-codex-history save "$shared" "$guest"
+`)
+	run(first, prelude+`
+node --disable-warning=ExperimentalWarning - "$guest" <<'JS'
+const { DatabaseSync } = require('node:sqlite');
+const db = new DatabaseSync(process.argv[2] + '/fixture.sqlite', { readOnly: true });
+if (db.prepare('SELECT turn FROM history').get().turn !== 12) process.exit(1);
+db.close();
+JS
+`)
 }
