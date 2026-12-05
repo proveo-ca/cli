@@ -1838,7 +1838,7 @@ _proveo_config_tree() {
  return "$failed"
 }
 
-# SPEC: _spec/_plans/codex-sbx-readiness-and-recovery.puml
+# SPEC: _spec/defs/codex/codex-topology.puml
 _proveo_codex_history() {
  local mode="$1" host="$2" guest="$3" helper
  shift 3

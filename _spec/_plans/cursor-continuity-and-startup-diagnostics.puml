@@ -1,0 +1,32 @@
+@startuml
+title Cursor — portable continuity and early exit diagnostics
+start
+:Identify supported native session and resume formats;
+:Capture startup failure at the step that owns it;
+:Verify a portable checkpoint before enabling cross-VM resume;
+stop
+legend bottom
+  **Miss and Inaccuracy**
+  * Proveo can pass Cursor's native resume argument. Portable instance
+    checkpoints currently cover Codex and Claude Code.
+  * Fedora browser E2E recorded Cursor exiting before readiness. The supplied
+    capture ended at the sbx heading. The cause remains unverified.
+  **Plan**
+  * Trace the installed Cursor CLI and kit across create, seed, first prompt,
+    native resume and teardown. Establish which history files or export surfaces
+    survive a VM replacement. Use a fixture with a known native session ID.
+  * Extend internal/proveohome and instance checkpointing only after a fresh VM
+    resumes the fixture through a supported interface. Capture complete validated
+    history and its workspace identity. Exclude auth material and VM-local files.
+    Retain the source checkpoint on interrupted capture or failed restore.
+  * If the pin offers no verified portable format, report the boundary explicitly
+    and preserve the sandbox for native reattach when history is at risk.
+  * Record the failing startup phase, exit status, chosen image and sbx version
+    in the run log. Surface the relevant sanitized tail in the E2E failure.
+  **Acceptance**
+  * Exercise create failure, failed seed, missing image and early agent exit.
+    Each failure names its phase and preserves its exit status.
+  * Prove ordinary Cursor launch and same-VM resume still work. Require a verified
+    new-VM resume before marking portability supported.
+endlegend
+@enduml

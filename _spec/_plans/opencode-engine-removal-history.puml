@@ -1,0 +1,32 @@
+@startuml
+title OpenCode — explicit history disposition at engine removal
+start
+:Inspect and report the retained engine state;
+if (Operator requests a portable export?) then (yes)
+  :Stage, verify and publish the history export;
+else (no)
+  :Require explicit consent to discard history;
+endif
+:Remove the verified engine;
+stop
+legend bottom
+  **Inaccuracy**
+  * Stop and reattach retain engine history. Replacement has a carry path.
+    Explicit engine removal can delete the history and in-engine login together.
+  **Plan**
+  * Give remove a clear history disposition before teardown. Where a verified
+    export is available, preserve history by default. Require an explicit discard
+    choice for destructive removal. Keep automation deterministic with CLI flags.
+  * Reuse the engine export and import code for consistency. Treat native SQLite
+    as sensitive because saved credentials can live beside history. Verify a
+    supported history-only export before offering a portable copy. If separation
+    cannot be verified, retain the engine and explain the available choices.
+  * Recheck engine identity before deletion. Preserve the engine on failed
+    verification, interrupted publication or ambiguous ownership.
+  **Acceptance**
+  * Verify the default path, explicit discard, missing history, failed export,
+    and interrupted remove with fixtures. Inspect portable exports for secrets.
+  * In a fresh verified sbx engine, restore the export and resume a known thread.
+    Confirm stop, replacement and removal each report their history outcome.
+endlegend
+@enduml

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPEC: _spec/_plans/codex-sbx-readiness-and-recovery.puml
+// SPEC: _spec/defs/codex/codex-topology.puml
 'use strict';
 
 const fs = require('node:fs');

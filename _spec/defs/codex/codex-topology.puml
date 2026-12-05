@@ -6,9 +6,24 @@
 ' covers: internal/contract/image_size_test.go
 ' covers: internal/contract/config_set_test.go
 ' covers: e2e/codex_daemon_sync_test.go
+' covers: e2e/codex_history_test.go
+' covers: internal/backend/sandbox/codex_history.go
+' covers: internal/backend/sandbox/codex_history_test.go
 '   how the harness is steered and gated _spec/defs/codex/codex-paradigm.puml
 '   the empty-apt guard ................ _spec/defs/harness-image-layers.puml
 '   what transient means to the sync ... _spec/packages/lib/config-seeding-and-persistence.puml
+'
+' ── SQLITE HISTORY ─────────────────────────────────────────────────────────
+' Generic config sync excludes top-level Codex SQLite stores and their
+' journals. The image helper captures standalone SQLite backups, validates
+' them, and publishes a generation under the shared state home. A lock
+' serializes publication. A guest whose base generation changed keeps its
+' staged snapshot and cannot replace the current generation.
+' A failed resume with recognizable history corruption reports the retained
+' rollout status and a staged recovery command. The probe checks that native
+' resume returns history while preserving the original database. Local recovery
+' returned 12 turns from the reported rollout. Live verification remains in
+' _spec/_plans/codex-live-history-verification.puml.
 '
 ' ── CONFIG.TOML: THE KIT WRITES, PROVEO MERGES (2026-10-24, user: "Delete dup
 ' keys, merge the rest") ──────────────────────────────────────────────────────

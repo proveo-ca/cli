@@ -1,6 +1,6 @@
 //go:build e2e
 
-// SPEC: _spec/_plans/codex-sbx-readiness-and-recovery.puml
+// SPEC: _spec/defs/codex/codex-topology.puml
 package e2e
 
 import (

@@ -13,6 +13,8 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 ' covers: internal/maintain/e2e_test.go
 ' covers: internal/maintain/e2e/main.go
 ' covers: internal/maintain/e2e/main_test.go
+' covers: internal/maintain/e2e/sbx.go
+' covers: internal/maintain/e2e/sbx_test.go
 ' covers: e2e/preconditions_test.go (requireSbx, requireTmux, requireDocker, harnessImage)
 ' covers: e2e/kit_test.go (launchKit, awaitKit, kitRun, stopRun, kitSandbox, pickKitSandbox, kitDirs, testOwned)
 ' covers: internal/sbx/clone_test.go (TestCloneSnapshotLeavesEveryPieceOfWorkOnABranch, isolatedGitEnv)
@@ -61,6 +63,10 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 '                     is unset or blank; 150m with --full> [-run <--run>];
 '                     --idle, --ladder, --toolchain and --full add or swap the
 '                     passes (_spec/_devops/release-gate.puml)
+'                     --sbx-version selects an exact build, with the sbx on
+'                     PATH as the default. The final report names the selected
+'                     version. An unverified runnable series warns so E2E can
+'                     qualify it.
 '                     Each suite, idle, and ladder pass streams Go events
 '                     through mise's pinned tparse -follow-verbose.
 '                     Stdout shows test starts, logs, and a package tally.

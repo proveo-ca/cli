@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/codex-sbx-readiness-and-recovery.puml
+// SPEC: _spec/tests/testing-strategy.puml
 package main
 
 import (
