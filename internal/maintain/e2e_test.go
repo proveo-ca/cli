@@ -143,10 +143,13 @@ func TestRunE2EContinuesPastARedPass(t *testing.T) {
 	stubTparse(t, dir, "test \"$*\" = -follow-verbose && cat")
 	var stdout bytes.Buffer
 	ran := filepath.Join(dir, "ran")
+	const events = `{"Action":"pass","Test":"TestParent/child"}
+{"Action":"skip","Test":"TestSkipped"}
+{"Action":"pass","Package":"e2e"}`
 	err := RunE2E([]E2EPass{
 		{Name: "red", Argv: []string{"false"}},
 		{Name: "after", Argv: []string{"touch", ran}},
-		{Name: "event", Argv: []string{"echo", "reported event"}},
+		{Name: "event", Argv: []string{"echo", events}},
 	}, dir, false, &stdout)
 	if err == nil || !strings.Contains(err.Error(), "red e2e passes: red") || strings.Contains(err.Error(), "after") {
 		t.Errorf("RunE2E = %v, want a failure naming the red pass alone", err)
@@ -154,8 +157,14 @@ func TestRunE2EContinuesPastARedPass(t *testing.T) {
 	if _, serr := os.Stat(ran); serr != nil {
 		t.Error("a red pass stopped the next one")
 	}
-	if stdout.String() != "reported event\n" {
+	output, summary, ok := strings.Cut(stdout.String(), "\nE2E summary\n")
+	if output != events+"\n" || !ok {
 		t.Errorf("report stdout = %q, want the event forwarded through tparse", stdout.String())
+	}
+	for _, row := range []string{"red 0 0 0 FAIL", "after 0 0 0 OK", "event 1 0 1 OK", "Total 1 0 1 FAIL"} {
+		if !strings.Contains(strings.Join(strings.Fields(summary), " "), row) {
+			t.Errorf("summary missing %q:\n%s", row, summary)
+		}
 	}
 }
 
@@ -169,11 +178,27 @@ func TestRunE2EPreservesTestAndReporterFailures(t *testing.T) {
 		{"report failure", "true", "tparse: exit status 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := runE2EPass(E2EPass{Argv: []string{tc.command}}, dir, &bytes.Buffer{})
+			_, err := runE2EPass(E2EPass{Argv: []string{tc.command}}, dir, &bytes.Buffer{})
 			if err == nil || err.Error() != tc.want {
 				t.Errorf("runE2EPass(%q) = %v, want %q", tc.command, err, tc.want)
 			}
 		})
+	}
+}
+
+func TestE2EEventsCountsOnlyCompletedTestEvents(t *testing.T) {
+	t.Parallel()
+	var events e2eEvents
+	for _, fragment := range []string{
+		"{\"Action\":\"fail\",\"Test\":\"Test",
+		"Broken\"}\n{\"Action\":\"run\",\"Test\":\"TestWaiting\"}\n",
+		"{\"Action\":\"output\",\"Output\":\"" + strings.Repeat("x", 100_000) + "\"}\n",
+		"{\"Action\":\"fail\",\"Package\":\"e2e\"}\n",
+	} {
+		_, _ = events.Write([]byte(fragment))
+	}
+	if got, want := events.e2eCounts, (e2eCounts{failed: 1}); got != want {
+		t.Errorf("counts = %+v, want %+v", got, want)
 	}
 }
 

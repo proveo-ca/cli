@@ -64,6 +64,9 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 '                     Each suite, idle, and ladder pass streams Go events
 '                     through mise's pinned tparse -follow-verbose.
 '                     Stdout shows test starts, logs, and a package tally.
+'                     After all passes exit, stdout shows one row per pass
+'                     and the total. Counts include test and subtest results.
+'                     The result column also covers process or build failures.
 '                     A failed Go process stays failed even if tparse exits 0.
 '                     On Ctrl+C, the e2e test process closes the dashboard
 '                     fixtures' private tmux servers before exiting with 130.

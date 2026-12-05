@@ -2,13 +2,16 @@
 package maintain
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"slices"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/proveo-ca/proveo/internal/sbx"
 	"github.com/proveo-ca/proveo/internal/ui"
@@ -115,28 +118,82 @@ func intersect(a, b []string) []string {
 
 // RunE2E runs every pass from root, past a red one, and fails naming the red passes.
 func RunE2E(passes []E2EPass, root string, printOnly bool, out io.Writer) error {
-	var red []string
-	for _, p := range passes {
-		if printOnly {
+	if printOnly {
+		for _, p := range passes {
 			fmt.Fprintf(out, "# %s\n%s | %s\n", p.Name, p, sbx.ShellJoin(e2eReporter))
-			continue
 		}
+		return nil
+	}
+	var red []string
+	var total e2eCounts
+	var summary strings.Builder
+	rows := tabwriter.NewWriter(&summary, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(rows, "Pass\tPassed\tFailed\tSkipped\tResult")
+	for _, p := range passes {
 		ui.Appf("e2e %s", p.Name)
-		if err := runE2EPass(p, root, out); err != nil {
+		count, err := runE2EPass(p, root, out)
+		result := "OK"
+		if err != nil {
 			ui.Failf("e2e %s: %v", p.Name, err)
 			red = append(red, p.Name)
+			result = "FAIL"
 		}
+		fmt.Fprintf(rows, "%s\t%d\t%d\t%d\t%s\n", p.Name, count.passed, count.failed, count.skipped, result)
+		total.passed += count.passed
+		total.failed += count.failed
+		total.skipped += count.skipped
 	}
+	result := "OK"
+	if len(red) > 0 {
+		result = "FAIL"
+	}
+	fmt.Fprintf(rows, "Total\t%d\t%d\t%d\t%s\n", total.passed, total.failed, total.skipped, result)
+	_ = rows.Flush()
+	fmt.Fprintf(out, "\nE2E summary\n%s", summary.String())
 	if len(red) > 0 {
 		return fmt.Errorf("red e2e passes: %s", strings.Join(red, ", "))
 	}
 	return nil
 }
 
-func runE2EPass(p E2EPass, root string, out io.Writer) error {
+type e2eCounts struct {
+	passed, failed, skipped int
+}
+
+type e2eEvents struct {
+	e2eCounts
+	partial []byte
+}
+
+func (e *e2eEvents) Write(data []byte) (int, error) {
+	e.partial = append(e.partial, data...)
+	for {
+		line, remaining, ok := bytes.Cut(e.partial, []byte{'\n'})
+		if !ok {
+			break
+		}
+		e.partial = remaining
+		var event struct{ Action, Test string }
+		if json.Unmarshal(line, &event) != nil || event.Test == "" {
+			continue
+		}
+		switch event.Action {
+		case "pass":
+			e.passed++
+		case "fail":
+			e.failed++
+		case "skip":
+			e.skipped++
+		}
+	}
+	return len(data), nil
+}
+
+func runE2EPass(p E2EPass, root string, out io.Writer) (e2eCounts, error) {
+	var tally e2eEvents
 	events, writer, err := os.Pipe()
 	if err != nil {
-		return err
+		return tally.e2eCounts, err
 	}
 	defer events.Close()
 	defer writer.Close()
@@ -144,23 +201,23 @@ func runE2EPass(p E2EPass, root string, out io.Writer) error {
 	reporter := exec.Command(e2eReporter[0], e2eReporter[1:]...)
 	reporter.Dir, reporter.Stdin, reporter.Stdout, reporter.Stderr = root, events, out, os.Stderr
 	if err := reporter.Start(); err != nil {
-		return fmt.Errorf("start tparse: %w", err)
+		return tally.e2eCounts, fmt.Errorf("start tparse: %w", err)
 	}
 	_ = events.Close()
 
 	cmd := exec.Command(p.Argv[0], p.Argv[1:]...)
-	cmd.Dir, cmd.Stdout, cmd.Stderr = root, writer, os.Stderr
+	cmd.Dir, cmd.Stdout, cmd.Stderr = root, io.MultiWriter(&tally, writer), os.Stderr
 	cmd.Env = append(os.Environ(), p.Env...)
 	testErr := cmd.Run()
 	_ = writer.Close()
 	reportErr := reporter.Wait()
 	if testErr != nil {
-		return fmt.Errorf("go test: %w", testErr)
+		return tally.e2eCounts, fmt.Errorf("go test: %w", testErr)
 	}
 	if reportErr != nil {
-		return fmt.Errorf("tparse: %w", reportErr)
+		return tally.e2eCounts, fmt.Errorf("tparse: %w", reportErr)
 	}
-	return nil
+	return tally.e2eCounts, nil
 }
 
 // ImageGatePlan snapshots the CLI, stages the CDN tree, then runs the installer suite and every image suite.
