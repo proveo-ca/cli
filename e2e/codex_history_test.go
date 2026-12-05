@@ -5,7 +5,6 @@ package e2e
 
 import (
 	"bytes"
-	"github.com/proveo-ca/proveo/internal/sbx"
 	"io"
 	"os"
 	"os/exec"
@@ -13,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/proveo-ca/proveo/internal/sbx"
 )
 
 const recoveryThread = "cb4a115a-02e3-47c7-b0f1-102b61fd6120"
@@ -227,9 +228,27 @@ proveo-codex-history restore "$shared" "$guest"
 		}
 		return out
 	}
-	run(first, prelude+`
-flock "$shared/.proveo-sqlite/publish-lock" bash -c 'touch "$1"; sleep 18' bash "$shared/locked" >/tmp/proveo-codex-fixture-lock.log 2>&1 </dev/null &
-`)
+	owner := make(chan string, 1)
+	defer func() {
+		_ = os.WriteFile(filepath.Join(home, ".codex", ".proveo-sqlite-e2e", "release"), nil, 0o600)
+	}()
+	go func() {
+		out, code, ok := first.try(prelude+`
+flock -w 10 "$shared/.proveo-sqlite/publish-lock" bash -c '
+  touch "$1/locked"
+  for ((i=0; i<400; i++)); do
+    if test -f "$1/release"; then exit 0; fi
+    sleep 0.1
+  done
+  exit 1
+' bash "$shared"
+`, time.Minute)
+		if !ok || code != 0 {
+			owner <- out
+			return
+		}
+		close(owner)
+	}()
 	run(second, prelude+`
 for ((i=0; i<100; i++)); do
   test ! -f "$shared/locked" || break
@@ -248,12 +267,21 @@ if result=$(proveo-codex-history save "$shared" "$guest" 2>&1); then
 fi
 printf '%s\n' "$result" | grep -F 'validated snapshot retained at'
 test ! -e "$shared/.proveo-sqlite/current"
+touch "$shared/release"
 for ((i=0; i<100; i++)); do
   if flock -n "$shared/.proveo-sqlite/publish-lock" true; then break; fi
   sleep 0.2
 done
 proveo-codex-history save "$shared" "$guest"
 `)
+	select {
+	case out, failed := <-owner:
+		if failed {
+			t.Fatalf("lock holder failed:\n%s", out)
+		}
+	case <-time.After(time.Minute):
+		t.Fatal("lock holder did not exit")
+	}
 	run(first, prelude+`
 node --disable-warning=ExperimentalWarning - "$guest" <<'JS'
 const { DatabaseSync } = require('node:sqlite');
