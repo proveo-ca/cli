@@ -13,7 +13,8 @@ skinparam noteTextAlignment left
 ' covers: internal/backend/sandbox/credential_report_test.go (TestCreateSandboxInheritsHostEnvironment)
 ' covers: internal/backend/sandbox/opencode_engine.go (createOpenCodeEngine)
 ' covers: e2e/kit_test.go
-' covers: e2e/codex_launch_test.go (TestCodexAdhocCreatePreservesHostEnvironment)
+' covers: e2e/codex_create_test.go
+' covers: e2e/main_test.go (interrupt cleanup)
 ' see: _spec/internal/sbx/sbx-kit-v3.puml (the recipe), _spec/internal/maintain/ (local vs published choice)
 '
 ' ── FAILURE (MEASURED 2026-10-27, Fedora 44, docker-ce 29.9.2, sbx 0.50.0) ──
@@ -70,6 +71,10 @@ skinparam noteTextAlignment left
 ' The subprocess test checks HOME with and without a builder override.
 ' The host E2E launches a fresh Codex sandbox without forwarding provider
 ' credentials and runs `codex --version` after the real `sbx create`.
+' On cancellation or SIGINT, stop the fixture process group before removing
+' the sandbox named in its private instance state. Remove only that instance's
+' host receipt, session and lock. The shared disk admission ledger still
+' accounts for sandboxes on the host during the test.
 ' Not on the host → Ref unchanged, no HostEnv: the builder pulls a published
 ' image as before. Host without a Builder → warn: the active builder decides.
 ' The screen reads "⚠ buildx — no docker-driver builder reads the host image
