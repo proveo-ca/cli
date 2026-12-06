@@ -442,6 +442,7 @@ func scheduleDropCmd() *cobra.Command { return dropJobCmd("drop", false) }
 
 func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
 	var stop bool
+	var remove sandbox.RemoveOptions
 	cmd := &cobra.Command{
 		Use:    use + " <job|instance>",
 		Short:  "Forget an ended dashboard job or instance: its kept sandbox, instance, queue entry and job",
@@ -477,7 +478,7 @@ func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
 					return fmt.Errorf("%s is still running in tmux session %s", name, s)
 				}
 				dir := results.Dir(state)
-				if err := sandbox.RemoveKept(inst.Name, dir, ui.Hostf, job || stop); err != nil {
+				if err := sandbox.RemoveKept(inst.Name, dir, ui.Hostf, job || stop, remove); err != nil {
 					return err
 				}
 				sandbox.ReconcileResults(dir, here())
@@ -495,6 +496,7 @@ func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&stop, "stop", false, "stop a lone instance's sandbox that still runs, then carry its work home and remove it")
+	cmd.Flags().BoolVar(&remove.DiscardOpenCodeHistory, "discard-opencode-history", false, "delete the OpenCode engine's history and saved login")
 	return cmd
 }
 
