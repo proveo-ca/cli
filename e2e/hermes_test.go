@@ -213,10 +213,20 @@ func ollamaServedContext(name string) (int, bool) {
 
 func openHermesViewportTab(t *testing.T, name, page string) {
 	t.Helper()
-	script := `set -a
-. /var/lib/proveo/browser/hermes-isolated/.env
+	script := `set -e
+env_file=/var/lib/proveo/browser/hermes-isolated/.env
+if [ ! -r "$env_file" ]; then
+  printf 'Hermes browser prepare did not create %s\n' "$env_file" >&2
+  exit 1
+fi
+set -a
+. "$env_file"
 set +a
-test -n "$BROWSER_CDP_URL" && /app/browserprobe "$BROWSER_CDP_URL" ` + shellQuote([]string{page})
+if [ -z "${BROWSER_CDP_URL:-}" ]; then
+  printf 'Hermes browser prepare left BROWSER_CDP_URL empty\n' >&2
+  exit 1
+fi
+/app/browserprobe "$BROWSER_CDP_URL" ` + shellQuote([]string{page})
 	if out, rc := hermesExec(t, name, script, time.Minute); rc != 0 {
 		t.Fatalf("Hermes browser endpoint exited %d: %s", rc, out)
 	}
@@ -374,4 +384,30 @@ func answeredPong(screen string) bool {
 		}
 	}
 	return false
+}
+
+func TestHermesDurableHomeRejectsCompetingSandbox(t *testing.T) {
+	requireSbx(t)
+	requireTmux(t)
+	harnessImage(t, "hermes")
+	proveo := buildProveo(t)
+	home := t.TempDir()
+	first := launchKit(t, proveo, "hermes", t.TempDir(), []string{"PROVEO_HOME=" + home})
+	alias := filepath.Join(t.TempDir(), "alias")
+	if err := os.Symlink(home, alias); err != nil {
+		t.Fatal(err)
+	}
+	work := t.TempDir()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, proveo, "run", "hermes", "--input", work, "--credentials", "forward", "--yes")
+	cmd.Env = append(os.Environ(), "PROVEO_HOME="+alias, "PROVEO_WIZARD=off", "PROVEO_SCHEDULE=1", "PROVEO_MOUNT_GH_CONFIG=0")
+	out, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "Hermes home") || !strings.Contains(string(out), first.name) {
+		t.Fatalf("competing run did not name the home owner: %v\n%s", err, out)
+	}
+	if _, ok := first.end(); !ok {
+		t.Fatal("the owner did not exit")
+	}
+	launchKit(t, proveo, "hermes", work, []string{"PROVEO_HOME=" + alias})
 }

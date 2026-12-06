@@ -78,6 +78,14 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 '                     and the total. Counts include test and subtest results.
 '                     The result column also covers process or build failures.
 '                     A failed Go process stays failed even if tparse exits 0.
+'                     --coverage builds one instrumented host proveo CLI for
+'                     all passes. PROVEO_TEST_BIN selects it and GOCOVERDIR
+'                     captures subprocess counters under cov/e2e/run-*/.
+'                     The denominator is executable Go statements in linked
+'                     cmd/proveo and internal packages. Guest binaries,
+'                     Go test driver code, and scripts need separate profiles.
+'                     coverage.out and functions.txt show overall and
+'                     per-function statement coverage. tparse reports tests.
 '                     On Ctrl+C, the e2e test process closes the dashboard
 '                     fixtures' private tmux servers before exiting with 130.
 '                     TestDashboardTmuxClosesOnInterrupt signals the test
