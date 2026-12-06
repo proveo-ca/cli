@@ -17,7 +17,7 @@ import (
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
-const usage = "usage: e2e [-print] [-idle] [-ladder] [-toolchain] [-full] [-no-images] [-sbx-version=X.Y.Z] [-run=<regex>] [agent...]"
+const usage = "usage: e2e [-print] [-idle] [-ladder] [-toolchain] [-full] [-no-images] [-coverage] [-sbx-version=X.Y.Z] [-run=<regex>] [agent...]"
 
 func main() {
 	cwd, err := os.Getwd()
@@ -69,6 +69,7 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 	fs.BoolVar(&o.Toolchain, "toolchain", false, "suite with PROVEO_TOOLCHAIN_TEST on")
 	fs.BoolVar(&o.Full, "full", false, "toolchain, idle and ladder, with the suite's idle gate on")
 	noImages := fs.Bool("no-images", false, "skip the image gate")
+	coverage := fs.Bool("coverage", false, "measure Go statement coverage of the Proveo CLI")
 	version := fs.String("sbx-version", "", "exact sbx release to test (default: sbx on PATH)")
 	fs.StringVar(&o.Run, "run", "", "go test -run for the suite pass")
 	if err := fs.Parse(args); err != nil {
@@ -124,7 +125,11 @@ func run(args []string, getenv func(string) string, cwd string, stdout, stderr i
 		}
 	}
 	ran = true
-	if err := maintain.RunE2E(passes, cwd, *printOnly, stdout); err != nil {
+	runPasses := maintain.RunE2E
+	if *coverage {
+		runPasses = maintain.RunE2EWithCoverage
+	}
+	if err := runPasses(passes, cwd, *printOnly, stdout); err != nil {
 		pr.Failf("%v", err)
 		return 1
 	}

@@ -209,3 +209,18 @@ func stubTparse(t *testing.T, dir, script string) {
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
+
+func TestE2EStatementCountsWeightsBlocksByStatements(t *testing.T) {
+	t.Parallel()
+	profile := filepath.Join(t.TempDir(), "coverage.out")
+	const data = "mode: atomic\n" +
+		"example/main.go:3.13,4.2 2 8\n" +
+		"example/main.go:5.13,7.2 3 0\n"
+	if err := os.WriteFile(profile, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	covered, total, err := e2eStatementCounts(profile)
+	if err != nil || covered != 2 || total != 5 {
+		t.Fatalf("statement counts = %d/%d, %v; want 2/5", covered, total, err)
+	}
+}
