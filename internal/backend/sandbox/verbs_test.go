@@ -415,7 +415,7 @@ func TestRemoveKeptStopsTheOpenCodeEngineRebootedByItsSave(t *testing.T) {
 				}
 				return []sbx.Listed{current}, true
 			})
-			err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false, RemoveOptions{DiscardOpenCodeHistory: true})
+			err := RemoveKept(ocEngine, dir, func(string, ...any) {}, true, RemoveOptions{DiscardOpenCodeHistory: true})
 			if replaced {
 				if err == nil || !engine.exists() || strings.Contains(engine.log(), "stop "+ocEngine) {
 					t.Fatalf("replacement was touched: %v\n%s", err, engine.log())
@@ -595,5 +595,28 @@ func TestRemoveKeptLiftsTheOutputTheReceiptRecords(t *testing.T) {
 	}
 	if strings.Join(said, "|") != "carrying its work home from sb|sbx rm --force sb" {
 		t.Errorf("reports = %q, want unnumbered lines", said)
+	}
+}
+
+func TestRemoveKeptRefusesOpenCodeAttachBeforeDeletion(t *testing.T) {
+	for _, discard := range []bool{false, true} {
+		t.Run(fmt.Sprintf("discard=%t", discard), func(t *testing.T) {
+			engine := newFakeEngine(t, true)
+			dir := keptStore(t, ocEngine)
+			row := sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"}
+			listing(t, true, row)
+			listSandboxes = listingFrom(func() ([]sbx.Listed, bool) {
+				current := row
+				log := engine.log()
+				if strings.LastIndex(log, "proveo_sync_config save") > strings.LastIndex(log, "stop "+ocEngine) {
+					current.Status = "running"
+				}
+				return []sbx.Listed{current}, true
+			})
+			err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false, RemoveOptions{DiscardOpenCodeHistory: discard})
+			if err == nil || !engine.exists() || strings.Contains(engine.log(), "stop "+ocEngine) {
+				t.Fatalf("late attach was not preserved: %v\n%s", err, engine.log())
+			}
+		})
 	}
 }

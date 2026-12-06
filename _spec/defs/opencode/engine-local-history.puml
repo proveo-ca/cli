@@ -204,7 +204,8 @@ skinparam noteTextAlignment left
 ' so does the Ctrl+C "remove" answer, which closes on "✓ <name> — removed with
 ' its OpenCode history"; no carry runs on either. `proveo rm` verifies the
 ' engine ID and requires --discard-opencode-history when a native store
-' exists or its absence cannot be verified. Replacement still uses its
+' exists or its absence cannot be verified. If the final inventory shows a
+' running engine, removal also requires --stop. Replacement still uses its
 ' private carry path. A portable history-only export is planned separately.
 ' A NEW ENGINE'S HISTORY IS ONE FACT of the sbx block (R2, carry-over e):
 ' "history: empty in new engine <name>", "carried history (12 MB) into new

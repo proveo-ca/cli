@@ -148,7 +148,12 @@ func RemoveKept(name, resultsDir string, report func(string, ...any), stop bool,
 		}
 	}
 	if openCode {
-		if _, err := openCodeRemovalRunning(row); err != nil {
+		running, err := openCodeRemovalRunning(row)
+		if err != nil {
+			return notRemoved(name, err, err.Error())
+		}
+		if running && !stop {
+			err := fmt.Errorf("%s is running; pass --stop to stop it before removal", name)
 			return notRemoved(name, err, err.Error())
 		}
 		if !opts.DiscardOpenCodeHistory {

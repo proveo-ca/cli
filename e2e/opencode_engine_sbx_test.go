@@ -372,7 +372,7 @@ func TestOpenCodeRemoveRequiresExplicitHistoryDisposition(t *testing.T) {
 	if out, err := remove(); err == nil || !strings.Contains(out, "--discard-opencode-history") || !sbx.Exists(k.name) {
 		t.Fatalf("default removal did not preserve the engine: %v\n%s", err, out)
 	}
-	if out, err := remove("--discard-opencode-history"); err != nil || sbx.Exists(k.name) {
+	if out, err := remove("--stop", "--discard-opencode-history"); err != nil || sbx.Exists(k.name) {
 		t.Fatalf("explicit discard did not remove the engine: %v\n%s", err, out)
 	}
 }
