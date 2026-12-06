@@ -37,7 +37,7 @@ func openTab(ctx context.Context, endpoint, page string) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
 	if err := conn.WriteJSON(map[string]any{
 		"id": 1, "method": "Target.createTarget", "params": map[string]string{"url": page},

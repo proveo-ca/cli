@@ -11,11 +11,24 @@ if [[ -z "${SBX_HOST_SESSION_ID:-}" || ! -x "$bridge" ]] ||
   exec "$native" "$@"
 fi
 
-case "${1:-}" in
-  --version|-V|--help|-h|exec|app-server|login|logout|mcp|mcp-server|completion|doctor|update)
-    exec "$native" "$@"
-    ;;
-esac
+skip_value=false
+for arg in "$@"; do
+  if "$skip_value"; then
+    skip_value=false
+    continue
+  fi
+  case "$arg" in
+    --version|-V|--help|-h|exec|e|review|app-server|login|logout|mcp|mcp-server|completion|doctor|update)
+      exec "$native" "$@"
+      ;;
+    -c|--config|--enable|--disable|-i|--image|-m|--model|--local-provider|-p|--profile|-s|--sandbox|-a|--ask-for-approval|-C|--cd|--add-dir|--remote|--remote-auth-token-env)
+      skip_value=true
+      ;;
+    --) break ;;
+    -*) ;;
+    *) break ;;
+  esac
+done
 
 runtime="$(mktemp -d /tmp/proveo-codex-clipboard.XXXXXX)" || exec "$native" "$@"
 socket="$runtime/wayland"

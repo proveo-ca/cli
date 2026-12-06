@@ -17,13 +17,13 @@
 ' ── SQLITE HISTORY ─────────────────────────────────────────────────────────
 ' Generic config sync excludes top-level Codex SQLite stores and their
 ' journals. The image helper captures standalone SQLite backups, validates
-' them, and publishes a generation under the shared state home. An atomic
-' directory claim serializes publication. A guest whose base generation changed keeps its
-' staged snapshot and cannot replace the current generation.
-' sbx 0.54.0 showed that flock was local to each guest on this mount. New
-' publishers use a separate v2 store and import the old current generation
-' as a read-only source. Remove an abandoned claim only after stopping all
-' publishers for that home. Its presence keeps the last published snapshot.
+' them, and publishes a generation under the shared state home. The v3 store
+' atomically renames a prepared nonempty directory into its base generation's
+' successor slot. A second publisher cannot replace that directory.
+' A crash before rename leaves an unpublished snapshot and no lock to clear.
+' A crash after rename leaves a published successor that readers can follow.
+' sbx 0.54.0 showed that flock was local to each guest on this mount.
+' The v3 store imports the latest v2 or v1 snapshot as a read-only source.
 ' A failed resume with recognizable history corruption reports the retained
 ' rollout status and a staged recovery command. The probe checks that native
 ' resume returns history while preserving the original database. Local recovery

@@ -5,7 +5,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { setTimeout: delay } = require('node:timers/promises');
 const { createInterface } = require('node:readline');
 const { DatabaseSync, backup } = require('node:sqlite');
 
@@ -98,32 +97,39 @@ async function snapshot(src, dst) {
   }
 }
 
-function current(store) {
+function legacyCurrent(store) {
   const value = optionalText(path.join(store, 'current'));
   if (value === null) return 'legacy';
   if (!generation.test(value)) throw new Error('invalid Codex SQLite generation pointer');
   return value;
 }
 
-function restoreSource(host, store, base) {
-  if (base !== 'legacy') return path.join(store, base);
-  const previousStore = path.dirname(store);
-  const previous = current(previousStore);
-  return previous === 'legacy' ? host : path.join(previousStore, previous);
+function successor(store, base) {
+  return path.join(store, 'next-' + base);
 }
 
-async function acquirePublicationLock(lock) {
-  const deadline = Date.now() + 5000;
+function current(store) {
+  const seen = new Set();
+  let base = 'legacy';
   for (;;) {
-    try {
-      fs.mkdirSync(lock, { mode: 0o700 });
-      return;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-      if (Date.now() >= deadline) throw new Error(`publication lock held at ${lock}`);
+    const next = optionalText(path.join(successor(store, base), 'generation'));
+    if (next === null) return base;
+    if (!generation.test(next) || seen.has(next)) {
+      throw new Error('invalid Codex SQLite generation chain');
     }
-    await delay(100);
+    seen.add(next);
+    base = next;
   }
+}
+
+function restoreSource(host, store, base) {
+  if (base !== 'legacy') return path.join(store, base);
+  const root = path.dirname(store);
+  for (const previousStore of [path.join(root, 'v2'), root]) {
+    const previous = legacyCurrent(previousStore);
+    if (previous !== 'legacy') return path.join(previousStore, previous);
+  }
+  return host;
 }
 
 async function save(host, guest, store) {
@@ -141,28 +147,31 @@ async function save(host, guest, store) {
     fs.rmSync(staged, { recursive: true });
     throw error;
   }
-  const lock = path.join(store, 'publish-lock');
   try {
-    await acquirePublicationLock(lock);
-    try {
-      publish(guest, store, path.basename(staged), base);
-    } finally {
-      fs.rmdirSync(lock);
-    }
+    publish(guest, store, path.basename(staged), base);
   } catch (error) {
     throw new Error(`${error.message}; validated snapshot retained at ${staged}`, { cause: error });
   }
 }
 
 function publish(guest, store, name, base) {
-  if (!generation.test(name)) throw new Error('invalid staged generation');
   const live = current(store);
   if (base !== live) throw new Error(`SQLite save conflicts with ${live}`);
-  const pointer = path.join(store, name, 'publish');
+  const staged = path.join(store, name);
+  const claim = path.join(staged, 'publication');
+  fs.mkdirSync(claim, { mode: 0o700 });
+  const pointer = path.join(claim, 'generation');
   fs.writeFileSync(pointer, name, { mode: 0o600 });
   flush(pointer);
+  flush(claim);
+  flush(staged);
   flush(store);
-  fs.renameSync(pointer, path.join(store, 'current'));
+  try {
+    fs.renameSync(claim, successor(store, base));
+  } catch (error) {
+    if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
+    throw new Error(`SQLite save conflicts with ${current(store)}`, { cause: error });
+  }
   flush(store);
   fs.writeFileSync(path.join(guest, baselineFile), name, { mode: 0o600 });
 }
@@ -305,7 +314,7 @@ async function main() {
   if (!host || !guest || !['save', 'restore', 'recover'].includes(mode)) {
     throw new Error('usage: history-state.cjs save|restore|recover host-codex-home guest-codex-home [thread] [rollout|snapshot]');
   }
-  const store = path.join(host, '.proveo-sqlite', 'v2');
+  const store = path.join(host, '.proveo-sqlite', 'v3');
   fs.mkdirSync(guest, { recursive: true, mode: 0o700 });
   fs.mkdirSync(store, { recursive: true, mode: 0o700 });
   if (mode === 'save') await save(host, guest, store);

@@ -57,9 +57,11 @@ exit 7
 		{"attached TUI without a guest Wayland socket", "fixture-attach", "resume", "", true},
 		{"unattached TUI", "", "resume", "wayland-0", false},
 		{"attached utility", "fixture-attach", "--version", "wayland-0", false},
+		{"configured exec", "fixture-attach", "-c key=value exec", "wayland-0", false},
+		{"configured resume", "fixture-attach", "-c exec resume", "wayland-0", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			cmd := exec.CommandContext(t.Context(), shim, tc.arg)
+			cmd := exec.CommandContext(t.Context(), shim, strings.Fields(tc.arg)...)
 			cmd.Env = append(os.Environ(), "SBX_HOST_SESSION_ID="+tc.session, "WAYLAND_DISPLAY="+tc.initialSocket)
 			terminal, err := pty.Start(cmd)
 			if err != nil {
