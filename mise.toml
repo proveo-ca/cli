@@ -98,11 +98,12 @@ flag "--ladder" help="the sbx ladder, one go test process per agent"
 flag "--toolchain" help="run the suite with PROVEO_TOOLCHAIN_TEST on"
 flag "--full" help="--toolchain, --idle and --ladder, with the suite's idle gate on (150m); PROVEO_CAPACITY_TEST stays off: it exhausts the host by design"
 flag "--no-images" help="skip the image gate"
+flag "--coverage" help="collect Go statement coverage of the Proveo CLI"
 flag "--sbx-version <version>" help="exact sbx release to test (default: sbx on PATH)"
 flag "--run <regex>" help="go test -run for the suite pass"
 flag "--print" help="print the passes instead of running them"
 '''
-run = "go run ./internal/maintain/e2e {% if usage.print %}-print {% endif %}{% if usage.idle %}-idle {% endif %}{% if usage.ladder %}-ladder {% endif %}{% if usage.toolchain %}-toolchain {% endif %}{% if usage.full %}-full {% endif %}{% if usage.no_images %}-no-images {% endif %}{% if usage.sbx_version %}-sbx-version={{ usage.sbx_version | quote }} {% endif %}{% if usage.run %}-run={{ usage.run | quote }}{% endif %}{% for a in usage.agent %} {{ a | quote }}{% endfor %}"
+run = "go run ./internal/maintain/e2e {% if usage.print %}-print {% endif %}{% if usage.idle %}-idle {% endif %}{% if usage.ladder %}-ladder {% endif %}{% if usage.toolchain %}-toolchain {% endif %}{% if usage.full %}-full {% endif %}{% if usage.no_images %}-no-images {% endif %}{% if usage.coverage %}-coverage {% endif %}{% if usage.sbx_version %}-sbx-version={{ usage.sbx_version | quote }} {% endif %}{% if usage.run %}-run={{ usage.run | quote }}{% endif %}{% for a in usage.agent %} {{ a | quote }}{% endfor %}"
 
 # ── Maintainer: build, deploy ───────────────────────────────
 

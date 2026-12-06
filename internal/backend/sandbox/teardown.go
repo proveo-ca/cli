@@ -36,6 +36,7 @@ type teardown struct {
 	results        *Block // what came home, printed once the carry ends
 
 	keepHome bool // a sandbox outlives the run, so its home access does too
+	removed  bool
 
 	interrupts atomic.Int32           // SIGINTs since teardown began
 	asked      atomic.Int32           // the signal that asked teardown to leave; 0 for none
@@ -440,6 +441,7 @@ func (t *teardown) normalEnd(ctx context.Context) {
 		}
 		return removeSandbox(ctx, cfg.Name)
 	})
+	t.removed = err == nil
 	switch {
 	case err == nil && stranded != nil:
 		Item{Warn: true, Text: cfg.Name + " — removed", Detail: []string{"what did not come home went with it"}}.print()

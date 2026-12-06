@@ -107,8 +107,11 @@ end note
 ' launch, keeps the files only when gateway.pid names a live "gateway" process
 ' in this boot's pid namespace. Otherwise it removes gateway.sock, .pid and .lock,
 ' and the CLI auto-starts a fresh gateway (verified on the 23:21 refine retry).
-' Residual: two sandboxes sharing one HERMES_HOME at once would still meet
-' this peer check on each other's socket. Keep hermes jobs sequential.
+' The shared launch path claims the canonical home before create or attach.
+' A host file lock covers the launch wrapper. A recorded sbx VM identity and
+' the mounted home in sbx inventory protect a live owner after wrapper exit.
+' A stopped VM releases the home for another sandbox. Ambiguous inventory or
+' ownership stops launch before guest gateway cleanup.
 '
 ' ── WRITE SAFE ROOT (2026-09-28) ───────────────────────────────────────────
 ' The upstream image sets ENV HERMES_WRITE_SAFE_ROOT=/opt/data, and
