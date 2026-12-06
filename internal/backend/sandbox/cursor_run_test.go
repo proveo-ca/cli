@@ -29,7 +29,7 @@ func TestCursorCreateFailureRecordsPhaseAndStatus(t *testing.T) {
 			}
 			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 			_, log := captured(t)
-			err := createSandbox(sbx.RunConfig{Name: "test-cursor", Agent: sbx.AgentName("cursor")}, "proveo/cursor:test")
+			err := createSandbox(Input{Image: "proveo/cursor:test", Unattended: true}, sbx.RunConfig{Name: "test-cursor", Agent: sbx.AgentName("cursor")}, nil, os.Environ())
 			var exit ExitError
 			if !errors.As(err, &exit) || exit.Code != 42 {
 				t.Fatalf("create: %v, want exit 42", err)

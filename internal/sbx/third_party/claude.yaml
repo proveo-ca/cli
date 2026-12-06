@@ -278,8 +278,8 @@ capabilities:
         # Seed ~/.claude/settings.json, branching on the auth mode surfaced via
         # the SBX_CRED_ANTHROPIC_MODE container env var (the engine derives it
         # from the host-side credential signal). apiKeyHelper="echo
-        # proxy-managed" is included only when a credential resolved (mode !=
-        # none); without it Claude Code prompts for /login. settings.json is
+        # proxy-managed" is included only in API-key mode (apikey); without a
+        # managed credential Claude Code prompts for /login. settings.json is
         # kit-managed and rewritten unconditionally on every (re)create, so it
         # always reflects the current SBX_CRED_ANTHROPIC_MODE (a mode change on
         # recreate is picked up). Content is deterministic from the mode, so
@@ -295,7 +295,7 @@ capabilities:
             set -e
             mkdir -p /home/agent/.claude
             HELPER=''
-            if [ "${SBX_CRED_ANTHROPIC_MODE:-none}" != none ]; then
+            if [ "${SBX_CRED_ANTHROPIC_MODE:-none}" = apikey ]; then
               HELPER='  "apiKeyHelper": "echo proxy-managed",
             '
             fi

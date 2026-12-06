@@ -55,7 +55,11 @@ skinparam noteTextAlignment left
 '   android → addonAndroid  live under sbx; greyed without it
 '   ios     → addonIOS      always greyed: "coming soon" (not built; iOS
 '                           Simulators also need a macOS host with Xcode)
-' `--addon android` resolves; `--addon ios` is refused with the same reason.
+' `--addon android` resolves for Claude Code and OpenCode. The E2E choice-form
+' matrix checks both the enabled and disabled paths on each harness.
+' Codex supports per-launch MCP configuration. Cursor and Hermes accept native
+' MCP configuration files. These adapters do not yet register the mobile tool.
+' `--addon ios` is refused with the same reason as its disabled choice row.
 '
 ' ── HOST SIDE (internal/hostdev) ───────────────────────────────────────────
 '   port    PROVEO_HOST_ADB_PORT, default 5037.

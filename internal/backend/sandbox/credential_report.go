@@ -190,21 +190,52 @@ func credentialInUse(target, out string) string {
 }
 
 // consentInteractive reports whether `sbx create` may ask for credential approval on this terminal.
-func consentInteractive() bool {
-	return agentsettings.IsStdinTTY() && os.Getenv("PROVEO_SCHEDULE") == ""
+func consentInteractive(in Input) bool {
+	return !in.Unattended && agentsettings.IsStdinTTY() && os.Getenv("PROVEO_SCHEDULE") == ""
+}
+
+// SPEC: _spec/_plans/claude-unattended-credential-readiness.puml
+func claudeBindingRefusal(c declaredCredential, store sbx.StoreEntry, binding sbx.Binding, bindingFile string) error {
+	if (store.OAuth && len(c.OAuthHosts) > 0) || !store.APIKey || binding.CoversAPIKeyDomains(c.APIKeyHosts) {
+		return nil
+	}
+	s := credentialState{declaredCredential: c, Withheld: []string{"apikey"}}
+	return fmt.Errorf("%s's stored API key lacks approval for the kit's domains in %s. "+
+		"Run once in a terminal so sbx can ask, or approve the domains in that file:\n%s",
+		c.Service, bindingFile, bindingSnippet(s))
 }
 
 // refuseUnboundCredential refuses an unattended create that would withhold the run's own credential; sbx reports the rest.
 // SPEC: _spec/internal/sbx/credential-resolution.puml (R9)
-func refuseUnboundCredential(in Input, name string, caps []sbx.CapabilityV3, created bool) error {
-	binds, err := sbx.LoadBindings(sbx.BindingsPath(os.Getenv))
+func refuseUnboundCredential(in Input, name string, caps []sbx.CapabilityV3, interactive bool) error {
+	if interactive {
+		return nil
+	}
+	decl := declaredCredentials(caps)
+	file := sbx.BindingsPath(os.Getenv)
+	if Harness(in) == "claudecode" {
+		i := slices.IndexFunc(decl, func(d declaredCredential) bool { return d.Service == "anthropic" })
+		if i < 0 {
+			return nil
+		}
+		binds, err := sbx.LoadBindings(file)
+		if err != nil {
+			return fmt.Errorf("cannot verify unattended Claude Code credential approval in %s: %w", file, err)
+		}
+		store, err := sbx.ReadStoreEntriesFor(name)
+		if err != nil {
+			return fmt.Errorf("cannot verify the Anthropic credential for unattended Claude Code (sbx secret ls): %w", err)
+		}
+		return claudeBindingRefusal(decl[i], store["anthropic"], binds["anthropic"], file)
+	}
+	binds, err := sbx.LoadBindings(file)
 	if err != nil {
 		Item{Warn: true, Text: "credentials.yaml — unreadable", Detail: []string{ui.TildeIn(err.Error())}}.print()
 		ui.Logf("credentials.yaml unreadable: sbx decides approvals on its own")
 		return nil
 	}
-	states := resolveCredentials(declaredCredentials(caps), sbx.StoreEntriesFor(name), binds)
-	return unboundRefusal(states, chosenService(in.Target, in.AuthVar, in.Man.Subscription), created, consentInteractive())
+	states := resolveCredentials(decl, sbx.StoreEntriesFor(name), binds)
+	return unboundRefusal(states, chosenService(in.Target, in.AuthVar, in.Man.Subscription), true, false)
 }
 
 // reportCredentialInUse warns, read-only, when the agent held a credential other than sbx's; it skips a sandbox that is not running.

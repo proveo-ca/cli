@@ -14,6 +14,7 @@ import (
 // Binding is one service's approved mechanisms in sbx's credentials.yaml.
 type Binding struct {
 	APIKey, OAuth bool
+	APIKeyDomains []string
 }
 
 // BindingsPath is sbx's credential-bindings file on Linux and macOS.
@@ -37,8 +38,10 @@ func LoadBindings(path string) (map[string]Binding, error) {
 	}
 	var doc struct {
 		Bindings map[string]struct {
-			APIKey *struct{} `yaml:"apiKey"`
-			OAuth  *struct{} `yaml:"oauth"`
+			APIKey *struct {
+				Domains []string `yaml:"domains"`
+			} `yaml:"apiKey"`
+			OAuth *struct{} `yaml:"oauth"`
 		} `yaml:"bindings"`
 	}
 	if err := yaml.Unmarshal(b, &doc); err != nil {
@@ -46,9 +49,37 @@ func LoadBindings(path string) (map[string]Binding, error) {
 	}
 	out := make(map[string]Binding, len(doc.Bindings))
 	for name, v := range doc.Bindings {
-		out[name] = Binding{APIKey: v.APIKey != nil, OAuth: v.OAuth != nil}
+		b := Binding{APIKey: v.APIKey != nil, OAuth: v.OAuth != nil}
+		if v.APIKey != nil {
+			b.APIKeyDomains = v.APIKey.Domains
+		}
+		out[name] = b
 	}
 	return out, nil
+}
+
+func (b Binding) CoversAPIKeyDomains(domains []string) bool {
+	if !b.APIKey {
+		return false
+	}
+	for _, domain := range domains {
+		covered := false
+		for _, approved := range b.APIKeyDomains {
+			if approved == domain || approved == "**" {
+				covered = true
+				break
+			}
+			if suffix, wildcard := strings.CutPrefix(approved, "*"); wildcard &&
+				strings.HasPrefix(suffix, ".") && strings.HasSuffix(domain, suffix) && !strings.Contains(domain, "*") {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			return false
+		}
+	}
+	return true
 }
 
 // StoreEntry is what the global store holds for one service.
@@ -67,6 +98,24 @@ func StoreEntriesFor(sandbox string) map[string]StoreEntry {
 		return nil
 	}
 	return parseStoreEntries(string(out), sandbox)
+}
+
+func ReadStoreEntriesFor(sandbox string) (map[string]StoreEntry, error) {
+	out, err := sh.SecretList()
+	if err != nil {
+		return nil, err
+	}
+	entries := parseStoreEntries(string(out), sandbox)
+	for line := range strings.Lines(string(out)) {
+		switch strings.Join(strings.Fields(line), " ") {
+		case "SCOPE TYPE NAME SECRET", "CUSTOM SECRETS", "No secrets configured", "No secrets configured.":
+			return entries, nil
+		}
+	}
+	if len(entries) != 0 {
+		return entries, nil
+	}
+	return nil, errors.New("unrecognized sbx secret list format")
 }
 
 // StoredServices names every global service the store holds a key or an OAuth login for.

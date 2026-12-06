@@ -1050,6 +1050,7 @@ func launchSandbox(rs *Spec, p *Params, d Deps, cdpEnv []string) error {
 		Roles:        p.Roles,
 		Evidence:     p.evidenceOrDefault(),
 		Forwards:     p.forwards(),
+		Unattended:   p.Yes,
 		MCPGateway:   p.mcpAllowed() || rs.Man.Capabilities.AlwaysMCPGateway(),
 		MiseTrust:    p.miseTrustAllowed(),
 		GitTransport: p.GitTransport,
@@ -1062,7 +1063,10 @@ func launchSandbox(rs *Spec, p *Params, d Deps, cdpEnv []string) error {
 			}
 			return sbx.ResolveImageSource(ref, imagebuild.New("").HostBuilder)
 		},
-		StoredAPIKeys:    sbx.APIKeyServices,
+		StoredAPIKeys: sbx.APIKeyServices,
+		StoredOAuth: func(name, service string) bool {
+			return sbx.StoreEntriesFor(name)[service].OAuth
+		},
 		Mounts:           rs.Workspace.Mounts,
 		Lookup:           rs.Creds.Lookup,
 		Detected:         rs.Creds.Detected,

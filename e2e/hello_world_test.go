@@ -319,6 +319,13 @@ func childEnvArgs(t *testing.T) []string {
 	return append(childEnvArgsNoCredential(t), "PROVEO_ENV_FILE="+writeAgentEnvFile(t))
 }
 
+func noProviderCredentialEnv(t *testing.T) []string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), ".env")
+	writeFile(t, file, nil)
+	return append(childEnvArgsNoCredential(t), "PROVEO_ENV_FILE="+file)
+}
+
 func childEnvArgsNoCredential(t *testing.T) []string {
 	t.Helper()
 	var args []string

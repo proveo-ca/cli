@@ -262,6 +262,7 @@ func TestLiveCloseDialogStaysUpWhileTheAgentStops(t *testing.T) {
 // TestCtrlCDialogOverARealAgentGivesItsScreenBackAndRemovesOnYes opens the close dialog over
 // a real agent in a real sandbox: n restores the agent's terminal modes, y removes the sandbox.
 func TestCtrlCDialogOverARealAgentGivesItsScreenBackAndRemovesOnYes(t *testing.T) {
+	failSkipsWhenOptedIn(t, claudeRunRequired)
 	if !sbxAvailable() {
 		t.Skip("sandbox backend unavailable")
 	}
@@ -279,16 +280,12 @@ func TestCtrlCDialogOverARealAgentGivesItsScreenBackAndRemovesOnYes(t *testing.T
 		sess.Kill()
 		removeLeakedSandboxes(t, before, canList)
 	})
-	cmd := []string{"env"}
-	if secrets := harnessSecrets(t, target); len(secrets) > 0 {
-		cmd = append(cmd, childEnvArgsFor(t, secrets[0])...)
-	} else {
-		cmd = append(cmd, childEnvArgs(t)...)
-	}
+	cmd := append([]string{"env"}, noProviderCredentialEnv(t)...)
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
+		"PROVEO_MOUNT_GH_CONFIG=0",
 		"PROVEO_AUTO_INSTALL_TOOLS=false",
-		proveoBin, "run", target, "--clone", "--input", work,
+		proveoBin, "run", target, "--yes", "--credentials", "forward", "--clone", "--input", work,
 	)
 	if err := sess.Start(160, 45, cmd...); err != nil {
 		t.Fatalf("start sandbox session: %v", err)

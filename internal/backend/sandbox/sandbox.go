@@ -1161,6 +1161,7 @@ type Input struct {
 	Roles                  provider.Roles
 	Evidence               string // was params.evidenceOrDefault()
 	Forwards               bool   // was params.forwards()
+	Unattended             bool
 	Man                    manifest.Manifest
 	// ImageEntrypoint reads the image's declared ENTRYPOINT; a sandbox Kit needs
 	// it verbatim. Injected so Spec stays testable without docker.
@@ -1169,6 +1170,7 @@ type Input struct {
 	ImageSource func(image string) sbx.ImageSource
 	// StoredAPIKeys lists the services sbx's store holds an API key for; nil reads as none.
 	StoredAPIKeys func() []string
+	StoredOAuth   func(sandbox, service string) bool
 	// AgentEnv is what the egress plan decided for the agent, as KEY=VALUE.
 	AgentEnv         []string
 	Sid, RunDir      string
@@ -1505,7 +1507,16 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 		}})
 	}
 	if hasUp {
-		caps = append(caps, backAPIKeys(up.Capabilities, storedAPIKeys(in))...)
+		upstream := backAPIKeys(up.Capabilities, storedAPIKeys(in))
+		if !in.Forwards && in.StoredOAuth != nil {
+			switch {
+			case harness == "claudecode" && in.StoredOAuth(cfg.Name, "anthropic"):
+				upstream = preferBrokerOAuth(upstream, "anthropic")
+			case opencodeTarget(in.Target) && in.StoredOAuth(cfg.Name, "openai"):
+				upstream = preferBrokerOAuth(upstream, "openai")
+			}
+		}
+		caps = append(caps, upstream...)
 	}
 	creds, secrets := agentCredentials(in, secrets)
 	if in.GitTransport == gitaccess.SSH {
@@ -1523,6 +1534,11 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 				allow = append(allow, inj.Domain)
 			}
 		}
+	}
+	if harness == "claudecode" && in.Forwards {
+		caps = slices.DeleteFunc(caps, func(c sbx.CapabilityV3) bool {
+			return credentialService(c) == "anthropic"
+		})
 	}
 	sort.Strings(allow)
 	merged, err := sbx.WithRuntimeAllow(caps, allow)
@@ -1559,13 +1575,38 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 func upstreamServices(caps []sbx.CapabilityV3) map[string]bool {
 	out := map[string]bool{}
 	for _, c := range caps {
-		if m, ok := c.Config.(map[string]any); ok && c.Type == sbx.CapCredential {
-			if svc, _ := m["service"].(string); svc != "" {
-				out[svc] = true
-			}
+		if svc := credentialService(c); svc != "" {
+			out[svc] = true
 		}
 	}
 	return out
+}
+
+func preferBrokerOAuth(caps []sbx.CapabilityV3, service string) []sbx.CapabilityV3 {
+	out := slices.Clone(caps)
+	for i, c := range out {
+		cfg, ok := c.Config.(map[string]any)
+		if !ok || credentialService(c) != service || cfg["oauth"] == nil {
+			continue
+		}
+		next := maps.Clone(cfg)
+		delete(next, "apiKey")
+		out[i].Config = next
+	}
+	return out
+}
+
+func credentialService(c sbx.CapabilityV3) string {
+	if c.Type == sbx.CapCredential {
+		switch cfg := c.Config.(type) {
+		case map[string]any:
+			service, _ := cfg["service"].(string)
+			return service
+		case sbx.CredentialV3:
+			return cfg.Service
+		}
+	}
+	return ""
 }
 
 // envNames are the variable names a run passes with -e, which every proveo hook declares (hooks see only what they name).
@@ -1875,10 +1916,12 @@ func Run(in Input) (runResultErr error) {
 	}); err != nil {
 		return err
 	}
-	if err := refuseUnboundCredential(in, cfg.Name, w.Descriptor.Capabilities, created); err != nil {
-		return err
-	}
 	if opencodeTarget(in.Target) {
+		if created {
+			if err := refuseUnboundCredential(in, cfg.Name, w.Descriptor.Capabilities, consentInteractive(in)); err != nil {
+				return err
+			}
+		}
 		var history ui.Fact
 		var err error
 		if launchCfg, created, history, err = openEngine(in, cfg, secretFacts); err != nil {
@@ -1901,7 +1944,9 @@ func Run(in Input) (runResultErr error) {
 				return fmt.Errorf("reserve Hermes home before creating %s: %w", cfg.Name, err)
 			}
 		}
-		if err := start.HandAs(stepCreate, "sbx create", func() error { return createSandbox(launchCfg, in.Image) }); err != nil {
+		if err := start.HandAs(stepCreate, "sbx create", func() error {
+			return createSandbox(in, launchCfg, w.Descriptor.Capabilities, child.Apply(os.Environ()))
+		}); err != nil {
 			keepHomeAccess = in.Instance != nil || (named && sbx.Exists(cfg.Name))
 			if left, ok := leftByCreate(cfg.Name); ok {
 				left.print()
@@ -2698,12 +2743,15 @@ func launchEnv(in Input, agent string, env []string, mounts []sbx.Mount) []strin
 // workspaces to and stopped before the agent started.
 // SPEC: _spec/internal/sbx/kit-lifecycle.puml
 // createSandbox builds the workload and runs its install and startup hooks before any agent launches (P5).
-func createSandbox(cfg sbx.RunConfig, image string) error {
+func createSandbox(in Input, cfg sbx.RunConfig, caps []sbx.CapabilityV3, environ []string) error {
+	interactive := consentInteractive(in)
+	if err := refuseUnboundCredential(in, cfg.Name, caps, interactive); err != nil {
+		return err
+	}
 	c := exec.Command(sbx.Binary, sbx.CreateArgs(cfg)...)
-	c.Env = sbx.CreateEnv(os.Environ(), cfg)
+	c.Env = sbx.CreateEnv(environ, cfg)
 	c.Stdout, c.Stderr = os.Stderr, os.Stderr
 	cursor := cfg.Agent == sbx.AgentName("cursor")
-	interactive := consentInteractive()
 	var tail *agentsettings.Tail
 	if cursor && !interactive {
 		tail = agentsettings.NewTail(24)
@@ -2719,7 +2767,7 @@ func createSandbox(cfg sbx.RunConfig, image string) error {
 			if tail != nil {
 				lines = tail.Lines()
 			}
-			return cursorCreateFailure(image, err, lines)
+			return cursorCreateFailure(in.Image, err, lines)
 		}
 		return fmt.Errorf("sbx create %s: %w", cfg.Name, err)
 	}
