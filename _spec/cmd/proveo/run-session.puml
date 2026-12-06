@@ -5,6 +5,9 @@
 ' covers: cmd/proveo/run_tmux_test.go
 ' covers: cmd/proveo/main.go
 ' covers: cmd/proveo/schedule.go
+' covers: internal/schedule/tmux.go (StartAgent)
+' covers: internal/schedule/runner.go (Launch)
+' covers: e2e/run_tmux_test.go
 ' covers: internal/backend/sandbox/launch_receipt.go
 ' covers: internal/backend/sandbox/kit_roundtrip_test.go
 ' covers: internal/dashboard/data.go
@@ -36,6 +39,14 @@
 ' Jobs set PROVEO_SCHEDULE_JOB and the hosted run PROVEO_RUN_SESSION, so neither
 ' hosts again. PROVEO_RUN_TMUX=off keeps the agent in this tab; the e2e suite
 ' sets it, as it drives runs through its own ptys and tmux sessions.
+'
+' OpenTUI wraps OSC 52 writes for tmux passthrough. When Proveo starts an
+' OpenCode or OpenCode Browser session, use the returned window ID to enable
+' allow-passthrough=on for that window alone. Apply it before attaching the
+' interactive client or releasing a scheduled or queued run. The option works
+' for visible panes and leaves other windows at their own defaults. An older
+' tmux without the option still starts the run. Jobs that supply their own
+' command do not get a Proveo-selected terminal option.
 title Run sessions — one tmux session per agent, any terminal attaches
 
 participant "terminal\n`proveo run claudecode`" as TAB <<host>>

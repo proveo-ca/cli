@@ -77,7 +77,7 @@ func hostInTmux(target string, args []string) error {
 	}
 	argv := append([]string{"bash", "-c", hostedScript, "bash", envFile, status, proveoExe()}, args...)
 	sess := schedule.NewTmux(name, nil)
-	if err := sess.Start(w, h, argv...); err != nil {
+	if err := sess.StartAgent(target, w, h, argv...); err != nil {
 		_ = os.RemoveAll(dir)
 		return fmt.Errorf("start the run's tmux session: %w", err)
 	}

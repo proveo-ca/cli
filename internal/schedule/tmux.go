@@ -46,16 +46,39 @@ var TmuxEnv []string
 // Start launches cmd in a new detached session sized w×h (a fixed size keeps
 // captures deterministic).
 func (s *TmuxSession) Start(w, h int, cmd ...string) error {
+	return s.start(w, h, false, cmd)
+}
+
+// SPEC: _spec/cmd/proveo/run-session.puml
+// StartAgent starts the agent's tmux window with its terminal options.
+func (s *TmuxSession) StartAgent(target string, w, h int, cmd ...string) error {
+	return s.start(w, h, target == "opencode" || target == "opencode-browser", cmd)
+}
+
+func (s *TmuxSession) start(w, h int, passthrough bool, cmd []string) error {
 	args := []string{"new-session", "-d", "-s", s.Name, "-x", strconv.Itoa(w), "-y", strconv.Itoa(h)}
+	if passthrough {
+		args = append(args, "-P", "-F", "#{window_id}")
+	}
 	for _, kv := range TmuxEnv {
 		args = append(args, "-e", kv)
 	}
 	args = append(args, cmd...)
 	out, err := s.run(args...)
-	if said := strings.TrimSpace(out); err != nil && said != "" {
-		return fmt.Errorf("%w: %s", err, said)
+	out = strings.TrimSpace(out)
+	if err != nil && out != "" {
+		return fmt.Errorf("%w: %s", err, out)
 	}
-	return err
+	if err != nil || !passthrough {
+		return err
+	}
+
+	if id, ok := strings.CutPrefix(out, "@"); ok {
+		if _, err := strconv.ParseUint(id, 10, 64); err == nil {
+			_, _ = s.run("set-option", "-wq", "-t", out, "allow-passthrough", "on")
+		}
+	}
+	return nil
 }
 
 // SendText types literal text (no key-name interpretation).

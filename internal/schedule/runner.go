@@ -379,7 +379,11 @@ func Launch(home, proveo, name, entry string, j Job, run TmuxRunner, snapshot ..
 		env += " PROVEO_SCHEDULE_REPORT_DIR=" + shellQuote(dir)
 	}
 	cmd := "tmux wait-for " + shellQuote(start) + " && export " + env + " && " + sessionCommand(wd, transcript, proveo, j)
-	if err := sess.Start(200, 50, "sh", "-c", cmd); err != nil {
+	target := j.Target
+	if len(j.Command) > 0 {
+		target = ""
+	}
+	if err := sess.StartAgent(target, 200, 50, "sh", "-c", cmd); err != nil {
 		return fmt.Errorf("%w: %w", ErrSessionStart, err)
 	}
 	if _, err := run("pipe-pane", "-t", sess.Name, "-o", "cat >> "+shellQuote(transcript)); err != nil {
