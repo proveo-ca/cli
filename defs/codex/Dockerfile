@@ -78,6 +78,19 @@ COPY packages/lib/hooks/proveo-git-sync-turn.js /opt/proveo/hooks/proveo-git-syn
 COPY defs/codex/managed/requirements.toml /etc/codex/requirements.toml
 COPY --chown=${USER_ID}:${USER_ID} defs/codex/entrypoint.sh /entrypoint.sh
 COPY --chmod=0755 defs/codex/history-state.cjs /usr/local/bin/proveo-codex-history
+COPY --chmod=0755 defs/codex/codex-with-clipboard /usr/local/lib/proveo/codex-bin/codex
+RUN set -eu; \
+    case "$(uname -m)" in \
+      x86_64) bridge_arch=amd64; bridge_sha=062a6814730904dfb38f217a3e02766abf31bff53bc4e288a678321c40e97bb7 ;; \
+      aarch64) bridge_arch=arm64; bridge_sha=220cb392f864538b905d6e08fad453b777b04762ccab7d8cdc97413f5820943a ;; \
+      *) exit 1 ;; \
+    esac; \
+    bridge_path=/usr/local/lib/proveo/clipboard-bridge; \
+    curl -fsSL --retry 3 -o "$bridge_path" "https://github.com/docker/clipboardbridge/releases/download/v0.3.1/clipboard-bridge-linux-${bridge_arch}"; \
+    echo "$bridge_sha  $bridge_path" | sha256sum -c -; \
+    chmod 0755 "$bridge_path"; \
+    test "$("$bridge_path" --version)" = v0.3.1; \
+    ln -s "$(command -v codex)" /usr/local/lib/proveo/codex-bin/codex-native
 RUN chmod +x /entrypoint.sh /usr/local/bin/proveo-seed \
     && chmod 0755 /etc/codex && chmod 0644 /etc/codex/requirements.toml \
     && node --disable-warning=ExperimentalWarning -e 'if (typeof require("node:sqlite").backup !== "function") process.exit(1)'
@@ -90,7 +103,9 @@ WORKDIR /app
 # codex-specific env; the common floor (npm/rlimit/corepack) is in proveo/base.
 # NODE_ENV and CODEX_HOME are deliberately not baked.
 ENV YAMA_PTRACE_SCOPE=1 \
-    PATH="/usr/local/bin:${PATH}"
+    PATH="/usr/local/lib/proveo/codex-bin:/usr/local/bin:${PATH}"
+
+RUN codex --version | grep -qF "${CODEX_VERSION}"
 
 LABEL security.non-root=true \
       security.hardened=true \

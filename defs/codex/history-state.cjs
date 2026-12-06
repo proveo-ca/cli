@@ -4,7 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const { DatabaseSync, backup } = require('node:sqlite');
 
@@ -97,18 +97,46 @@ async function snapshot(src, dst) {
   }
 }
 
-function current(store) {
+function legacyCurrent(store) {
   const value = optionalText(path.join(store, 'current'));
   if (value === null) return 'legacy';
   if (!generation.test(value)) throw new Error('invalid Codex SQLite generation pointer');
   return value;
 }
 
+function successor(store, base) {
+  return path.join(store, 'next-' + base);
+}
+
+function current(store) {
+  const seen = new Set();
+  let base = 'legacy';
+  for (;;) {
+    const next = optionalText(path.join(successor(store, base), 'generation'));
+    if (next === null) return base;
+    if (!generation.test(next) || seen.has(next)) {
+      throw new Error('invalid Codex SQLite generation chain');
+    }
+    seen.add(next);
+    base = next;
+  }
+}
+
+function restoreSource(host, store, base) {
+  if (base !== 'legacy') return path.join(store, base);
+  const root = path.dirname(store);
+  for (const previousStore of [path.join(root, 'v2'), root]) {
+    const previous = legacyCurrent(previousStore);
+    if (previous !== 'legacy') return path.join(previousStore, previous);
+  }
+  return host;
+}
+
 async function save(host, guest, store) {
   const base = optionalText(path.join(guest, baselineFile));
   const hasDatabases = databases(guest).length > 0;
   if (base === null) {
-    if (!hasDatabases && current(store) === 'legacy' && databases(host).length === 0) return;
+    if (!hasDatabases && databases(restoreSource(host, store, current(store))).length === 0) return;
     throw new Error('this guest has no verified SQLite restore baseline; its history stays in the sandbox');
   }
   if (!hasDatabases) return;
@@ -119,24 +147,31 @@ async function save(host, guest, store) {
     fs.rmSync(staged, { recursive: true });
     throw error;
   }
-  const result = spawnSync('flock', ['-w', '5', path.join(store, 'publish-lock'),
-    process.execPath, ...process.execArgv, __filename, 'publish', host, guest, path.basename(staged), base],
-  { encoding: 'utf8' });
-  if (result.status !== 0) {
-    const detail = result.stderr?.trim() || result.error?.message || 'could not acquire the publication lock';
-    throw new Error(`${detail}; validated snapshot retained at ${staged}`);
+  try {
+    publish(guest, store, path.basename(staged), base);
+  } catch (error) {
+    throw new Error(`${error.message}; validated snapshot retained at ${staged}`, { cause: error });
   }
 }
 
 function publish(guest, store, name, base) {
-  if (!generation.test(name)) throw new Error('invalid staged generation');
   const live = current(store);
   if (base !== live) throw new Error(`SQLite save conflicts with ${live}`);
-  const pointer = path.join(store, name, 'publish');
+  const staged = path.join(store, name);
+  const claim = path.join(staged, 'publication');
+  fs.mkdirSync(claim, { mode: 0o700 });
+  const pointer = path.join(claim, 'generation');
   fs.writeFileSync(pointer, name, { mode: 0o600 });
   flush(pointer);
+  flush(claim);
+  flush(staged);
   flush(store);
-  fs.renameSync(pointer, path.join(store, 'current'));
+  try {
+    fs.renameSync(claim, successor(store, base));
+  } catch (error) {
+    if (error.code !== 'EEXIST' && error.code !== 'ENOTEMPTY') throw error;
+    throw new Error(`SQLite save conflicts with ${current(store)}`, { cause: error });
+  }
   flush(store);
   fs.writeFileSync(path.join(guest, baselineFile), name, { mode: 0o600 });
 }
@@ -150,7 +185,7 @@ async function restore(host, guest, store) {
     return;
   }
   const base = current(store);
-  const source = base === 'legacy' ? host : path.join(store, base);
+  const source = restoreSource(host, store, base);
   const staged = fs.mkdtempSync(path.join(guest, '.proveo-sqlite-restore-'));
   const installed = [];
   try {
@@ -253,8 +288,9 @@ async function recover(host, guest, store, thread, source = 'rollout') {
   try {
     if (source === 'snapshot') {
       const base = current(store);
-      if (base === 'legacy') throw new Error('no published SQLite generation');
-      await snapshot(path.join(store, base), stage);
+      const snapshotSource = restoreSource(host, store, base);
+      if (snapshotSource === host) throw new Error('no published SQLite generation');
+      await snapshot(snapshotSource, stage);
     }
     const config = path.join(guest, 'config.toml');
     if (fs.existsSync(config)) {
@@ -275,16 +311,15 @@ async function recover(host, guest, store, thread, source = 'rollout') {
 
 async function main() {
   const [mode, host, guest, thread, source] = process.argv.slice(2);
-  if (!host || !guest || !['save', 'restore', 'recover', 'publish'].includes(mode)) {
+  if (!host || !guest || !['save', 'restore', 'recover'].includes(mode)) {
     throw new Error('usage: history-state.cjs save|restore|recover host-codex-home guest-codex-home [thread] [rollout|snapshot]');
   }
-  const store = path.join(host, '.proveo-sqlite');
+  const store = path.join(host, '.proveo-sqlite', 'v3');
   fs.mkdirSync(guest, { recursive: true, mode: 0o700 });
   fs.mkdirSync(store, { recursive: true, mode: 0o700 });
   if (mode === 'save') await save(host, guest, store);
   else if (mode === 'restore') await restore(host, guest, store);
-  else if (mode === 'recover') await recover(host, guest, store, thread, source);
-  else publish(guest, store, thread, source);
+  else await recover(host, guest, store, thread, source);
 }
 
 main().catch(error => {

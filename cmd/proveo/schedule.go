@@ -440,8 +440,28 @@ func scheduleDropReviewCmd() *cobra.Command { return dropJobCmd("drop-review", t
 // SPEC: _spec/internal/dashboard/ended-runs.puml
 func scheduleDropCmd() *cobra.Command { return dropJobCmd("drop", false) }
 
+// endSession ends the agent in a host tmux session the way a budget does: /exit, then SIGTERM, then kill. Tests replace it.
+var endSession = func(name string) string {
+	return schedule.StopAgent(schedule.NewTmux(name, nil), "ended for clean up")
+}
+
+// clearSession lets drop go past session: absent, or ended when end is set; a live one refuses otherwise.
+func clearSession(what, session string, end bool) error {
+	if session == "" || !tmuxHasSession(session) {
+		return nil
+	}
+	if !end {
+		return fmt.Errorf("%s is still running in tmux session %s", what, session)
+	}
+	ui.Hostf("%s: %s", session, endSession(session))
+	if tmuxHasSession(session) {
+		return fmt.Errorf("tmux session %s outlived its stop", session)
+	}
+	return nil
+}
+
 func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
-	var stop bool
+	var stop, end bool
 	cmd := &cobra.Command{
 		Use:    use + " <job|instance>",
 		Short:  "Forget an ended dashboard job or instance: its kept sandbox, instance, queue entry and job",
@@ -457,8 +477,8 @@ func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
 				if reviewOnly && (snap.Phase != "Review" || !strings.Contains(snap.Ticket, "/pull/")) {
 					return fmt.Errorf("%s is not a review job", name)
 				}
-				if schedule.NewTmux(schedule.SessionName(name), nil).Alive() {
-					return fmt.Errorf("%s is still running", name)
+				if err := clearSession(name, schedule.SessionName(name), end); err != nil {
+					return err
 				}
 				inst, err = sandbox.JobInstance(state, name)
 			case reviewOnly || !errors.Is(err, fs.ErrNotExist):
@@ -473,8 +493,8 @@ func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
 				return err
 			}
 			if inst != nil {
-				if s := sandbox.SessionOf(inst.Name); s != "" && tmuxHasSession(s) {
-					return fmt.Errorf("%s is still running in tmux session %s", name, s)
+				if err := clearSession(name, sandbox.SessionOf(inst.Name), end); err != nil {
+					return err
 				}
 				dir := results.Dir(state)
 				if err := sandbox.RemoveKept(inst.Name, dir, ui.Hostf, job || stop); err != nil {
@@ -495,6 +515,7 @@ func dropJobCmd(use string, reviewOnly bool) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&stop, "stop", false, "stop a lone instance's sandbox that still runs, then carry its work home and remove it")
+	cmd.Flags().BoolVar(&end, "end-session", false, "end the agent's live tmux session first (/exit, then SIGTERM), so its run tears down")
 	return cmd
 }
 

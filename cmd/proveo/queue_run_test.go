@@ -76,6 +76,41 @@ func TestDropCanStopALoneInstancesRunningSandbox(t *testing.T) {
 	if f := drop.Flags().Lookup("stop"); f == nil || f.DefValue != "false" {
 		t.Error("drop lacks --stop, so a lone instance whose sandbox still runs cannot be cleaned up")
 	}
+	if f := drop.Flags().Lookup("end-session"); f == nil || f.DefValue != "false" {
+		t.Error("drop lacks --end-session, so a live run whose PR merged cannot be cleaned up")
+	}
+}
+
+func TestDropEndsALiveSessionOnlyWhenAskedAndOnlyOnceItIsGone(t *testing.T) {
+	origHas, origEnd := tmuxHasSession, endSession
+	t.Cleanup(func() { tmuxHasSession, endSession = origHas, origEnd })
+	live := map[string]bool{"proveo-run-claudecode-024957": true}
+	var ended []string
+	tmuxHasSession = func(name string) bool { return live[name] }
+	endSession = func(name string) string {
+		ended = append(ended, name)
+		delete(live, name)
+		return "ended for clean up with /exit"
+	}
+
+	if err := clearSession("claudecode-3632bf3c7cdd", "", true); err != nil || len(ended) > 0 {
+		t.Errorf("no session: err %v, ended %v", err, ended)
+	}
+	if err := clearSession("claudecode-3632bf3c7cdd", "proveo-sched-gone", true); err != nil || len(ended) > 0 {
+		t.Errorf("a gone session: err %v, ended %v", err, ended)
+	}
+	err := clearSession("claudecode-3632bf3c7cdd", "proveo-run-claudecode-024957", false)
+	if err == nil || !strings.Contains(err.Error(), "still running in tmux session proveo-run-claudecode-024957") || len(ended) > 0 {
+		t.Errorf("without --end-session drop must refuse a live session: err %v, ended %v", err, ended)
+	}
+	if err := clearSession("claudecode-3632bf3c7cdd", "proveo-run-claudecode-024957", true); err != nil || strings.Join(ended, ",") != "proveo-run-claudecode-024957" {
+		t.Errorf("--end-session: err %v, ended %v", err, ended)
+	}
+	live["proveo-run-stubborn"] = true
+	endSession = func(string) string { return "neither /exit nor SIGTERM ended it" }
+	if err := clearSession("x", "proveo-run-stubborn", true); err == nil || !strings.Contains(err.Error(), "outlived its stop") {
+		t.Errorf("drop went on past a session that outlived its stop: %v", err)
+	}
 }
 
 func TestABranchNeedsANewInstanceAndAValidName(t *testing.T) {

@@ -16,8 +16,10 @@
 ' covers: internal/dashboard/cards.go
 ' covers: internal/dashboard/deck.go
 ' covers: internal/dashboard/model.go
+' covers: internal/dashboard/ended_test.go
 ' covers: e2e/dashboard_heartbeat_tmux_test.go
 ' covers: e2e/dashboard_review_base_tmux_test.go
+' covers: e2e/dashboard_pr_state_tmux_test.go
 '
 ' "the "review" task cards ... should show "approved by" or "rejected by" when
 ' they're either listed as "Review requests" or any other section (requires
@@ -106,6 +108,18 @@
 '   own task ..... its stack, else its branches' PRs, closed-unmerged left out
 '   deck card .... its own PR, beside the k/n chip
 ' A narrow card drops the phase or k/n chip first, then the verdict.
+' SETTLED (2026-12-02, "This ticket should show the PR status: merged/
+' cancelled/open"; PR #4009 merged while its card still read ✓ Approved and
+' #4009). A task card's PRs (the review run's PR, else its branches' PRs, closed
+' ones included) settle when none is open: Merged (success) when one merged,
+' Closed (muted) when all closed unmerged. The settled chip replaces the
+' verdict. The work line gives each PR its state word in its tone: #4009 merged,
+' #4010 open, #4008 closed. When the worded PRs overflow the line, the bare
+' numbers return, then +N. "closed" stays GitHub's word, the same as the details
+' card. NOT CHOSEN: only the edge chip; the word with the verdict kept.
+' A ticket that is a PR URL labels as #N and takes its word from the beat's pull
+' (a review run: #12 merged). When a PR chip names the same PR, the ticket label
+' steps aside; the CONN-123 card read "#4009 · #4009".
 '
 ' ── MEASURED 2026-12-02 (proveo-ca/cli, gh 2.x) ──────────────────────────────
 ' A combined query (search + repository aliases + rateLimit) costs 1 point.

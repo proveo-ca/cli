@@ -224,3 +224,104 @@ func TestASandboxWhoseSeedRefusedTheAgentIsEndedAndCleansUpWithStop(t *testing.T
 		t.Error("the guest probe does not read the seed's refusal")
 	}
 }
+
+// conn123 is the live follow-up of a dashboard job whose PR merged: its session idles at the agent's prompt.
+func conn123(m *dashModel, state string) Task {
+	task := Task{ID: "claudecode-3632bf3c7cdd", Job: "claudecode-3632bf3c7cdd", DashboardJob: true, Agent: "claudecode",
+		Title: "CONN-123: Standardize OAuth connect errors", Ticket: "https://github.com/acme/app/pull/4009", Phase: "Session",
+		Instance: "c8d7c14f0d0a61da2e36", Sandbox: "claudecode-conn-123-s-c8d7c14f0d", VMID: "vm", Guest: true, Live: true,
+		Session: "proveo-run-claudecode-024957", State: schedule.Running, Outcome: "done"}
+	m.metadata[metadataKey(task)] = taskMetadata{id: task.ID, key: metadataKey(task), prs: []prInfo{{Number: 4009,
+		URL: task.Ticket, State: state, Review: "APPROVED", Reviews: prReviews{Approved: []string{"ana"}}}}}
+	m.data.Tasks = append(m.data.Tasks, task)
+	m.selected = len(m.data.Tasks) - 1
+	return task
+}
+
+func TestACardNamesItsPRsStateAndASettledPROutranksTheVerdict(t *testing.T) {
+	m := sampleModel(150, 48, ui.GlyphsSafe)
+	for state, want := range map[string][2]string{
+		"MERGED": {"#4009 merged", " Merged "},
+		"CLOSED": {"#4009 closed", " Closed "},
+		"OPEN":   {"#4009 open", " ✓ Approved by @ana "},
+	} {
+		card := plain(m.taskCard(len(m.data.Tasks), conn123(m, state), 60))
+		if !strings.Contains(card, want[0]) || !strings.Contains(strings.Split(card, "\n")[0], want[1]) {
+			t.Errorf("%s: want %q on the work line and %q on the edge:\n%s", state, want[0], want[1], card)
+		}
+		if state != "OPEN" && strings.Contains(card, "Approved") {
+			t.Errorf("%s: a settled PR still reads as awaiting its merge:\n%s", state, card)
+		}
+		if n := strings.Count(card, "#4009"); n != 1 {
+			t.Errorf("%s: the ticket that is the PR and its chip both name #4009 (%d times):\n%s", state, n, card)
+		}
+	}
+	run := Task{ID: "rv", Title: "Review #12: Snowflake incremental", Ticket: "https://github.com/acme/app/pull/12", Phase: "Review",
+		State: schedule.Running, Live: true, Agent: "claudecode"}
+	m.beat.gh = snapWith(m.CWD, "acme/app")
+	m.beat.gh.pulls[run.Ticket] = ghPull{ReviewRequest: ReviewRequest{Number: 12, URL: run.Ticket, Decision: "APPROVED",
+		Reviews: prReviews{Approved: []string{"ana"}}}, State: "MERGED"}
+	if card := plain(m.taskCard(0, run, 60)); !strings.Contains(card, "Claude Code · #12 merged") || !strings.Contains(strings.Split(card, "\n")[0], " Merged ") {
+		t.Errorf("a review run names its PR's state through its ticket:\n%s", card)
+	}
+	two := conn123(m, "MERGED")
+	m.metadata[metadataKey(two)] = taskMetadata{id: two.ID, key: metadataKey(two), prs: []prInfo{
+		{Number: 4009, URL: two.Ticket, State: "MERGED"}, {Number: 4010, URL: "https://github.com/acme/app/pull/4010", State: "OPEN"}}}
+	if card := plain(m.taskCard(len(m.data.Tasks)-1, two, 60)); !strings.Contains(card, "#4009 merged #4010 open") || strings.Contains(card, "Merged ") {
+		t.Errorf("one PR still open keeps the card unsettled:\n%s", card)
+	}
+	m.metadata[metadataKey(two)] = taskMetadata{id: two.ID, key: metadataKey(two), prs: []prInfo{
+		{Number: 4009, URL: two.Ticket, State: "MERGED"}, {Number: 4008, URL: "https://github.com/acme/app/pull/4008", State: "CLOSED"}}}
+	if got := m.settledState(two); got != "MERGED" {
+		t.Errorf("one merged beside one closed settles as %q", got)
+	}
+	m.glyphs = ui.GlyphsASCII
+	if got := ansi.Strip(m.settledChip("CLOSED")); got != "[Closed]" {
+		t.Errorf("ascii = %q", got)
+	}
+}
+
+func TestALiveRunWhosePRMergedCleansUpByEndingItsSession(t *testing.T) {
+	m := sampleModel(150, 48, ui.GlyphsSafe)
+	task := conn123(m, "OPEN")
+	if m.liveCleanUp(task) || strings.Contains(ansi.Strip(m.cardActions(task, true)), "clean up") {
+		t.Fatal("a live run whose PR is open offers clean up")
+	}
+	if m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"}); m.top() != nil {
+		t.Fatal("x opened a clean up on a live run whose PR is open")
+	}
+	task = conn123(m, "MERGED")
+	if actions := ansi.Strip(m.cardActions(task, true)); !strings.HasPrefix(actions, "↵ attach   x clean up") {
+		t.Errorf("actions = %q", actions)
+	}
+	if foot := ansi.Strip(m.footer(160)); !strings.Contains(foot, "↵ Attach") || !strings.Contains(foot, "x clean up") {
+		t.Errorf("footer = %q", foot)
+	}
+	bin, calls := fakeProveo(t, "true")
+	m.Binary, m.CWD = bin, t.TempDir()
+	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	view := ansi.Strip(m.View().Content)
+	for _, want := range []string{"Clean up", "Ends     the agent in tmux session proveo-run-claudecode-024957, /exit first",
+		"sandbox claudecode-conn-123-s-c8d7c14f0d", "instance c8d7c14f0d0a61da2e36", "job claudecode-3632bf3c7cdd"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the clean-up card lacks %q:\n%s", want, view)
+		}
+	}
+	m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	for _, msg := range runCmd(cmd) {
+		m.Update(msg)
+	}
+	if b, _ := os.ReadFile(calls); strings.TrimSpace(string(b)) != "schedule drop claudecode-3632bf3c7cdd --stop --end-session" {
+		t.Errorf("ran %q", b)
+	}
+	scheduled := task
+	scheduled.DashboardJob = false
+	if m.liveCleanUp(scheduled) {
+		t.Error("a job from the schedule file offers clean up; the file owns it")
+	}
+	scheduled.Session = ""
+	if got := agentSession(scheduled); got != "proveo-sched-claudecode-3632bf3c7cdd" {
+		t.Errorf("a live job without a follow-up runs in %q", got)
+	}
+}

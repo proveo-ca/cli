@@ -48,12 +48,8 @@ func TestCodexTaskCardCLIPrintsLaunch(t *testing.T) {
 				t.Fatalf("Codex launch = %q, want %q\n%s", got, want, out)
 			}
 			t.Run("Codex parser", func(t *testing.T) {
-				bin, err := exec.LookPath("codex")
-				if err != nil {
-					t.Skip("codex is not on PATH")
-				}
 				argv := append(strings.Fields(launch)[1:], "--version")
-				out, err := exec.Command(bin, argv...).CombinedOutput()
+				out, err := codexImageCommand(t, t.Context(), "codex", argv...).CombinedOutput()
 				if err != nil || !strings.Contains(string(out), "codex-cli ") {
 					t.Fatalf("Codex rejected launch %q: %v\n%s", argv, err, out)
 				}

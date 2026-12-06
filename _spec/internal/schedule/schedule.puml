@@ -249,7 +249,7 @@ skinparam noteTextAlignment left
 ' (_spec/internal/sbx/kit-lifecycle.puml).
 ' WHAT THE SCHEDULER RECORDS (MEASURED):
 '   budget or report stop → "budget" / "done": the watcher decides those before
-'     stopAgent runs, so a 143 in .exit does not change them.
+'     StopAgent runs, so a 143 in .exit does not change them.
 '   EXTERNAL stop before the budget (someone SIGTERMs proveo) → endedEarly
 '     reads 143 from .exit → "failed", which Result.Failed() makes retryable:
 '     `proveo schedule` offers it and `proveo schedule retry` accepts it.
@@ -306,7 +306,7 @@ skinparam noteTextAlignment left
 ' pane's pid is not reused within minutes, so:
 '   Pin       watch reads #{pane_pid} when it starts and pins the Session to it
 '   Alive     has-session ∧ (unpinned ∨ #{pane_pid} = pinned pid)
-'   stopAgent returns "<why>; the agent had already exited" when the pinned
+'   StopAgent returns "<why>; the agent had already exited" when the pinned
 '             session is gone before the first key, and sends nothing
 ' So a watcher only ever reads, types into or kills the session it launched with.
 ' covers: internal/schedule/tmux.go (Pin, Alive)

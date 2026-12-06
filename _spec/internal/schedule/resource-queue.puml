@@ -41,6 +41,8 @@
 ' The smaller free-space sample bounds admission. The daemon store sample
 ' drives its displayed occupied space. A same-filesystem pair has
 ' the same free-space limit. PROVEO_SBX_STORAGE names a custom store.
+' An admission refusal identifies the limiting sample or configured pool and
+' names the sandbox owners whose reservations still count.
 ' Subtract all reservations from the configured disk pool. Subtract
 ' reservations pending in the measurements from available filesystem
 ' space. Admit against the smaller result. Confirm whether a reservation

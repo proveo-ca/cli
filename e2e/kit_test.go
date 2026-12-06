@@ -146,7 +146,11 @@ func awaitKit(t *testing.T, sess *schedule.TmuxSession, before map[string]bool, 
 	t.Cleanup(func() {
 		killAndAwait(t, sess, pid, durationEnv(t, "PROVEO_TEST_TEARDOWN", 3*time.Minute))
 		if k.name != "" {
-			_ = exec.Command(sbx.Binary, "rm", "--force", k.name).Run()
+			if out, err := removeSandbox(t, k.name); err != nil && !sbx.NotFound(out) {
+				t.Errorf("cleanup could not remove %s: %v\n%s", k.name, err, out)
+			} else if !waitUntil(15*time.Second, func() bool { return !sbx.Exists(k.name) }) {
+				t.Errorf("cleanup could not verify that %s left the sbx inventory", k.name)
+			}
 		}
 	})
 	timeout := durationEnv(t, "PROVEO_TEST_TIMEOUT", 8*time.Minute)
@@ -209,6 +213,9 @@ func (k *kitRun) tend() {
 	k.t.Helper()
 	screen, err := k.sess.CaptureAll()
 	if err != nil {
+		if log := runLogTail(k.last); log != "" {
+			k.t.Logf("last Proveo run log:\n%s", log)
+		}
 		k.ended()
 	}
 	k.last = screen

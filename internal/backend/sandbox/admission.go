@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/proveo-ca/proveo/internal/sbx"
@@ -134,12 +135,25 @@ func admitDisk(artifacts string, want diskLease) error {
 		}
 		reserved += r.Bytes
 	}
-	limit := min(c.DiskFree, c.ArtifactFree)
-	if c.DiskPolicy > 0 {
-		limit = min(limit, c.DiskPolicy)
+	limit, source := c.DiskFree, "sbx storage "+c.Storage
+	if c.ArtifactFree < limit {
+		limit, source = c.ArtifactFree, "retained state "+artifacts
+	}
+	if c.DiskPolicy > 0 && c.DiskPolicy < limit {
+		limit, source = c.DiskPolicy, "PROVEO_SBX_DISK_POOL"
 	}
 	if reserved > limit || c.ReservationBytes > limit-reserved {
-		return fmt.Errorf("%w: %s per sandbox, %s free, %s already reserved", ErrDiskWait, c.Reservation, sbx.GiB(limit), sbx.GiB(reserved))
+		names := make([]string, 0, len(remaining))
+		for _, lease := range remaining {
+			names = append(names, lease.Name)
+		}
+		slices.Sort(names)
+		detail := ""
+		if len(names) != 0 {
+			detail = " (" + strings.Join(names, ", ") + ")"
+		}
+		return fmt.Errorf("%w: %s per sandbox, %s available at %s, %s already reserved%s",
+			ErrDiskWait, c.Reservation, sbx.GiB(limit), source, sbx.GiB(reserved), detail)
 	}
 	if want.Name != "" {
 		want.Bytes = c.ReservationBytes

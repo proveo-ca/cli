@@ -6,11 +6,40 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/proveo-ca/proveo/internal/sbx"
 )
+
+func TestDiskAdmissionReportsTheLimitingPathAndHeldOwners(t *testing.T) {
+	oldDisk, oldList, oldDir := diskSample, listSandboxes, receiptDir
+	t.Cleanup(func() { diskSample, listSandboxes, receiptDir = oldDisk, oldList, oldDir })
+	root := t.TempDir()
+	receiptDir = func() string { return root }
+	listSandboxes = listingFrom(func() ([]sbx.Listed, bool) {
+		return []sbx.Listed{{Name: "codex-present"}}, true
+	})
+	diskSample = func(string) (sbx.Capacity, error) {
+		return sbx.Capacity{DiskFree: 64 << 30, ArtifactFree: 19 << 30,
+			Storage: "/sbx-storage", ReservationBytes: 24 << 30, Reservation: "24g"}, nil
+	}
+	ledger := filepath.Join(root, "admission")
+	if err := os.Mkdir(ledger, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`[{"Name":"codex-present","Bytes":25769803776}]`)
+	if err := os.WriteFile(filepath.Join(ledger, "leases.json"), body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := CheckAdmission("/run-artifacts")
+	if !errors.Is(err, ErrDiskWait) ||
+		!strings.Contains(err.Error(), "available at retained state /run-artifacts") ||
+		!strings.Contains(err.Error(), "already reserved (codex-present)") {
+		t.Fatalf("admission reason: %v", err)
+	}
+}
 
 func TestDiskAdmissionSerializesAndReconcilesLeases(t *testing.T) {
 	oldDisk, oldList, oldDir, oldAuth := diskSample, listSandboxes, receiptDir, dockerAuth

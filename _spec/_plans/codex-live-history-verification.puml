@@ -15,7 +15,10 @@ legend bottom
     release. Record the actual release and image in the test evidence.
   * Use an isolated home to exercise WAL-backed saves, stale competing writers,
     interrupted publication, restore into a fresh VM, and the older-image guard
-    through real sbx mounts. Verify their advisory lock behavior across guests.
+    through real sbx mounts. Verify atomic successor publication across guests.
+  * Fedora sbx 0.54.0 passed staged native resume and exposed an advisory lock
+    failure across guests. The same host passed the cross-guest publication
+    test after the successor publication and Codex launcher fixes.
   * Recover a fixture with corrupt thread history using the command emitted by
     failed teardown. Check the native thread ID and expected history, then
     compare the preserved original database and journals byte for byte.
