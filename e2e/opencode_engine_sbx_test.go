@@ -297,11 +297,9 @@ func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 	if got := sessionID(carried); got != id {
 		t.Fatalf("the replacement engine read session %q, want the carried %q:\n%s", got, id, terminalText(carried))
 	}
-	replacement := regexp.MustCompile(`Created sandbox (proveo-opencode-[0-9a-f]{8})\b`).FindStringSubmatch(words)
-	if replacement == nil || replacement[1] == engine {
-		t.Fatalf("no replacement engine appeared:\n%s", terminalText(carried))
+	if !strings.Contains(words, "Created sandbox "+engine+" ") {
+		t.Fatalf("the run did not recreate %s:\n%s", engine, terminalText(carried))
 	}
-	engine = replacement[1]
 	listed = run(retagged, "session", "list", "--format", "json")
 	if !strings.Contains(listed, id) {
 		t.Fatalf("carried session is absent from the replacement's session list:\n%s", terminalText(listed))

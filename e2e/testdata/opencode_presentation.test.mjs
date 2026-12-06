@@ -67,8 +67,11 @@ test("headless run approves a shell ask and persists its result", { skip: !nativ
   const db = new DatabaseSync(join(f.home, ".local/share/opencode/opencode.db"))
   try {
     const parts = db.prepare("SELECT data FROM session_message").all().flatMap(row => JSON.parse(row.data).content || [])
+    if (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'session_part'").get()) {
+      parts.push(...db.prepare("SELECT data FROM session_part").all().map(row => JSON.parse(row.data)))
+    }
     const shell = parts.filter(part => part.type === "tool" && part.name === "shell")
-    assert.equal(shell.length, 1)
+    assert.equal(shell.length, 1, JSON.stringify(parts))
     assert.equal(shell[0].state.status, "completed")
     assert.equal(shell[0].state.metadata.exit, 0)
     assert.deepEqual(shell[0].state.content, [{ type: "text", text: report.shellOutput }])
