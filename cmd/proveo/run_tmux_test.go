@@ -72,15 +72,37 @@ func TestAttachTakesARunSessionByItsOwnName(t *testing.T) {
 }
 
 func TestHostInTmuxStartsTheSessionWithTheSameCommandAndAttaches(t *testing.T) {
-	calls := stubTmux(t, 0)
+	t.Setenv("TMPDIR", t.TempDir())
+	prevOut := stdoutTerminal
+	t.Cleanup(func() { stdoutTerminal = prevOut })
 	stdoutTerminal = func() bool { return false }
-	if err := hostInTmux("claudecode", []string{"run", "claudecode", "--clone=false"}); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := os.ReadFile(calls)
-	got := string(b)
-	if !strings.HasPrefix(got, "new-session -d -s proveo-run-claudecode-") || !strings.Contains(got, " run claudecode --clone=false TMUX=") ||
-		!strings.Contains(got, "\nattach -t proveo-run-claudecode-") {
-		t.Errorf("tmux calls:\n%q", got)
+	for _, tc := range []struct {
+		target      string
+		passthrough bool
+	}{
+		{target: "claudecode"},
+		{target: "opencode", passthrough: true},
+		{target: "opencode-browser", passthrough: true},
+	} {
+		t.Run(tc.target, func(t *testing.T) {
+			calls := stubTmux(t, 0)
+			if err := hostInTmux(tc.target, []string{"run", tc.target, "--clone=false"}); err != nil {
+				t.Fatal(err)
+			}
+			b, err := os.ReadFile(calls)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := string(b)
+			sessionPrefix := "proveo-run-" + tc.target + "-"
+			if !strings.HasPrefix(got, "new-session -d -s "+sessionPrefix) ||
+				!strings.Contains(got, " run "+tc.target+" --clone=false TMUX=") ||
+				!strings.Contains(got, "\nattach -t "+sessionPrefix) {
+				t.Errorf("tmux calls:\n%q", got)
+			}
+			if strings.Contains(got, "-P -F #{window_id}") != tc.passthrough {
+				t.Errorf("tmux requested a window ID for passthrough = %t, calls:\n%s", tc.passthrough, got)
+			}
+		})
 	}
 }
