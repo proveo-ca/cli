@@ -36,7 +36,7 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	}
 	for name, create := range map[string]func(Input) error{
 		"cursor": func(in Input) error {
-			return createSandbox(in, sbx.RunConfig{Name: "probe", Agent: sbx.AgentName("cursor")}, nil, os.Environ())
+			return createSandbox(in, sbx.RunConfig{Name: "probe", Agent: sbx.AgentName("cursor")}, nil, nil)
 		},
 		"opencode": func(in Input) error {
 			return createOpenCodeEngine(sbx.RunConfig{Name: "probe"}, consentInteractive(in))
@@ -61,6 +61,46 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// SPEC: _spec/internal/sbx/kit-image-source.puml
+func TestCreateSandboxInheritsHostEnvironment(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", home+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("BUILDX_BUILDER", "ambient")
+	t.Setenv("PROVEO_TEST_FORWARDED", "")
+	result := filepath.Join(home, "create-env")
+	t.Setenv("PROVEO_TEST_CREATE_ENV", result)
+	const script = `#!/bin/sh
+test -n "$HOME" || exit 2
+printf '%s\n' "$HOME" "$BUILDX_BUILDER" "$PROVEO_TEST_FORWARDED" > "$PROVEO_TEST_CREATE_ENV"
+`
+	if err := os.WriteFile(filepath.Join(home, sbx.Binary), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		hostEnv   []string
+		forwarded []string
+		want      string
+	}{
+		{name: "no overrides", want: home + "\nambient\n\n"},
+		{name: "builder only", hostEnv: []string{"BUILDX_BUILDER=local"}, want: home + "\nlocal\n\n"},
+		{name: "forwarded value and builder", hostEnv: []string{"BUILDX_BUILDER=local"},
+			forwarded: []string{"PROVEO_TEST_FORWARDED=forwarded"}, want: home + "\nlocal\nforwarded\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := sbx.RunConfig{Name: "probe", Agent: sbx.AgentName("codex"), HostEnv: tc.hostEnv}
+			if err := createSandbox(Input{Target: "codex"}, cfg, nil, tc.forwarded); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(result)
+			if err != nil || string(got) != tc.want {
+				t.Fatalf("sbx create environment = %q, %v; want %q", got, err, tc.want)
+			}
+		})
 	}
 }
 
@@ -115,7 +155,7 @@ esac
 			t.Setenv("PROVEO_TEST_SECRET_LIST", tc.store)
 			in := Input{Target: "claudecode", Unattended: true, Lookup: func(string) string { return "" }}
 			cfg, w, _ := Spec(in)
-			err := createSandbox(in, cfg, w.Descriptor.Capabilities, os.Environ())
+			err := createSandbox(in, cfg, w.Descriptor.Capabilities, nil)
 			_, stat := os.Stat(os.Getenv("PROVEO_TEST_CREATE_CALL"))
 			t.Cleanup(func() { _ = os.Remove(os.Getenv("PROVEO_TEST_CREATE_CALL")) })
 			if tc.want != "" {
@@ -138,7 +178,7 @@ esac
 		t.Fatalf("forwarded kit unexpectedly declares broker credentials: %v", states)
 	}
 	t.Setenv("PROVEO_TEST_SECRET_LIST", "unreadable")
-	if err := createSandbox(in, cfg, w.Descriptor.Capabilities, append(os.Environ(), "ANTHROPIC_API_KEY=test-key")); err != nil {
+	if err := createSandbox(in, cfg, w.Descriptor.Capabilities, []string{"ANTHROPIC_API_KEY=test-key"}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(os.Getenv("PROVEO_TEST_CREATE_CALL"))

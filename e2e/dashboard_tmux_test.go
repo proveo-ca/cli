@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -319,16 +318,11 @@ func dashboardTmux(t *testing.T) schedule.TmuxRunner {
 		out, err := cmd.CombinedOutput()
 		return string(out), err
 	}
-	cleanup := sync.OnceFunc(func() {
+	registerInterruptCleanup(t, func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_, _ = runWithContext(ctx, "kill-server")
 		_ = os.RemoveAll(dir)
-	})
-	privateTmuxCleanups.Store(dir, cleanup)
-	t.Cleanup(func() {
-		cleanup()
-		privateTmuxCleanups.Delete(dir)
 	})
 	return func(args ...string) (string, error) {
 		return runWithContext(context.Background(), args...)

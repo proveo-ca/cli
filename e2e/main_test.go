@@ -4,6 +4,7 @@
 package e2e
 
 import (
+	"maps"
 	"os"
 	"os/signal"
 	"sync"
@@ -13,19 +14,47 @@ import (
 	"github.com/proveo-ca/proveo/internal/schedule"
 )
 
-var privateTmuxCleanups sync.Map
+var (
+	interruptMu       sync.Mutex
+	interrupting      bool
+	interruptCleanups = make(map[*byte]func())
+)
+
+func registerInterruptCleanup(t *testing.T, cleanup func()) {
+	t.Helper()
+	cleanup = sync.OnceFunc(cleanup)
+	key := new(byte)
+	interruptMu.Lock()
+	if interrupting {
+		interruptMu.Unlock()
+		t.Skip("test interrupt in progress")
+	}
+	interruptCleanups[key] = cleanup
+	interruptMu.Unlock()
+	t.Cleanup(func() {
+		cleanup()
+		interruptMu.Lock()
+		delete(interruptCleanups, key)
+		interruptMu.Unlock()
+	})
+}
 
 // TestMain turns the agent-update check and the run's own tmux session off for every run the suite launches,
 // unless the caller set them: the suite drives runs through its own ptys and tmux sessions.
 func TestMain(m *testing.M) {
 	interrupt := make(chan os.Signal, 1)
+	interrupted := make(chan struct{})
 	signal.Notify(interrupt, os.Interrupt)
 	go func() {
 		<-interrupt
-		privateTmuxCleanups.Range(func(_, cleanup any) bool {
-			cleanup.(func())()
-			return true
-		})
+		interruptMu.Lock()
+		interrupting = true
+		cleanups := maps.Clone(interruptCleanups)
+		interruptMu.Unlock()
+		for _, cleanup := range cleanups {
+			cleanup()
+		}
+		close(interrupted)
 		os.Exit(130)
 	}()
 	for k, v := range map[string]string{agentupdate.EnvSwitch: "0", "PROVEO_RUN_TMUX": "off"} {
@@ -34,5 +63,12 @@ func TestMain(m *testing.M) {
 		}
 		schedule.TmuxEnv = append(schedule.TmuxEnv, k+"="+os.Getenv(k))
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	interruptMu.Lock()
+	if interrupting {
+		interruptMu.Unlock()
+		<-interrupted
+		os.Exit(130)
+	}
+	os.Exit(code)
 }
