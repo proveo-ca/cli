@@ -4,6 +4,7 @@
 package e2e
 
 import (
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -14,21 +15,14 @@ import (
 
 func TestCursorReusesRetainedSandboxForNativeResume(t *testing.T) {
 	requireHarness(t, "cursor")
-	credentials := "broker"
 	if !sbx.StoreEntries()["cursor"].APIKey {
-		key := hostEnvValue(t, "CURSOR_API_KEY")
-		if key == "" {
-			t.Skip("Cursor resume needs a global sbx cursor secret or CURSOR_API_KEY")
-		}
-		credentials = "forward"
-		t.Setenv("CURSOR_API_KEY", key)
-	} else {
-		t.Setenv("CURSOR_API_KEY", "")
+		t.Skip("Cursor resume needs a global sbx cursor secret (sbx secret set cursor)")
 	}
+	t.Setenv("CURSOR_API_KEY", "")
 	bin, work, home := buildProveo(t), t.TempDir(), t.TempDir()
-	env := []string{"PROVEO_HOME=" + home}
+	env := []string{"PROVEO_HOME=" + home, "PROVEO_ENV_FILE=" + os.DevNull}
 
-	first := launchKitWithCredentials(t, bin, "cursor", work, env, "", credentials)
+	first := launchKitWithCredentials(t, bin, "cursor", work, env, "", "broker")
 	out, rc := first.exec("timeout 60s agent create-chat", 90*time.Second)
 	id := regexp.MustCompile(`\b[[:xdigit:]]{8}(?:-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}\b`).FindString(out)
 	if rc != 0 || id == "" {
@@ -37,7 +31,7 @@ func TestCursorReusesRetainedSandboxForNativeResume(t *testing.T) {
 	if screen, ok := first.end(); !ok || !sbx.Exists(first.name) || sbx.Running(first.name) {
 		t.Fatalf("Cursor sandbox did not stop and retain history: %s", tail(screen, 30))
 	}
-	second := launchKitWithCredentials(t, bin, "cursor", work, env, first.name, credentials, "--resume", id)
+	second := launchKitWithCredentials(t, bin, "cursor", work, env, first.name, "broker", "--resume", id)
 	if second.name != first.name {
 		t.Fatalf("Cursor resumed in %s, want %s", second.name, first.name)
 	}
