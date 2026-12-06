@@ -6,9 +6,29 @@
 ' covers: internal/contract/image_size_test.go
 ' covers: internal/contract/config_set_test.go
 ' covers: e2e/codex_daemon_sync_test.go
+' covers: e2e/codex_fixture_test.go
+' covers: e2e/codex_history_test.go
+' covers: internal/backend/sandbox/codex_history.go
+' covers: internal/backend/sandbox/codex_history_test.go
 '   how the harness is steered and gated _spec/defs/codex/codex-paradigm.puml
 '   the empty-apt guard ................ _spec/defs/harness-image-layers.puml
 '   what transient means to the sync ... _spec/packages/lib/config-seeding-and-persistence.puml
+'
+' ── SQLITE HISTORY ─────────────────────────────────────────────────────────
+' Generic config sync excludes top-level Codex SQLite stores and their
+' journals. The image helper captures standalone SQLite backups, validates
+' them, and publishes a generation under the shared state home. The v3 store
+' atomically renames a prepared nonempty directory into its base generation's
+' successor slot. A second publisher cannot replace that directory.
+' A crash before rename leaves an unpublished snapshot and no lock to clear.
+' A crash after rename leaves a published successor that readers can follow.
+' sbx 0.54.0 showed that flock was local to each guest on this mount.
+' The v3 store imports the latest v2 or v1 snapshot as a read-only source.
+' A failed resume with recognizable history corruption reports the retained
+' rollout status and a staged recovery command. The probe checks that native
+' resume returns history while preserving the original database. Local recovery
+' returned 12 turns from the reported rollout. Live verification remains in
+' _spec/_plans/codex-live-history-verification.puml.
 '
 ' ── CONFIG.TOML: THE KIT WRITES, PROVEO MERGES (2026-10-24, user: "Delete dup
 ' keys, merge the rest") ──────────────────────────────────────────────────────
@@ -110,14 +130,15 @@
 ' Pinned by internal/contract/config_set_test.go
 ' TestCodexDaemonStateNeverCrossesTheSandbox: red on the old manifest (5 leaks),
 ' green now.
-' End to end, e2e/codex_daemon_sync_test.go (build tag e2e; a real codex ≥0.157
-' from PROVEO_TEST_CODEX or PATH, else skipped) runs the real proveo_sync_config
-' between two sandbox homes sharing one state dir:
+' End to end, e2e/codex_daemon_sync_test.go runs Codex from the Proveo image
+' in a network-isolated Docker fixture. It runs the real proveo_sync_config
+' between two homes sharing one state dir:
 ' TestCodexDaemonStartsInEverySandboxAfterAHomeRoundTrip (the second sandbox's
 ' `codex app-server daemon start` succeeds; config.toml still round-trips) and
 ' TestCodexDaemonRoundTripWithoutTransientReproducesTheReport (transient cleared
 ' → "daemon executable not found at …/packages/app-server-daemon/current/bin/
-' codex"; skips if a future codex repairs itself). MEASURED 2026-11-08, codex
+' codex"; also accepts a successful restart if Codex repairs itself).
+' MEASURED 2026-11-08, codex
 ' 0.167.0 linux-arm64: both pass, and the first fails with the operator's exact
 ' error when defs/codex/harness.manifest is reverted to 595b80af.
 '

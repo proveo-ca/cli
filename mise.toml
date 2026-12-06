@@ -88,7 +88,7 @@ run = "go run ./internal/maintain/fleet {% if usage.print %}-print {% endif %}te
 [tasks.e2e]
 description = "E2E on the sbx runtime: the image gate, then the e2e suite; --idle, --ladder, --toolchain and --full add the opt-in passes, each its own go test process, past a red one"
 dir = "{{config_root}}"
-tools = { goreleaser = "2.17.0" }
+tools = { goreleaser = "2.17.0", "go:github.com/mfridman/tparse" = "0.20.0" }
 usage = '''
 arg "[agent]..." var=#true help="agents for --idle and --ladder (default: all; a terminal with none named opens a checklist)" {
   choices "all" "claudecode" "codex" "cursor" "opencode"
@@ -98,10 +98,11 @@ flag "--ladder" help="the sbx ladder, one go test process per agent"
 flag "--toolchain" help="run the suite with PROVEO_TOOLCHAIN_TEST on"
 flag "--full" help="--toolchain, --idle and --ladder, with the suite's idle gate on (150m); PROVEO_CAPACITY_TEST stays off: it exhausts the host by design"
 flag "--no-images" help="skip the image gate"
+flag "--sbx-version <version>" help="exact sbx release to test (default: sbx on PATH)"
 flag "--run <regex>" help="go test -run for the suite pass"
 flag "--print" help="print the passes instead of running them"
 '''
-run = "go run ./internal/maintain/e2e {% if usage.print %}-print {% endif %}{% if usage.idle %}-idle {% endif %}{% if usage.ladder %}-ladder {% endif %}{% if usage.toolchain %}-toolchain {% endif %}{% if usage.full %}-full {% endif %}{% if usage.no_images %}-no-images {% endif %}{% if usage.run %}-run={{ usage.run | quote }}{% endif %}{% for a in usage.agent %} {{ a | quote }}{% endfor %}"
+run = "go run ./internal/maintain/e2e {% if usage.print %}-print {% endif %}{% if usage.idle %}-idle {% endif %}{% if usage.ladder %}-ladder {% endif %}{% if usage.toolchain %}-toolchain {% endif %}{% if usage.full %}-full {% endif %}{% if usage.no_images %}-no-images {% endif %}{% if usage.sbx_version %}-sbx-version={{ usage.sbx_version | quote }} {% endif %}{% if usage.run %}-run={{ usage.run | quote }}{% endif %}{% for a in usage.agent %} {{ a | quote }}{% endfor %}"
 
 # ── Maintainer: build, deploy ───────────────────────────────
 

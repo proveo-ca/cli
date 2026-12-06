@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/proveo-ca/proveo/internal/imagetest"
+	"github.com/proveo-ca/proveo/internal/testx"
 )
 
 func TestImageBrowserDocker(t *testing.T) {
@@ -63,10 +64,18 @@ func TestImageBrowserClients(t *testing.T) {
 			imagetest.New(t, image)
 
 			probe := codingBrowserProbe
+			args := []string{"--user", "1000:1000", "--entrypoint", "bash"}
 			if target == "hermes" {
 				probe = hermesBrowserProbe
+				arch := imagetest.Docker(imagetest.ProbeTimeout, nil, "image", "inspect", "--format", "{{.Architecture}}", image)
+				if !arch.OK() {
+					t.Fatalf("inspect Hermes image architecture: %v\n%s", arch.Err, arch.Out)
+				}
+				binary := filepath.Join(t.TempDir(), "browserprobe")
+				testx.BuildBrowserProbe(t, "../..", strings.TrimSpace(arch.Out), binary)
+				args = append(args, "--mount", "type=bind,source="+binary+",target=/browserprobe,readonly")
 			}
-			r := browserDockerRun(t, "--user", "1000:1000", "--entrypoint", "bash", image, "-c", browserLauncherProbe+probe)
+			r := browserDockerRun(t, append(args, image, "-c", browserLauncherProbe+probe)...)
 			if !r.OK() {
 				t.Fatalf("%s browser client: %v\n%s", target, r.Err, r.Out)
 			}
@@ -124,9 +133,13 @@ const hermesBrowserProbe = `
   set -a
   . /var/lib/proveo/browser/hermes-isolated/.env
   set +a
-  curl -fsS -X PUT -- "$BROWSER_CDP_URL/json/new?data:text/html,%3Ctitle%3Eproveo-browser-client%3C/title%3E"
+  /browserprobe "$BROWSER_CDP_URL" 'data:text/html,<title>proveo-browser-client</title>'
   PROVEO_BROWSER_MODE=none /entrypoint.sh --prepare
   grep -Eq '^[[:space:]]*-[[:space:]]+browser[[:space:]]*$' /var/lib/proveo/browser/hermes-none/config.yaml
 )
+for _ in {1..40}; do
+  if viewport tabs | grep -F proveo-browser-client; then exit 0; fi
+  sleep 0.25
+done
 viewport tabs | grep -F proveo-browser-client
 `

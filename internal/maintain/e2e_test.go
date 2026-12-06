@@ -36,11 +36,11 @@ func plan(t *testing.T, o E2EOptions) []E2EPass {
 func TestE2EPlanRunsTheSuiteAloneByDefault(t *testing.T) {
 	t.Parallel()
 	ps := plan(t, E2EOptions{})
-	if len(ps) != 1 || ps[0].String() != "go test -tags=e2e ./e2e/ -count=1 -timeout 45m" {
+	if len(ps) != 1 || ps[0].String() != "go test -json -tags=e2e ./e2e/ -count=1 -timeout 45m" {
 		t.Errorf("a bare e2e plans %q, want the ungated suite at 45m", ps)
 	}
 	ps = plan(t, E2EOptions{Run: "TestHello", Ladder: true, Toolchain: true})
-	if got := ps[0].String(); got != "PROVEO_TOOLCHAIN_TEST=1 go test -tags=e2e ./e2e/ -count=1 -timeout 45m -run TestHello" {
+	if got := ps[0].String(); got != "PROVEO_TOOLCHAIN_TEST=1 go test -json -tags=e2e ./e2e/ -count=1 -timeout 45m -run TestHello" {
 		t.Errorf("suite with -toolchain -run = %q", got)
 	}
 	for _, p := range ps[1:] {
@@ -60,7 +60,7 @@ func TestE2EPlanFullIsTheSilentDeathGate(t *testing.T) {
 	if got := names(ps); !slices.Equal(got, want) {
 		t.Fatalf("--full plans %q, want %q: one process per pass, every ladder def in its own", got, want)
 	}
-	if got := ps[0].String(); got != "PROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -tags=e2e ./e2e/ -count=1 -timeout 150m" {
+	if got := ps[0].String(); got != "PROVEO_IDLE_TEST=1 PROVEO_TOOLCHAIN_TEST=1 go test -json -tags=e2e ./e2e/ -count=1 -timeout 150m" {
 		t.Errorf("--full suite = %q, want both gates on at 150m", got)
 	}
 	idle := ps[1]
@@ -80,7 +80,7 @@ func TestE2EPlanFullIsTheSilentDeathGate(t *testing.T) {
 		if got := strings.Join(p.Env, " "); got != "PROVEO_LADDER_TEST=1 PROVEO_LADDER_TARGET="+def {
 			t.Errorf("%s env = %q, want PROVEO_LADDER_TEST=1 PROVEO_LADDER_TARGET=%s", p.Name, got, def)
 		}
-		if got := strings.Join(p.Argv, " "); got != "go test -tags=e2e -count=1 -timeout 30m ./e2e/ -run=^TestSandboxLadder$ -v" {
+		if got := strings.Join(p.Argv, " "); got != "go test -json -tags=e2e -count=1 -timeout 30m ./e2e/ -run=^TestSandboxLadder$" {
 			t.Errorf("%s runs %q, want its own 30m ladder process", p.Name, got)
 		}
 	}
@@ -139,17 +139,73 @@ func TestImageGatePlanRunsEveryImageSuite(t *testing.T) {
 }
 
 func TestRunE2EContinuesPastARedPass(t *testing.T) {
-	t.Parallel()
 	dir := t.TempDir()
+	stubTparse(t, dir, "test \"$*\" = -follow-verbose && cat")
+	var stdout bytes.Buffer
 	ran := filepath.Join(dir, "ran")
+	const events = `{"Action":"pass","Test":"TestParent/child"}
+{"Action":"skip","Test":"TestSkipped"}
+{"Action":"pass","Package":"e2e"}`
 	err := RunE2E([]E2EPass{
 		{Name: "red", Argv: []string{"false"}},
 		{Name: "after", Argv: []string{"touch", ran}},
-	}, dir, false, &bytes.Buffer{})
+		{Name: "event", Argv: []string{"echo", events}},
+	}, dir, false, &stdout)
 	if err == nil || !strings.Contains(err.Error(), "red e2e passes: red") || strings.Contains(err.Error(), "after") {
 		t.Errorf("RunE2E = %v, want a failure naming the red pass alone", err)
 	}
 	if _, serr := os.Stat(ran); serr != nil {
 		t.Error("a red pass stopped the next one")
 	}
+	output, summary, ok := strings.Cut(stdout.String(), "\nE2E summary\n")
+	if output != events+"\n" || !ok {
+		t.Errorf("report stdout = %q, want the event forwarded through tparse", stdout.String())
+	}
+	for _, row := range []string{"red 0 0 0 FAIL", "after 0 0 0 OK", "event 1 0 1 OK", "Total 1 0 1 FAIL"} {
+		if !strings.Contains(strings.Join(strings.Fields(summary), " "), row) {
+			t.Errorf("summary missing %q:\n%s", row, summary)
+		}
+	}
+}
+
+func TestRunE2EPreservesTestAndReporterFailures(t *testing.T) {
+	dir := t.TempDir()
+	stubTparse(t, dir, "cat >/dev/null; exit 2")
+	for _, tc := range []struct {
+		name, command, want string
+	}{
+		{"test failure", "false", "go test: exit status 1"},
+		{"report failure", "true", "tparse: exit status 2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := runE2EPass(E2EPass{Argv: []string{tc.command}}, dir, &bytes.Buffer{})
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("runE2EPass(%q) = %v, want %q", tc.command, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestE2EEventsCountsOnlyCompletedTestEvents(t *testing.T) {
+	t.Parallel()
+	var events e2eEvents
+	for _, fragment := range []string{
+		"{\"Action\":\"fail\",\"Test\":\"Test",
+		"Broken\"}\n{\"Action\":\"run\",\"Test\":\"TestWaiting\"}\n",
+		"{\"Action\":\"output\",\"Output\":\"" + strings.Repeat("x", 100_000) + "\"}\n",
+		"{\"Action\":\"fail\",\"Package\":\"e2e\"}\n",
+	} {
+		_, _ = events.Write([]byte(fragment))
+	}
+	if got, want := events.e2eCounts, (e2eCounts{failed: 1}); got != want {
+		t.Errorf("counts = %+v, want %+v", got, want)
+	}
+}
+
+func stubTparse(t *testing.T, dir, script string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "tparse"), []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }

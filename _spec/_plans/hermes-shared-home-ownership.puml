@@ -1,0 +1,35 @@
+@startuml
+title Hermes — one owner per durable home
+start
+:Resolve the canonical Hermes home;
+if (Another VM owns that home?) then (yes)
+  :Report its sandbox and stop before guest startup;
+  stop
+else (no)
+  :Claim the home and start or reattach its sandbox;
+endif
+:Release ownership when the VM stops;
+stop
+legend bottom
+  **Mistake**
+  * The durable home carries sessions, memories and skills. Two VMs sharing that
+    home can collide on the gateway socket. A guest-local PID check cannot establish
+    that another VM's gateway is stale.
+  **Plan**
+  * Place a host-side lease on the canonical durable Hermes home. Bind the lease
+    to an sbx VM identity and allow additional clients to attach to that owner.
+    Apply this to TUI, Desktop and scheduled launches.
+  * Hold ownership while the VM can write, including after a client disconnect.
+    Reclaim only after sbx verifies the previous VM stopped or disappeared.
+    Preserve ownership when identity or runtime state is unavailable.
+  * Perform stale gateway cleanup only after ownership is verified. Preserve
+    persisted sessions and give competing launches the owner's sandbox name.
+  **Acceptance**
+  * Exercise two simultaneous launches with aliased paths to one home. Only one
+    VM may claim it. Same-VM reattach and separate-home runs may proceed.
+  * Cover wrapper crash, stale receipt, daemon unavailable, and Desktop-to-TUI
+    handoff. Verify the second VM can reuse the home after the first stops.
+  * On a verified sbx host, repeat the isolated browser test. Treat a missing
+    Hermes browser environment as a separate startup failure and capture its phase.
+endlegend
+@enduml

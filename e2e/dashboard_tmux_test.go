@@ -4,10 +4,15 @@
 package e2e
 
 import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +21,53 @@ import (
 	"github.com/proveo-ca/proveo/internal/schedule"
 	"github.com/proveo-ca/proveo/internal/testx"
 )
+
+func TestDashboardTmuxClosesOnInterrupt(t *testing.T) {
+	const child = "PROVEO_TEST_DASHBOARD_INTERRUPT_CHILD"
+	requireTmux(t)
+	if os.Getenv(child) == "1" {
+		run := dashboardTmux(t)
+		sess := schedule.NewTmux("interrupt-probe", run)
+		if err := sess.Start(80, 24, "cat"); err != nil {
+			t.Fatal(err)
+		}
+		socket, err := run("display-message", "-p", "#{socket_path}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Println(strings.TrimSpace(socket))
+		<-time.After(30 * time.Second)
+		t.Fatal("interrupt did not reach the test process")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestDashboardTmuxClosesOnInterrupt$")
+	cmd.Env = append(os.Environ(), child+"=1")
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	line, readErr := bufio.NewReader(stdout).ReadString('\n')
+	socket := strings.TrimSpace(line)
+	if filepath.IsAbs(socket) {
+		t.Cleanup(func() { _ = exec.Command("tmux", "-S", socket, "kill-server").Run() })
+	}
+	signalErr := cmd.Process.Signal(os.Interrupt)
+	waitErr := cmd.Wait()
+	if readErr != nil || !filepath.IsAbs(socket) || signalErr != nil {
+		t.Fatalf("interrupt fixture socket = %q, read = %v, signal = %v, exit = %v", socket, readErr, signalErr, waitErr)
+	}
+	var exit *exec.ExitError
+	if !errors.As(waitErr, &exit) || exit.ExitCode() != 130 {
+		t.Errorf("interrupted fixture exit = %v, want 130", waitErr)
+	}
+	if _, err := os.Stat(socket); !os.IsNotExist(err) {
+		t.Errorf("interrupted fixture socket %q remains: %v", socket, err)
+	}
+}
 
 func TestDashboardDialogStyleBaselineOnTmux(t *testing.T) {
 	requireTmux(t)
@@ -261,13 +313,24 @@ func dashboardTmux(t *testing.T) schedule.TmuxRunner {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	run := func(args ...string) (string, error) {
-		cmd := exec.Command("tmux", append([]string{"-f", "/dev/null", "-u"}, args...)...)
+	runWithContext := func(ctx context.Context, args ...string) (string, error) {
+		cmd := exec.CommandContext(ctx, "tmux", append([]string{"-f", "/dev/null", "-u"}, args...)...)
 		cmd.Env = append(os.Environ(), "TMUX=", "TMUX_TMPDIR="+dir)
 		out, err := cmd.CombinedOutput()
 		return string(out), err
 	}
-	t.Cleanup(func() { _, _ = run("kill-server") })
-	return run
+	cleanup := sync.OnceFunc(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_, _ = runWithContext(ctx, "kill-server")
+		_ = os.RemoveAll(dir)
+	})
+	privateTmuxCleanups.Store(dir, cleanup)
+	t.Cleanup(func() {
+		cleanup()
+		privateTmuxCleanups.Delete(dir)
+	})
+	return func(args ...string) (string, error) {
+		return runWithContext(context.Background(), args...)
+	}
 }

@@ -13,6 +13,8 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 ' covers: internal/maintain/e2e_test.go
 ' covers: internal/maintain/e2e/main.go
 ' covers: internal/maintain/e2e/main_test.go
+' covers: internal/maintain/e2e/sbx.go
+' covers: internal/maintain/e2e/sbx_test.go
 ' covers: e2e/preconditions_test.go (requireSbx, requireTmux, requireDocker, harnessImage)
 ' covers: e2e/kit_test.go (launchKit, awaitKit, kitRun, stopRun, kitSandbox, pickKitSandbox, kitDirs, testOwned)
 ' covers: internal/sbx/clone_test.go (TestCloneSnapshotLeavesEveryPieceOfWorkOnABranch, isolatedGitEnv)
@@ -30,6 +32,10 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 ' from the invoking session. Tests set the launch choices each case needs.
 ' Init's flow fixtures provide a private Git identity and a controlled gh PATH.
 ' Syntax checks probe the optional shell before giving it the prompt snippet.
+' Harness executables used by E2E come from Proveo images. Parser and daemon
+' fixtures use the image in Docker. Launch and attachment fixtures use sbx.
+' If a kit exits before readiness, include its Proveo run log. Bounded fixture
+' cleanup verifies that sbx removed the owned sandbox from inventory.
 ' Keep Python as a toolchain target under e2e. Use Go, shell or Node for
 ' Proveo-owned runtime and fixture drivers. TestPythonIsAToolchainTargetOnly
 ' checks for Python drivers and interpreter calls outside that target.
@@ -56,11 +62,28 @@ title Testing strategy — layers 1, 2 and 4, speed traded for fidelity (layer 3
 '                     then go tool covdata percent and textfmt
 '                     -i=cov/unit -o=cov/coverage.out
 '   e2e ............. go run ./internal/maintain/e2e: the image gate unless
-'                     --no-images, then go test -tags=e2e ./e2e/ -count=1
+'                     --no-images, then go test -json -tags=e2e ./e2e/ -count=1
 '                     -timeout <PROVEO_TEST_GO_TIMEOUT trimmed, or 45m when it
 '                     is unset or blank; 150m with --full> [-run <--run>];
 '                     --idle, --ladder, --toolchain and --full add or swap the
 '                     passes (_spec/_devops/release-gate.puml)
+'                     --sbx-version selects an exact build, with the sbx on
+'                     PATH as the default. The final report names the selected
+'                     version. An unverified runnable series warns so E2E can
+'                     qualify it.
+'                     Each suite, idle, and ladder pass streams Go events
+'                     through mise's pinned tparse -follow-verbose.
+'                     Stdout shows test starts, logs, and a package tally.
+'                     After all passes exit, stdout shows one row per pass
+'                     and the total. Counts include test and subtest results.
+'                     The result column also covers process or build failures.
+'                     A failed Go process stays failed even if tparse exits 0.
+'                     On Ctrl+C, the e2e test process closes the dashboard
+'                     fixtures' private tmux servers before exiting with 130.
+'                     TestDashboardTmuxClosesOnInterrupt signals the test
+'                     binary and checks its exit status and socket cleanup.
+'                     Shared kit fixtures use the scheduled credential path
+'                     so sbx create can run unattended inside a tmux test.
 ' HISTORY, 2026-11-12 to 2026-11-17: test-go wrote cov/unit, a coverage task
 ' waited for it (`mise run -c test-go ::: coverage`), and test-go-e2e ran the
 ' e2e line without test-images. DECIDED 2026-11-17: one test task owns the

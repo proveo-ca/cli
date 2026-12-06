@@ -96,6 +96,8 @@ legend bottom
   * Publish the viewport on the workstation's loopback interface. Use the port sbx actually
     reports. Authenticate the launcher before normal agent launch. It verifies Chromium's
     WebSocket when a client first uses it. Close the host viewport when the run ends.
+  * Hermes browser probes discover the guest WebSocket through /json/version
+    and open a page with Target.createTarget.
 
   **4. Keep named logins in sbx**
   * Stop the browser and delete fresh profile data during run cleanup, including when a

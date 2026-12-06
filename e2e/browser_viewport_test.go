@@ -14,12 +14,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/proveo-ca/proveo/internal/guestbrowser"
 	"github.com/proveo-ca/proveo/internal/sbx"
+	"github.com/proveo-ca/proveo/internal/testx"
 )
 
 func TestIsolatedBrowserViewportAcrossHarnesses(t *testing.T) {
@@ -43,6 +45,7 @@ func TestIsolatedBrowserViewportAcrossHarnesses(t *testing.T) {
 			const page = "data:text/html,<title>proveo-viewport-e2e</title>"
 			switch target {
 			case "hermes":
+				testx.BuildBrowserProbe(t, repoRoot(t), runtime.GOARCH, filepath.Join(work, "browserprobe"))
 				openHermesViewportTab(t, k.name, page)
 			default:
 				if out, rc := k.exec("agent-browser open "+shellQuote([]string{page}), time.Minute); rc != 0 {

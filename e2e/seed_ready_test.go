@@ -190,7 +190,7 @@ var kitSandboxRE = regexp.MustCompile(`(?:retained engine |new engine |Created s
 // the release and keystroke echo in that prompt, and probes through `sbx exec`
 // as the agent's user. ready is the prompt's text; "" waits for the release
 // marker and a quiet pane instead.
-func launchReadyKit(t *testing.T, proveoBin, target, work, ready string) readyProbe {
+func launchReadyKit(t *testing.T, proveoBin, target, work, ready string, flags ...string) readyProbe {
 	t.Helper()
 	home := t.TempDir()
 	before, _ := sbxSandboxNames()
@@ -203,6 +203,17 @@ func launchReadyKit(t *testing.T, proveoBin, target, work, ready string) readyPr
 		for _, n := range newSandboxes(t, before) {
 			if strings.HasPrefix(n, "proveo-"+target+"-") && !strings.HasSuffix(n, "-prepare") {
 				mine = append(mine, n)
+			}
+		}
+		if slices.Contains(flags, "--new") {
+			rows, _ := sbx.List()
+			for _, row := range rows {
+				if !before[row.Name] && strings.HasPrefix(row.Name, target+"-adhoc-") &&
+					slices.ContainsFunc(row.Workspaces, func(path string) bool {
+						return underRoot(workspacePath(path), work)
+					}) {
+					mine = append(mine, row.Name)
+				}
 			}
 		}
 		if len(mine) == 1 {
@@ -226,8 +237,9 @@ func launchReadyKit(t *testing.T, proveoBin, target, work, ready string) readyPr
 	})
 	sess := schedule.NewTmux(fmt.Sprintf("proveo-ready-%s-%d", target, time.Now().UnixNano()), nil)
 	cmd := []string{"env", "PROVEO_WIZARD=off", "PROVEO_MOUNT_GH_CONFIG=0", "PROVEO_ENV_FILE=/dev/null",
-		"PROVEO_HOME=" + home, proveoBin, "run", target, "--input", work}
-	if err := sess.Start(220, 50, cmd...); err != nil {
+		"PROVEO_HOME=" + home, "PROVEO_STATE_ROOT=" + filepath.Join(home, "state"),
+		proveoBin, "run", target, "--input", work}
+	if err := sess.Start(220, 50, append(cmd, flags...)...); err != nil {
 		t.Fatalf("start %s: %v", target, err)
 	}
 	pid, _ := sess.PanePID()

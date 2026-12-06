@@ -1458,7 +1458,10 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 	switch {
 	case hasUp:
 		recipe.Entrypoint, recipe.Env = up.Launch, up.Env
-		command = sbx.LaunchArgs(up.Launch, withLocalModelTools(builtin, in.AgentEnv, flags))
+		if harness == "codex" {
+			recipe.Entrypoint = []string{up.Launch[0]}
+		}
+		command = sbx.LaunchArgs(recipe.Entrypoint, withLocalModelTools(builtin, in.AgentEnv, flags))
 	case len(entrypoint) == 0:
 		report.Notes = append(report.Notes, Item{Warn: true, Text: in.Image + " — no readable ENTRYPOINT",
 			Detail: []string{harness + " launches through bash"}})

@@ -13,7 +13,7 @@ import (
 
 // runSave runs args' guest script against a lib that defines each function in rc with that
 // exit status; it returns the script's status and the functions it called, in order.
-func runSave(t *testing.T, args []string, rc map[string]int) (int, string) {
+func runSave(t *testing.T, args []string, rc map[string]int, env ...string) (int, string) {
 	t.Helper()
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skipf("bash unavailable: %v", err)
@@ -30,7 +30,10 @@ func runSave(t *testing.T, args []string, rc map[string]int) (int, string) {
 	if !strings.HasPrefix(script, ". /entrypoint-lib.sh") {
 		t.Fatalf("the save no longer sources the image's lib first: %q", script)
 	}
-	out, err := exec.Command("bash", "-c", ". "+path+strings.TrimPrefix(script, ". /entrypoint-lib.sh")).CombinedOutput()
+	cmd := exec.Command("bash", "-c", ". "+path+strings.TrimPrefix(script, ". /entrypoint-lib.sh"))
+	cmd.Env = append(os.Environ(), "PROVEO_CONFIG_DIRS=")
+	cmd.Env = append(cmd.Env, env...)
+	out, err := cmd.CombinedOutput()
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		return ee.ExitCode(), strings.Join(strings.Fields(string(out)), " ")
@@ -39,6 +42,15 @@ func runSave(t *testing.T, args []string, rc map[string]int) (int, string) {
 		t.Fatal(err)
 	}
 	return 0, strings.Join(strings.Fields(string(out)), " ")
+}
+
+func TestOldCodexImageCannotExportSQLiteWithGenericConfigSync(t *testing.T) {
+	t.Parallel()
+	lib := map[string]int{"proveo_sync_config": 0, "proveo_sync_tools": 0, "proveo_sync_state": 0}
+	code, out := runSave(t, SaveStateArgs("sb"), lib, "PROVEO_CONFIG_DIRS=.codex|.codex|packages")
+	if code != 1 || !strings.Contains(out, "predates safe SQLite saves") || strings.Contains(out, "proveo_sync_config") {
+		t.Fatalf("old Codex save returned %d and %q", code, out)
+	}
 }
 
 func TestTheSaveFailsWhenConfigOrStateDidNotReachTheHost(t *testing.T) {

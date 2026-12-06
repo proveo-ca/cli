@@ -1,0 +1,33 @@
+@startuml
+title Codex — live SQLite and recovery verification
+start
+:Run the current Codex image on a verified sbx release;
+:Exercise publication through the actual mounted state home;
+:Verify staged recovery from a retained rollout;
+stop
+legend bottom
+  **Previously addressed Blunder and Miss**
+  * The applied change replaced raw copying of top-level Codex SQLite files with
+    validated snapshots and added a staged recovery command. Local testing
+    recovered the reported 12 turns. Live sbx verification is still outstanding.
+  **Plan**
+  * Rebuild the Codex image and run the focused history E2E on a verified sbx
+    release. Record the actual release and image in the test evidence.
+  * Use an isolated home to exercise WAL-backed saves, stale competing writers,
+    interrupted publication, restore into a fresh VM, and the older-image guard
+    through real sbx mounts. Verify atomic successor publication across guests.
+  * Fedora sbx 0.54.0 passed staged native resume and exposed an advisory lock
+    failure across guests. The same host passed the cross-guest publication
+    test after the successor publication and Codex launcher fixes.
+  * Recover a fixture with corrupt thread history using the command emitted by
+    failed teardown. Check the native thread ID and expected history, then
+    compare the preserved original database and journals byte for byte.
+  * Inventory supported SQLite locations before extending persistence beyond
+    the default Codex home. Require a fresh-home round trip for each newly
+    supported location.
+  **Acceptance**
+  * Local integrity tests and the focused live suite both pass. The full host
+    run records the sbx release. A failed live test retains enough evidence to
+    distinguish image, mount, credential and bootstrap failures.
+endlegend
+@enduml

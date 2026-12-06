@@ -3,6 +3,7 @@ package contract_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,6 +14,37 @@ import (
 	"github.com/proveo-ca/proveo/internal/proveohome"
 	"github.com/proveo-ca/proveo/internal/testx"
 )
+
+func TestCodexGenericConfigSyncSkipsSQLiteFiles(t *testing.T) {
+	t.Parallel()
+	bash := bashOrSkip(t)
+	src, dst := t.TempDir(), t.TempDir()
+	raw := []string{"thread_history_1.sqlite", "thread_history_1.sqlite-wal",
+		"thread_history_1.sqlite-shm", "thread_history_1.sqlite-journal", "state.db"}
+	for _, name := range raw {
+		seedFile(t, filepath.Join(src, name), "raw")
+	}
+	ordinary := []string{"auth.json", "config.toml", "sessions/rollout.jsonl"}
+	for _, name := range ordinary {
+		seedFile(t, filepath.Join(src, name), "portable")
+	}
+	seedFile(t, filepath.Join(src, ".proveo-sqlite", "current"), "generation-fixture")
+	cmd := exec.Command(bash, "-c", `source "$1"; _proveo_config_tree "$2" "$3" .codex ''`, "bash",
+		filepath.Join(repoRoot(t), "packages", "lib", "entrypoint-lib.sh"), src, dst)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("generic sync: %v\n%s", err, out)
+	}
+	for _, name := range append(raw, ".proveo-sqlite") {
+		if _, err := os.Lstat(filepath.Join(dst, name)); !os.IsNotExist(err) {
+			t.Errorf("generic sync carried %s: %v", name, err)
+		}
+	}
+	for _, name := range ordinary {
+		if got, err := os.ReadFile(filepath.Join(dst, name)); err != nil || string(got) != "portable" {
+			t.Errorf("generic sync omitted %s: %q, %v", name, got, err)
+		}
+	}
+}
 
 func TestEveryHarnessHomeMountReachesTheConfigSet(t *testing.T) {
 	t.Parallel()

@@ -305,6 +305,10 @@ func (t *teardown) failedEnd(ctx context.Context) {
 		_, err := t.saveState(ctx)
 		return err
 	})
+	if hint, ok := codexResumeCorruption(in, cfg.Name, t.lastOutput()); ok {
+		t.results.Item(hint)
+		said = true
+	}
 	if tr := credentials.AgentTranscript(in.Target, in.HomeRoot, t.started, t.ended); tr != "" {
 		said = true
 		t.results.Fact(ui.Fact{Role: ui.RoleStore, Key: "transcript", Value: ui.Tilde(tr)})
