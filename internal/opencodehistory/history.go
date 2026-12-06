@@ -37,8 +37,10 @@ func Run(mode string, in io.Reader, out, stderr io.Writer, env func(string) stri
 		code, err = importTo(in, db, env("TMPDIR"))
 	case "export":
 		code, err = exportFrom(out, db, env("TMPDIR"))
+	case "present":
+		code, err = present(db)
 	default:
-		fmt.Fprintln(stderr, "usage: proveo-entrypoint opencode-history import|export|ready")
+		fmt.Fprintln(stderr, "usage: proveo-entrypoint opencode-history import|export|ready|present")
 		return 2
 	}
 	if err != nil {
@@ -46,6 +48,20 @@ func Run(mode string, in io.Reader, out, stderr io.Writer, env func(string) stri
 		return 1
 	}
 	return code
+}
+
+func present(db string) (int, error) {
+	if !filepath.IsAbs(db) {
+		return 0, errors.New("the OpenCode history store path is not absolute")
+	}
+	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
+		if _, err := os.Lstat(db + suffix); err == nil {
+			return 0, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return 0, err
+		}
+	}
+	return Absent, nil
 }
 
 func ready(db string) error {

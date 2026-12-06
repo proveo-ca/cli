@@ -1704,6 +1704,16 @@ func Run(in Input) (runResultErr error) {
 		}
 	}()
 	cfg, w, secrets := Spec(in)
+	var hermesHome *hermesHomeLease
+	hermesRemoved := false
+	if Harness(in) == "hermes" {
+		var err error
+		hermesHome, err = acquireHermesHome(cfg)
+		if err != nil {
+			return err
+		}
+		defer func() { hermesHome.close(hermesRemoved) }()
+	}
 	named := in.Browser && in.BrowserProfile != ""
 	if in.Instance != nil && in.Instance.Legacy && !in.Clone {
 		release, err := directWorkspaceLease(in, cfg)
@@ -1905,6 +1915,11 @@ func Run(in Input) (runResultErr error) {
 	switch {
 	case launchCfg.KitDir != "":
 		reportCreate(in, launchCfg, envValues, secretFacts, w.Report.Image)
+		if hermesHome != nil {
+			if err := hermesHome.write(""); err != nil {
+				return fmt.Errorf("reserve Hermes home before creating %s: %w", cfg.Name, err)
+			}
+		}
 		if err := start.HandAs(stepCreate, "sbx create", func() error {
 			return createSandbox(in, launchCfg, w.Descriptor.Capabilities, child.Apply(os.Environ()))
 		}); err != nil {
@@ -1930,6 +1945,9 @@ func Run(in Input) (runResultErr error) {
 		reportReattach(in, keptSandbox{name: cfg.Name, listed: listed, receipt: receipt, kept: kept}, envValues, secretFacts)
 		reattachLog(cfg.Name)
 		start.StartAs("re-attach to "+cfg.Name, "re-attach to "+cfg.Name+" — left by an earlier run")
+	}
+	if err := hermesHome.bind(); err != nil {
+		return fmt.Errorf("record Hermes home owner: %w", err)
 	}
 	if named {
 		keepHomeAccess = true
@@ -1997,12 +2015,14 @@ func Run(in Input) (runResultErr error) {
 					removeAsked.Store(time.Now().UnixNano())
 					cancelRun()
 				}
-				px.HandleCtrlC(func(in io.Reader, _ io.Writer) ptyproxy.CtrlCAction {
+				px.HandleCtrlC(func(input io.Reader, _ io.Writer) ptyproxy.CtrlCAction {
 					closeDialog := choiceui.NewSandboxClose
 					if named {
 						closeDialog = choiceui.NewSandboxStop
+					} else if opencodeTarget(in.Target) {
+						closeDialog = choiceui.NewOpenCodeSandboxClose
 					}
-					closed, _ := px.OverlayProgram(in, closeDialog(stop, stopWait))
+					closed, _ := px.OverlayProgram(input, closeDialog(stop, stopWait))
 					if choiceui.SandboxCloseAnswer(closed) == choiceui.SandboxClosePass {
 						return ptyproxy.CtrlCPass
 					}
@@ -2039,6 +2059,9 @@ func Run(in Input) (runResultErr error) {
 	}
 	ui.Section(ui.SectionResults)
 	status := sbxStatus(result)
+	if Harness(in) == "cursor" && runErr != nil && !forceRemove.Load() {
+		ReportCursorFailure(cursorFailurePhase(tail.Lines(), "agent"), in.Image, sbx.RunExitCode(status, tail.Lines()))
+	}
 	end, said := agentEnd(in.Target, result, forceRemove.Load(), sbx.SaidError(status, tail.Lines()), tail.Lines())
 	if said {
 		end.print()
@@ -2058,6 +2081,7 @@ func Run(in Input) (runResultErr error) {
 	tdCtx, endWatch := td.watch(context.Background())
 	stopSignals()
 	td.run(tdCtx)
+	hermesRemoved = td.removed
 	endWatch()
 	keepHomeAccess = td.keepHome || named
 	if sig := td.leftBy(); sig != 0 {
@@ -2703,10 +2727,24 @@ func createSandbox(in Input, cfg sbx.RunConfig, caps []sbx.CapabilityV3, environ
 	c := exec.Command(sbx.Binary, sbx.CreateArgs(cfg)...)
 	c.Env = sbx.CreateEnv(environ, cfg)
 	c.Stdout, c.Stderr = os.Stderr, os.Stderr
+	cursor := cfg.Agent == sbx.AgentName("cursor")
+	var tail *agentsettings.Tail
+	if cursor && !interactive {
+		tail = agentsettings.NewTail(24)
+		out := io.MultiWriter(os.Stderr, tail)
+		c.Stdout, c.Stderr = out, out
+	}
 	if interactive {
 		c.Stdin = os.Stdin
 	}
 	if err := c.Run(); err != nil {
+		if cursor {
+			var lines []string
+			if tail != nil {
+				lines = tail.Lines()
+			}
+			return cursorCreateFailure(in.Image, err, lines)
+		}
 		return fmt.Errorf("sbx create %s: %w", cfg.Name, err)
 	}
 	return nil

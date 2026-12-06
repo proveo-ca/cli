@@ -218,3 +218,18 @@ func TestARunThatFailsAtItsPagesNamesItsLogUnderRunBeforeTheItemsItHeld(t *testi
 		t.Errorf("want the run heading, its log row, then the interface heading and the item it held:\n%s", got)
 	}
 }
+
+func TestMissingCursorImageLeavesAStartupEvidenceRow(t *testing.T) {
+	var log strings.Builder
+	defer ui.TeeTo(&log)()
+	missing := errors.New("test image unavailable")
+	rs := Spec{Man: manifest.Manifest{Name: "cursor"}}
+	p := Params{Target: "cursor", Image: "proveo/cursor:missing"}
+	err := preflightImage(&rs, &p, Deps{PreflightImages: func(manifest.Manifest, ImageRequest) (string, error) {
+		return "", missing
+	}})
+	want := `cursor run evidence: phase="image preflight" exit=1 image="proveo/cursor:missing" sbx=`
+	if !errors.Is(err, missing) || !strings.Contains(log.String(), want) {
+		t.Fatalf("err = %v, log = %q, want %q", err, log.String(), want)
+	}
+}

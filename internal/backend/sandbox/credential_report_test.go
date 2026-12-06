@@ -21,15 +21,15 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = master.Close() })
 	t.Cleanup(func() { _ = tty.Close() })
-	oldStdin := os.Stdin
-	os.Stdin = tty
-	t.Cleanup(func() { os.Stdin = oldStdin })
+	oldStdin, oldStderr := os.Stdin, os.Stderr
+	os.Stdin, os.Stderr = tty, tty
+	t.Cleanup(func() { os.Stdin, os.Stderr = oldStdin, oldStderr })
 
 	bin := t.TempDir()
 	result := filepath.Join(bin, "stdin")
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("PROVEO_TEST_SBX_STDIN_RESULT", result)
-	script := "#!/bin/sh\nif [ -t 0 ]; then echo tty; else echo unattended; fi > \"$PROVEO_TEST_SBX_STDIN_RESULT\"\n"
+	script := "#!/bin/sh\nif [ -t 0 ] && [ -t 1 ] && [ -t 2 ]; then state=tty; else state=unattended; fi\nprintf '%s\\n' \"$state\" > \"$PROVEO_TEST_SBX_STDIN_RESULT\"\n"
 	if err := os.WriteFile(filepath.Join(bin, sbx.Binary), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			t.Setenv("PROVEO_SCHEDULE", tc.schedule)
-			if err := createSandbox(Input{Unattended: tc.unattended}, sbx.RunConfig{Name: "probe"}, nil, os.Environ()); err != nil {
+			if err := createSandbox(Input{Unattended: tc.unattended}, sbx.RunConfig{Name: "probe", Agent: sbx.AgentName("cursor")}, nil, os.Environ()); err != nil {
 				t.Fatal(err)
 			}
 			got, err := os.ReadFile(result)

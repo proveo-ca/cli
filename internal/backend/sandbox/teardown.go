@@ -36,6 +36,7 @@ type teardown struct {
 	results        *Block // what came home, printed once the carry ends
 
 	keepHome bool // a sandbox outlives the run, so its home access does too
+	removed  bool
 
 	interrupts atomic.Int32           // SIGINTs since teardown began
 	asked      atomic.Int32           // the signal that asked teardown to leave; 0 for none
@@ -396,7 +397,8 @@ func (t *teardown) normalEnd(ctx context.Context) {
 			Detail: []string{"`" + profileDeletion(cfg.Name) + "` deletes it"}, Log: []string{lookInside(cfg.Name)}})
 		return
 	}
-	switch normalEndOf(t.forced, stranded, unsaved, opencodeTarget(in.Target)) {
+	cursor := Harness(in) == "cursor"
+	switch normalEndOf(t.forced, stranded, unsaved, opencodeTarget(in.Target) || cursor) {
 	case endKeepStranded:
 		if sbx.Gone(cfg.Name) {
 			gone(cfg.Name, stranded.Error()).print()
@@ -424,6 +426,10 @@ func (t *teardown) normalEnd(ctx context.Context) {
 			Detail: []string{unsavedFix(cfg.Name, sbx.Running(cfg.Name))}, Log: []string{lookInside(cfg.Name)}})
 		return
 	case endRetainEngine:
+		if cursor {
+			t.retainCursor(ctx)
+			return
+		}
 		t.keepHome = true
 		Item{Ok: true, Text: "retained engine " + cfg.Name + " — holds OpenCode's history",
 			Log: []string{"`sbx rm --force " + cfg.Name + "` deletes it and its history"}}.print()
@@ -440,6 +446,7 @@ func (t *teardown) normalEnd(ctx context.Context) {
 		}
 		return removeSandbox(ctx, cfg.Name)
 	})
+	t.removed = err == nil
 	switch {
 	case err == nil && stranded != nil:
 		Item{Warn: true, Text: cfg.Name + " — removed", Detail: []string{"what did not come home went with it"}}.print()

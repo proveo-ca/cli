@@ -172,6 +172,10 @@ func retireIfStale(in Input, cfg sbx.RunConfig, changed []string, running func(s
 	if len(changed) == 0 {
 		return nil, nil
 	}
+	if Harness(in) == "cursor" {
+		return nil, fmt.Errorf("sandbox %s kept for Cursor history because its settings changed (%s). Re-run with the original settings or choose a separate instance. %s",
+			cfg.Name, strings.Join(changed, ", "), cursorHistoryDetail)
+	}
 	live := running(cfg.Name)
 	replace, asked := confirmStaleSandbox(cfg.Name, changed, live, cfg.Clone, opencodeTarget(in.Target))
 	notApplied := "not applied: " + strings.Join(changed, ", ")
