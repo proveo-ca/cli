@@ -22,6 +22,7 @@ import (
 
 	"github.com/proveo-ca/proveo/internal/sbx"
 	"github.com/proveo-ca/proveo/internal/termtext"
+	"github.com/proveo-ca/proveo/internal/ui"
 )
 
 var (
@@ -146,6 +147,41 @@ func treeBytes(t *testing.T, root string) map[string]string {
 	return files
 }
 
+func stopOpenCodeFixture(t *testing.T, ctx context.Context, engine string) {
+	t.Helper()
+	status := func() (string, error) {
+		rows, err := sbx.Inventory()
+		if err != nil {
+			return "", err
+		}
+		for _, row := range rows {
+			if row.Name == engine {
+				return strings.ToLower(row.Status), nil
+			}
+		}
+		return "", fmt.Errorf("fixture engine %s missing from sbx inventory", engine)
+	}
+	idle := func(state string) bool {
+		return state == "created" || state == "stopped" || state == "exited"
+	}
+	state, err := status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if idle(state) {
+		return
+	}
+	if out, err := exec.CommandContext(ctx, sbx.Binary, "stop", engine).CombinedOutput(); err != nil {
+		t.Fatalf("stop fixture engine %s: %v\n%s", engine, err, out)
+	}
+	if !waitUntil(15*time.Second, func() bool {
+		state, err = status()
+		return err == nil && idle(state)
+	}) {
+		t.Fatalf("fixture engine %s did not stop (last status %q, inventory error %v)", engine, state, err)
+	}
+}
+
 func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 	if !sbxAvailable() {
 		t.Skip("host sbx runtime unavailable")
@@ -180,11 +216,15 @@ func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 		"PROVEO_MOUNT_GH_CONFIG=0", "PROVEO_AUTO_INSTALL_TOOLS=false", "OPENCODE_DISABLE_MODELS_FETCH=1",
 		"TERM=xterm-256color", "NO_COLOR=1")
 	var outputs []string
+	var engine string
 	t.Cleanup(func() { removeOpenCodeEngines(t, work, outputs) })
 	run := func(img string, native ...string) string {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
 		defer cancel()
+		if engine != "" {
+			stopOpenCodeFixture(t, ctx, engine)
+		}
 		args := append([]string{"run", "opencode", "--yes", "--image", img, "--input", work, "--"}, native...)
 		cmd := exec.CommandContext(ctx, bin, args...)
 		cmd.Env, cmd.Dir = env, work
@@ -201,8 +241,8 @@ func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 	if m == nil {
 		t.Fatalf("the first run named no new engine:\n%s", terminalText(first))
 	}
-	engine := m[1]
-	if !strings.Contains(terminalWords(first), "imported "+filepath.Join(share, "opencode.db")) {
+	engine = m[1]
+	if !strings.Contains(terminalWords(first), "imported "+ui.Tilde(filepath.Join(share, "opencode.db"))) {
 		t.Errorf("the first run did not import the host V2 database:\n%s", terminalText(first))
 	}
 	if got := sessionID(first); got != hostID {
@@ -234,14 +274,6 @@ func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 	if got := sessionID(reread); got != id {
 		t.Fatalf("a reattach read session %q, want %q:\n%s", got, id, terminalText(reread))
 	}
-	if out, err := exec.Command(sbx.Binary, "stop", engine).CombinedOutput(); err != nil {
-		t.Fatalf("sbx stop %s: %v\n%s", engine, err, out)
-	}
-	stopped := run(image, "api", "GET", "/api/session/"+id)
-	reattached("api GET after sbx stop", stopped)
-	if got := sessionID(stopped); got != id {
-		t.Fatalf("after sbx stop the engine read session %q, want %q:\n%s", got, id, terminalText(stopped))
-	}
 	if after := treeBytes(t, share); len(after) != len(hostBefore) {
 		t.Errorf("the engine wrote back into the host share: %d files before, %d after", len(hostBefore), len(after))
 	} else {
@@ -257,9 +289,6 @@ func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 		t.Fatalf("docker tag: %v\n%s", err, out)
 	}
 	t.Cleanup(func() { _ = exec.Command("docker", "rmi", retagged).Run() })
-	if out, err := exec.Command(sbx.Binary, "stop", engine).CombinedOutput(); err != nil {
-		t.Fatalf("sbx stop %s before the image change: %v\n%s", engine, err, out)
-	}
 	carried := run(retagged, "api", "GET", "/api/session/"+id)
 	words := terminalWords(carried)
 	if !strings.Contains(words, "carried "+engine+"'s history") || !strings.Contains(words, "carried history") {
@@ -268,6 +297,11 @@ func TestOpenCodeEngineKeepsHistoryAndImportsOnce(t *testing.T) {
 	if got := sessionID(carried); got != id {
 		t.Fatalf("the replacement engine read session %q, want the carried %q:\n%s", got, id, terminalText(carried))
 	}
+	replacement := regexp.MustCompile(`Created sandbox (proveo-opencode-[0-9a-f]{8})\b`).FindStringSubmatch(words)
+	if replacement == nil || replacement[1] == engine {
+		t.Fatalf("no replacement engine appeared:\n%s", terminalText(carried))
+	}
+	engine = replacement[1]
 	listed = run(retagged, "session", "list", "--format", "json")
 	if !strings.Contains(listed, id) {
 		t.Fatalf("carried session is absent from the replacement's session list:\n%s", terminalText(listed))
@@ -320,21 +354,17 @@ printf '{"data":{"id":"ses_fixture"}}\n'`
 func TestOpenCodeRemoveRequiresExplicitHistoryDisposition(t *testing.T) {
 	requireSbx(t)
 	requireTmux(t)
-	harnessImage(t, "opencode")
+	image := harnessImage(t, "opencode")
 	home, work, binary := t.TempDir(), t.TempDir(), buildProveo(t)
 	env := []string{"PROVEO_HOME=" + home}
-	k := launchKit(t, binary, "opencode", work, env)
+	k := launchKit(t, binary, "opencode", work, env, "--image", image)
 	if out, code := k.exec(`proveo-entrypoint opencode-history present`, time.Minute); code != 0 {
 		t.Fatalf("OpenCode did not open its native history store: %d\n%s", code, out)
 	}
 	if out, ok := k.end(); !ok {
 		t.Fatalf("OpenCode run did not end:\n%s", out)
 	}
-	if sbx.Running(k.name) {
-		if out, err := exec.Command(sbx.Binary, "stop", k.name).CombinedOutput(); err != nil {
-			t.Fatalf("stop fixture engine: %v\n%s", err, out)
-		}
-	}
+	stopOpenCodeFixture(t, t.Context(), k.name)
 	remove := func(args ...string) (string, error) {
 		cmd := exec.CommandContext(t.Context(), binary, append([]string{"rm", k.name}, args...)...)
 		cmd.Env = append(os.Environ(), env...)
