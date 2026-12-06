@@ -100,8 +100,10 @@ proveo run cursor --continue
 proveo run cursor --resume <chat-id>
 ```
 
-Sessions survive container `--rm` because chats live under proveo home, keyed by workspace
-path `/app`.
+Proveo stops and retains the Cursor sandbox after a normal exit. Resume in
+the same workspace and sandbox. If the launch settings change, Proveo keeps
+the original sandbox so you can use its history with the original settings.
+Cross-sandbox resume has not been verified.
 
 ## Baked-in policy defaults
 

@@ -1901,7 +1901,7 @@ func Run(in Input) (runResultErr error) {
 				return fmt.Errorf("reserve Hermes home before creating %s: %w", cfg.Name, err)
 			}
 		}
-		if err := start.HandAs(stepCreate, "sbx create", func() error { return createSandbox(launchCfg) }); err != nil {
+		if err := start.HandAs(stepCreate, "sbx create", func() error { return createSandbox(launchCfg, in.Image) }); err != nil {
 			keepHomeAccess = in.Instance != nil || (named && sbx.Exists(cfg.Name))
 			if left, ok := leftByCreate(cfg.Name); ok {
 				left.print()
@@ -2038,6 +2038,9 @@ func Run(in Input) (runResultErr error) {
 	}
 	ui.Section(ui.SectionResults)
 	status := sbxStatus(result)
+	if Harness(in) == "cursor" && runErr != nil && !forceRemove.Load() {
+		ReportCursorFailure(cursorFailurePhase(tail.Lines(), "agent"), in.Image, sbx.RunExitCode(status, tail.Lines()))
+	}
 	end, said := agentEnd(in.Target, result, forceRemove.Load(), sbx.SaidError(status, tail.Lines()), tail.Lines())
 	if said {
 		end.print()
@@ -2695,14 +2698,29 @@ func launchEnv(in Input, agent string, env []string, mounts []sbx.Mount) []strin
 // workspaces to and stopped before the agent started.
 // SPEC: _spec/internal/sbx/kit-lifecycle.puml
 // createSandbox builds the workload and runs its install and startup hooks before any agent launches (P5).
-func createSandbox(cfg sbx.RunConfig) error {
+func createSandbox(cfg sbx.RunConfig, image string) error {
 	c := exec.Command(sbx.Binary, sbx.CreateArgs(cfg)...)
 	c.Env = sbx.CreateEnv(os.Environ(), cfg)
 	c.Stdout, c.Stderr = os.Stderr, os.Stderr
-	if consentInteractive() {
+	cursor := cfg.Agent == sbx.AgentName("cursor")
+	interactive := consentInteractive()
+	var tail *agentsettings.Tail
+	if cursor && !interactive {
+		tail = agentsettings.NewTail(24)
+		out := io.MultiWriter(os.Stderr, tail)
+		c.Stdout, c.Stderr = out, out
+	}
+	if interactive {
 		c.Stdin = os.Stdin
 	}
 	if err := c.Run(); err != nil {
+		if cursor {
+			var lines []string
+			if tail != nil {
+				lines = tail.Lines()
+			}
+			return cursorCreateFailure(image, err, lines)
+		}
 		return fmt.Errorf("sbx create %s: %w", cfg.Name, err)
 	}
 	return nil
