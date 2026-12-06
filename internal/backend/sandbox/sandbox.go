@@ -1170,6 +1170,7 @@ type Input struct {
 	ImageSource func(image string) sbx.ImageSource
 	// StoredAPIKeys lists the services sbx's store holds an API key for; nil reads as none.
 	StoredAPIKeys func() []string
+	StoredOAuth   func(sandbox, service string) bool
 	// AgentEnv is what the egress plan decided for the agent, as KEY=VALUE.
 	AgentEnv         []string
 	Sid, RunDir      string
@@ -1506,7 +1507,16 @@ func Spec(in Input) (sbx.RunConfig, Workload, [][2]string) {
 		}})
 	}
 	if hasUp {
-		caps = append(caps, backAPIKeys(up.Capabilities, storedAPIKeys(in))...)
+		upstream := backAPIKeys(up.Capabilities, storedAPIKeys(in))
+		if !in.Forwards && in.StoredOAuth != nil {
+			switch {
+			case harness == "claudecode" && in.StoredOAuth(cfg.Name, "anthropic"):
+				upstream = preferBrokerOAuth(upstream, "anthropic")
+			case opencodeTarget(in.Target) && in.StoredOAuth(cfg.Name, "openai"):
+				upstream = preferBrokerOAuth(upstream, "openai")
+			}
+		}
+		caps = append(caps, upstream...)
 	}
 	creds, secrets := agentCredentials(in, secrets)
 	if in.GitTransport == gitaccess.SSH {
@@ -1568,6 +1578,20 @@ func upstreamServices(caps []sbx.CapabilityV3) map[string]bool {
 		if svc := credentialService(c); svc != "" {
 			out[svc] = true
 		}
+	}
+	return out
+}
+
+func preferBrokerOAuth(caps []sbx.CapabilityV3, service string) []sbx.CapabilityV3 {
+	out := slices.Clone(caps)
+	for i, c := range out {
+		cfg, ok := c.Config.(map[string]any)
+		if !ok || credentialService(c) != service || cfg["oauth"] == nil {
+			continue
+		}
+		next := maps.Clone(cfg)
+		delete(next, "apiKey")
+		out[i].Config = next
 	}
 	return out
 }
@@ -1894,7 +1918,7 @@ func Run(in Input) (runResultErr error) {
 	}
 	if opencodeTarget(in.Target) {
 		if created {
-			if err := refuseUnboundCredential(in, cfg.Name, w.Descriptor.Capabilities, consentInteractive()); err != nil {
+			if err := refuseUnboundCredential(in, cfg.Name, w.Descriptor.Capabilities, consentInteractive(in)); err != nil {
 				return err
 			}
 		}
@@ -2720,7 +2744,7 @@ func launchEnv(in Input, agent string, env []string, mounts []sbx.Mount) []strin
 // SPEC: _spec/internal/sbx/kit-lifecycle.puml
 // createSandbox builds the workload and runs its install and startup hooks before any agent launches (P5).
 func createSandbox(in Input, cfg sbx.RunConfig, caps []sbx.CapabilityV3, environ []string) error {
-	interactive := !in.Unattended && consentInteractive()
+	interactive := consentInteractive(in)
 	if err := refuseUnboundCredential(in, cfg.Name, caps, interactive); err != nil {
 		return err
 	}

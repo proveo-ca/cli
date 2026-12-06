@@ -1063,7 +1063,10 @@ func launchSandbox(rs *Spec, p *Params, d Deps, cdpEnv []string) error {
 			}
 			return sbx.ResolveImageSource(ref, imagebuild.New("").HostBuilder)
 		},
-		StoredAPIKeys:    sbx.APIKeyServices,
+		StoredAPIKeys: sbx.APIKeyServices,
+		StoredOAuth: func(name, service string) bool {
+			return sbx.StoreEntriesFor(name)[service].OAuth
+		},
 		Mounts:           rs.Workspace.Mounts,
 		Lookup:           rs.Creds.Lookup,
 		Detected:         rs.Creds.Detected,

@@ -280,7 +280,7 @@ func TestCtrlCDialogOverARealAgentGivesItsScreenBackAndRemovesOnYes(t *testing.T
 		sess.Kill()
 		removeLeakedSandboxes(t, before, canList)
 	})
-	cmd := append([]string{"env"}, claudeNoCredentialEnv(t)...)
+	cmd := append([]string{"env"}, noProviderCredentialEnv(t)...)
 	cmd = append(cmd,
 		"PROVEO_HOME="+t.TempDir(),
 		"PROVEO_MOUNT_GH_CONFIG=0",

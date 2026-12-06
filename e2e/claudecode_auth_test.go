@@ -58,13 +58,13 @@ func requireClaudeBrokerCredential(t *testing.T, c claudecodeAuthCase) {
 	}
 	entry := store["anthropic"]
 	if c.bearer {
-		if !entry.OAuth || entry.APIKey {
-			t.Skip("the brokered subscription probe needs an sbx Anthropic sign-in as its sole Anthropic mechanism")
+		if !entry.OAuth {
+			t.Skip("the brokered subscription probe needs an sbx Anthropic sign-in")
 		}
 		return
 	}
-	if !entry.APIKey {
-		t.Skip("the brokered API-key probe needs an Anthropic API key in the sbx secret store")
+	if entry.OAuth || !entry.APIKey {
+		t.Skip("the brokered API-key probe needs an API-key-only Anthropic entry in the sbx secret store")
 	}
 	path := sbx.BindingsPath(os.Getenv)
 	bindings, err := sbx.LoadBindings(path)
@@ -144,7 +144,7 @@ func probeCredentialBoundary(t *testing.T, c claudecodeAuthCase, proveoBin, cred
 
 	cmd := []string{"env"}
 	if creds == "broker" {
-		cmd = append(cmd, claudeNoCredentialEnv(t)...)
+		cmd = append(cmd, noProviderCredentialEnv(t)...)
 	} else {
 		cmd = append(cmd, childEnvArgsFor(t, c.envVar)...)
 	}
@@ -172,13 +172,6 @@ func probeCredentialBoundary(t *testing.T, c claudecodeAuthCase, proveoBin, cred
 	assertCleanBoot(t, screen)
 	t.Logf("%s authenticated through --credentials %s (GET /v1/models → 200)",
 		c.envVar, creds)
-}
-
-func claudeNoCredentialEnv(t *testing.T) []string {
-	t.Helper()
-	file := filepath.Join(t.TempDir(), ".env")
-	writeFile(t, file, nil)
-	return append(childEnvArgsNoCredential(t), "PROVEO_ENV_FILE="+file)
 }
 
 func credentialProbeLine(c claudecodeAuthCase, creds string) string {

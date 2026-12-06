@@ -93,8 +93,11 @@ func StoreEntries() map[string]StoreEntry { return StoreEntriesFor("") }
 
 // StoreEntriesFor adds the rows scoped to sandbox to the global ones.
 func StoreEntriesFor(sandbox string) map[string]StoreEntry {
-	entries, _ := ReadStoreEntriesFor(sandbox)
-	return entries
+	out, err := sh.SecretList()
+	if err != nil {
+		return nil
+	}
+	return parseStoreEntries(string(out), sandbox)
 }
 
 func ReadStoreEntriesFor(sandbox string) (map[string]StoreEntry, error) {
@@ -102,7 +105,17 @@ func ReadStoreEntriesFor(sandbox string) (map[string]StoreEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseStoreEntries(string(out), sandbox), nil
+	entries := parseStoreEntries(string(out), sandbox)
+	for line := range strings.Lines(string(out)) {
+		switch strings.Join(strings.Fields(line), " ") {
+		case "SCOPE TYPE NAME SECRET", "CUSTOM SECRETS", "No secrets configured", "No secrets configured.":
+			return entries, nil
+		}
+	}
+	if len(entries) != 0 {
+		return entries, nil
+	}
+	return nil, errors.New("unrecognized sbx secret list format")
 }
 
 // StoredServices names every global service the store holds a key or an OAuth login for.

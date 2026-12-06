@@ -23,17 +23,25 @@ import (
 	"github.com/proveo-ca/proveo/internal/testx"
 )
 
+const androidFormRequired = "PROVEO_ANDROID_FORM_TEST"
+
 var deviceLineRE = regexp.MustCompile(`emulator-\d+\s+device\b`)
 
 // TestAndroidTickedInTheChoiceFormOpensTheHostEmulator ticks "android" with
 // keystrokes in the real choice form, then proves the run
 // booted an emulator on the host and handed the sandbox a working route to it.
 func TestAndroidTickedInTheChoiceFormOpensTheHostEmulator(t *testing.T) {
-	failSkipsWhenOptedIn(t, claudeRunRequired)
+	for _, target := range []string{"claudecode", "opencode"} {
+		t.Run(target, func(t *testing.T) { androidTickedOpensHostEmulator(t, target) })
+	}
+}
+
+func androidTickedOpensHostEmulator(t *testing.T, target string) {
+	t.Helper()
+	failSkipsWhenOptedIn(t, androidFormRequired)
 	if !sbxAvailable() {
 		t.Skip("sandbox backend unavailable")
 	}
-	const target = "claudecode"
 	requireTmux(t)
 	harnessImage(t, target)
 	sweepSandboxesAfter(t)
@@ -54,8 +62,8 @@ func TestAndroidTickedInTheChoiceFormOpensTheHostEmulator(t *testing.T) {
 	before, _ := sbxSandboxNames()
 	sess := schedule.NewTmux(fmt.Sprintf("proveo-android-%d", time.Now().UnixNano()), nil)
 	t.Cleanup(sess.Kill)
-	cmd := append([]string{"env"}, claudeNoCredentialEnv(t)...)
-	cmd = append(cmd, "PROVEO_WIZARD=on", "PROVEO_HOME="+home, "PROVEO_MOUNT_GH_CONFIG=0",
+	cmd := append([]string{"env"}, noProviderCredentialEnv(t)...)
+	cmd = append(cmd, "PROVEO_WIZARD=on", "PROVEO_HOME="+home, "PROVEO_MOUNT_GH_CONFIG=0", "PROVEO_SCHEDULE=1",
 		proveoBin, "run", target, "--credentials", "forward", "--input", work)
 	if err := sess.Start(220, 60, cmd...); err != nil {
 		t.Fatalf("start session: %v", err)
@@ -99,17 +107,30 @@ ADB_SERVER_SOCKET="tcp:${ip}:${PROVEO_HOST_ADB_PORT}" adb devices`
 	if !deviceLineRE.MatchString(out) {
 		t.Errorf("the sandbox's adb does not see the emulator the run opened:\n%s", out)
 	}
+	if target == "opencode" {
+		const check = `const mobile = JSON.parse(process.env.OPENCODE_CONFIG_CONTENT || "{}").mcp?.servers?.mobile;
+if (mobile?.type !== "local" || mobile.disabled || !mobile.command?.join(" ").includes("proveo_mobile_mcp_exec")) process.exit(1);`
+		if output, rc := k.exec(shellQuote([]string{"node", "-e", check}), 30*time.Second); rc != 0 {
+			t.Fatalf("OpenCode launch did not register the local Mobile MCP server (exit %d): %s", rc, output)
+		}
+	}
 	t.Logf("sandbox view:\n%s", strings.TrimSpace(out))
 }
 
 // TestAndroidLeftUntickedOpensNoEmulator is the control: the same run, the
 // form accepted as it comes up, and the host must stay without a device.
 func TestAndroidLeftUntickedOpensNoEmulator(t *testing.T) {
-	failSkipsWhenOptedIn(t, claudeRunRequired)
+	for _, target := range []string{"claudecode", "opencode"} {
+		t.Run(target, func(t *testing.T) { androidUntickedOpensNoEmulator(t, target) })
+	}
+}
+
+func androidUntickedOpensNoEmulator(t *testing.T, target string) {
+	t.Helper()
+	failSkipsWhenOptedIn(t, androidFormRequired)
 	if !sbxAvailable() {
 		t.Skip("sandbox backend unavailable")
 	}
-	const target = "claudecode"
 	requireTmux(t)
 	harnessImage(t, target)
 	sweepSandboxesAfter(t)
@@ -129,8 +150,8 @@ func TestAndroidLeftUntickedOpensNoEmulator(t *testing.T) {
 	before, _ := sbxSandboxNames()
 	sess := schedule.NewTmux(fmt.Sprintf("proveo-android-off-%d", time.Now().UnixNano()), nil)
 	t.Cleanup(sess.Kill)
-	cmd := append([]string{"env"}, claudeNoCredentialEnv(t)...)
-	cmd = append(cmd, "PROVEO_WIZARD=on", "PROVEO_HOME="+home, "PROVEO_MOUNT_GH_CONFIG=0",
+	cmd := append([]string{"env"}, noProviderCredentialEnv(t)...)
+	cmd = append(cmd, "PROVEO_WIZARD=on", "PROVEO_HOME="+home, "PROVEO_MOUNT_GH_CONFIG=0", "PROVEO_SCHEDULE=1",
 		proveoBin, "run", target, "--credentials", "forward", "--input", work)
 	if err := sess.Start(220, 60, cmd...); err != nil {
 		t.Fatalf("start session: %v", err)

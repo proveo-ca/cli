@@ -52,11 +52,11 @@ func openCodeImportSource(home, name string) string {
 // errEngineCreate marks a failed `sbx create` of an OpenCode engine.
 var errEngineCreate = errors.New("create OpenCode engine")
 
-var createOpenCodeEngine = func(cfg sbx.RunConfig) error {
+func createOpenCodeEngine(cfg sbx.RunConfig, interactive bool) error {
 	cmd := exec.Command(sbx.Binary, sbx.CreateArgs(cfg)...)
 	cmd.Env = sbx.CreateEnv(os.Environ(), cfg)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if consentInteractive() {
+	if interactive {
 		cmd.Stdin = os.Stdin
 	}
 	return cmd.Run()
@@ -84,7 +84,7 @@ func ensureOpenCodeEngine(in Input, cfg sbx.RunConfig) (launch sbx.RunConfig, cr
 	if !slices.Contains(cfg.Env, sbx.OpenCodeHistoryGateEnv) {
 		cfg.Env = append(cfg.Env, sbx.OpenCodeHistoryGateEnv)
 	}
-	if err := createOpenCodeEngine(cfg); err != nil {
+	if err := createOpenCodeEngine(cfg, consentInteractive(in)); err != nil {
 		return cfg, false, ui.Fact{}, fmt.Errorf("%w %s: %w", errEngineCreate, cfg.Name, err)
 	}
 	if in.bindInstance != nil {

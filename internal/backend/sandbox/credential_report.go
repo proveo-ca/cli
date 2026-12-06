@@ -190,13 +190,13 @@ func credentialInUse(target, out string) string {
 }
 
 // consentInteractive reports whether `sbx create` may ask for credential approval on this terminal.
-func consentInteractive() bool {
-	return agentsettings.IsStdinTTY() && os.Getenv("PROVEO_SCHEDULE") == ""
+func consentInteractive(in Input) bool {
+	return !in.Unattended && agentsettings.IsStdinTTY() && os.Getenv("PROVEO_SCHEDULE") == ""
 }
 
 // SPEC: _spec/_plans/claude-unattended-credential-readiness.puml
 func claudeBindingRefusal(c declaredCredential, store sbx.StoreEntry, binding sbx.Binding, bindingFile string) error {
-	if !store.APIKey || binding.CoversAPIKeyDomains(c.APIKeyHosts) {
+	if (store.OAuth && len(c.OAuthHosts) > 0) || !store.APIKey || binding.CoversAPIKeyDomains(c.APIKeyHosts) {
 		return nil
 	}
 	s := credentialState{declaredCredential: c, Withheld: []string{"apikey"}}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,9 +22,9 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = master.Close() })
 	t.Cleanup(func() { _ = tty.Close() })
-	oldStdin, oldStderr := os.Stdin, os.Stderr
-	os.Stdin, os.Stderr = tty, tty
-	t.Cleanup(func() { os.Stdin, os.Stderr = oldStdin, oldStderr })
+	oldStdin, oldStdout, oldStderr := os.Stdin, os.Stdout, os.Stderr
+	os.Stdin, os.Stdout, os.Stderr = tty, tty, tty
+	t.Cleanup(func() { os.Stdin, os.Stdout, os.Stderr = oldStdin, oldStdout, oldStderr })
 
 	bin := t.TempDir()
 	result := filepath.Join(bin, "stdin")
@@ -33,24 +34,33 @@ func TestCreateSandboxOnlyHandsStdinToInteractiveConsent(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bin, sbx.Binary), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct {
-		schedule, want string
-		unattended     bool
-	}{
-		{schedule: "", want: "tty"},
-		{schedule: "1", want: "unattended"},
-		{unattended: true, want: "unattended"},
+	for name, create := range map[string]func(Input) error{
+		"cursor": func(in Input) error {
+			return createSandbox(in, sbx.RunConfig{Name: "probe", Agent: sbx.AgentName("cursor")}, nil, os.Environ())
+		},
+		"opencode": func(in Input) error {
+			return createOpenCodeEngine(sbx.RunConfig{Name: "probe"}, consentInteractive(in))
+		},
 	} {
-		t.Run(tc.want, func(t *testing.T) {
-			t.Setenv("PROVEO_SCHEDULE", tc.schedule)
-			if err := createSandbox(Input{Unattended: tc.unattended}, sbx.RunConfig{Name: "probe", Agent: sbx.AgentName("cursor")}, nil, os.Environ()); err != nil {
-				t.Fatal(err)
-			}
-			got, err := os.ReadFile(result)
-			if err != nil || strings.TrimSpace(string(got)) != tc.want {
-				t.Fatalf("sbx create stdin = %q, %v, want %q", got, err, tc.want)
-			}
-		})
+		for _, tc := range []struct {
+			schedule, want string
+			unattended     bool
+		}{
+			{schedule: "", want: "tty"},
+			{schedule: "1", want: "unattended"},
+			{unattended: true, want: "unattended"},
+		} {
+			t.Run(name+"/"+tc.want, func(t *testing.T) {
+				t.Setenv("PROVEO_SCHEDULE", tc.schedule)
+				if err := create(Input{Unattended: tc.unattended}); err != nil {
+					t.Fatal(err)
+				}
+				got, err := os.ReadFile(result)
+				if err != nil || strings.TrimSpace(string(got)) != tc.want {
+					t.Fatalf("sbx create stdin = %q, %v, want %q", got, err, tc.want)
+				}
+			})
+		}
 	}
 }
 
@@ -88,11 +98,12 @@ esac
 		{name: "approved", binding: approved, store: key},
 		{name: "declined or missing", store: key, want: "lacks approval"},
 		{name: "missing domains", binding: partial, store: key, want: "lacks approval"},
-		{name: "unapproved key alongside oauth", store: key + "\n" + oauth, want: "lacks approval"},
+		{name: "unapproved key alongside oauth", store: key + "\n" + oauth},
 		{name: "unreadable bindings", binding: "[", store: key, want: "cannot verify unattended Claude Code credential approval"},
 		{name: "unreadable secret listing", binding: approved, store: "unreadable", want: "sbx secret ls"},
 		{name: "oauth only", store: oauth},
-		{name: "no credential"},
+		{name: "no credential", store: "SCOPE TYPE NAME SECRET"},
+		{name: "unrecognized store listing", store: "unexpected output", want: "unrecognized sbx secret list format"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.binding != "" {
@@ -287,5 +298,36 @@ func TestAnExpiredSbxLoginIsNamedWithItsService(t *testing.T) {
 		if svc != "" && !at.Before(now) {
 			t.Errorf("%s: expiry %v is not in the past", tc.name, at)
 		}
+	}
+}
+
+func TestBrokeredWorkloadsPreferStoredOAuth(t *testing.T) {
+	for _, tc := range []struct{ target, service string }{
+		{"claudecode", "anthropic"},
+		{"opencode", "openai"},
+	} {
+		t.Run(tc.target, func(t *testing.T) {
+			for _, oauth := range []bool{true, false} {
+				cfg, workload, _ := Spec(Input{
+					Target: tc.target,
+					Lookup: func(string) string { return "" },
+					StoredOAuth: func(sandbox, service string) bool {
+						if sandbox == "" || service != tc.service {
+							t.Fatalf("unexpected OAuth lookup for %q service %q", sandbox, service)
+						}
+						return oauth
+					},
+				})
+				declared := declaredCredentials(workload.Descriptor.Capabilities)
+				i := slices.IndexFunc(declared, func(c declaredCredential) bool { return c.Service == tc.service })
+				if i < 0 {
+					t.Fatalf("sandbox %s has no %s credential declaration", cfg.Name, tc.service)
+				}
+				credential := declared[i]
+				if len(credential.OAuthHosts) == 0 || (len(credential.APIKeyHosts) == 0) != oauth {
+					t.Fatalf("sandbox %s with stored OAuth %t rendered %+v", cfg.Name, oauth, credential)
+				}
+			}
+		})
 	}
 }
