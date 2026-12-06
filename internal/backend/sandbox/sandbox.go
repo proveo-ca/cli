@@ -1945,7 +1945,7 @@ func Run(in Input) (runResultErr error) {
 			}
 		}
 		if err := start.HandAs(stepCreate, "sbx create", func() error {
-			return createSandbox(in, launchCfg, w.Descriptor.Capabilities, child.Apply(os.Environ()))
+			return createSandbox(in, launchCfg, w.Descriptor.Capabilities, child.Pairs())
 		}); err != nil {
 			keepHomeAccess = in.Instance != nil || (named && sbx.Exists(cfg.Name))
 			if left, ok := leftByCreate(cfg.Name); ok {
@@ -2743,13 +2743,13 @@ func launchEnv(in Input, agent string, env []string, mounts []sbx.Mount) []strin
 // workspaces to and stopped before the agent started.
 // SPEC: _spec/internal/sbx/kit-lifecycle.puml
 // createSandbox builds the workload and runs its install and startup hooks before any agent launches (P5).
-func createSandbox(in Input, cfg sbx.RunConfig, caps []sbx.CapabilityV3, environ []string) error {
+func createSandbox(in Input, cfg sbx.RunConfig, caps []sbx.CapabilityV3, forwarded []string) error {
 	interactive := consentInteractive(in)
 	if err := refuseUnboundCredential(in, cfg.Name, caps, interactive); err != nil {
 		return err
 	}
 	c := exec.Command(sbx.Binary, sbx.CreateArgs(cfg)...)
-	c.Env = sbx.CreateEnv(environ, cfg)
+	c.Env = sbx.CreateEnv(append(os.Environ(), forwarded...), cfg)
 	c.Stdout, c.Stderr = os.Stderr, os.Stderr
 	cursor := cfg.Agent == sbx.AgentName("cursor")
 	var tail *agentsettings.Tail

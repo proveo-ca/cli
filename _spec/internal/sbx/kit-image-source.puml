@@ -10,8 +10,10 @@ skinparam noteTextAlignment left
 ' covers: internal/sbx/run.go (RunConfig.HostEnv, CreateLine)
 ' covers: internal/imagebuild/imagebuild.go (HostBuilder)
 ' covers: internal/backend/sandbox/sandbox.go (Spec recipe, createSandbox)
+' covers: internal/backend/sandbox/credential_report_test.go (TestCreateSandboxInheritsHostEnvironment)
 ' covers: internal/backend/sandbox/opencode_engine.go (createOpenCodeEngine)
 ' covers: e2e/kit_test.go
+' covers: e2e/codex_launch_test.go (TestCodexAdhocCreatePreservesHostEnvironment)
 ' see: _spec/internal/sbx/sbx-kit-v3.puml (the recipe), _spec/internal/maintain/ (local vs published choice)
 '
 ' ── FAILURE (MEASURED 2026-10-27, Fedora 44, docker-ce 29.9.2, sbx 0.50.0) ──
@@ -60,6 +62,14 @@ skinparam noteTextAlignment left
 '   HostEnv BUILDX_BUILDER=<Builder> on every `sbx create` that builds the
 '           workload (createSandbox, createOpenCodeEngine), appended last so
 '           it overrides an inherited one; never reaches the sandbox (Env does)
+' `sbx create` starts with the host environment even when Proveo adds no
+' forwarded values. Merge forwarded pairs onto that base before HostEnv.
+' ChildEnv.Apply returns nil for an empty overlay, which means inheritance
+' only when passed directly to os/exec. CreateEnv builds an explicit list:
+' giving it nil drops HOME, so sbx panics during Docker plugin initialization.
+' The subprocess test checks HOME with and without a builder override.
+' The host E2E launches a fresh Codex sandbox without forwarding provider
+' credentials and runs `codex --version` after the real `sbx create`.
 ' Not on the host → Ref unchanged, no HostEnv: the builder pulls a published
 ' image as before. Host without a Builder → warn: the active builder decides.
 ' The screen reads "⚠ buildx — no docker-driver builder reads the host image
