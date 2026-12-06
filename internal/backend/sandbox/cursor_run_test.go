@@ -43,18 +43,39 @@ func TestCursorCreateFailureRecordsPhaseAndStatus(t *testing.T) {
 }
 
 func TestNormalCursorEndKeepsNativeHistory(t *testing.T) {
-	calls := endingSbx(t, ending{row: "sb cursor running"})
-	captureSteps(t)
-	screen, _ := captured(t)
-	td := endingTeardown(Input{Target: "cursor"}, false)
-	td.run(context.Background())
-	called, err := os.ReadFile(calls)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !td.keepHome || !strings.Contains(screen.String(), "retained for native Cursor resume") ||
-		!strings.Contains(string(called), "stop sb") || strings.Contains(string(called), "rm --force") {
-		t.Fatalf("teardown: kept=%q\nscreen:\n%s\ncalls:\n%s", td.kept, screen.String(), called)
+	for _, tc := range []struct {
+		name, finalStatus                   string
+		inventoryOK, wantStop, wantVerified bool
+	}{
+		{"inventory unavailable", "", false, false, false},
+		{"stopped", "stopped", true, true, true},
+		{"still running", "running", true, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := endingSbx(t, ending{row: "sb cursor running"})
+			listing(t, tc.inventoryOK)
+			listSandboxes = listingFrom(func() ([]sbx.Listed, bool) {
+				called, _ := os.ReadFile(calls)
+				status := "running"
+				if strings.Contains(string(called), "stop sb") {
+					status = tc.finalStatus
+				}
+				return []sbx.Listed{{Name: "sb", ID: "cursor-vm", Status: status}}, tc.inventoryOK
+			})
+			captureSteps(t)
+			screen, _ := captured(t)
+			td := endingTeardown(Input{Target: "cursor"}, false)
+			td.run(context.Background())
+			called, err := os.ReadFile(calls)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !td.keepHome || strings.Contains(screen.String(), "retained for native Cursor resume") != tc.wantVerified ||
+				strings.Contains(screen.String(), "stopped state unverified") == tc.wantVerified ||
+				strings.Contains(string(called), "stop sb") != tc.wantStop || strings.Contains(string(called), "rm --force") {
+				t.Fatalf("teardown: kept=%q\nscreen:\n%s\ncalls:\n%s", td.kept, screen.String(), called)
+			}
+		})
 	}
 }
 

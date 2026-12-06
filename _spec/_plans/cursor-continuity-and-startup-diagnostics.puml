@@ -27,14 +27,15 @@ legend bottom
   * Cursor 2026.12.02-8b70b6c from the published image advertises native
     resume, continue and create-chat. An isolated offline create-chat returned
     a UUID. A portable history format and a fresh sbx VM resume are unverified.
-  * Normal teardown retains and stops the VM. A stale receipt keeps the VM
+  * Normal teardown retains the VM and verifies its ID and stopped state. A stale receipt keeps the VM
     for history and reports the settings that prevented reattach.
   * The run log records phase, exit, image and sbx version. Cursor E2E includes
     those evidence lines in an early-readiness failure.
+  * Headed create keeps terminal descriptors for sbx consent. Unattended create captures the startup tail.
   **Acceptance**
   * Exercise create failure, failed seed, missing image and early agent exit.
     Each failure names its phase and preserves its exit status.
-  * Prove ordinary Cursor launch and same-VM resume still work. Require a verified
+  * Verify resume shows a seeded chat marker and preserves the sbx inventory ID. Require a verified
     new-VM resume before marking portability supported.
 endlegend
 @enduml

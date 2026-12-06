@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -58,30 +59,71 @@ const cursorHistoryDetail = "native Cursor history stays with this sandbox. Cros
 
 func (t *teardown) retainCursor(ctx context.Context) {
 	name := t.cfg.Name
-	if sbx.Gone(name) {
-		gone(name, "native Cursor history is unavailable after sandbox removal").print()
-		return
-	}
 	t.keepHome, t.kept = true, "it holds native Cursor history"
 	item := Item{Ok: true, Text: name + " — retained for native Cursor resume",
 		Detail: []string{cursorHistoryDetail}}
-	if sbx.Running(name) {
-		err := t.do(ctx, "stop Cursor sandbox", func() error {
-			if t.in.Instance != nil {
-				if err := t.in.Instance.checkVM(); err != nil {
-					return err
-				}
-			}
-			out, err := guestRunIn(ctx, sbx.StopArgs(name)...)
-			if err != nil {
-				return errors.New(failure(err, out))
-			}
-			return nil
-		})
-		if err != nil {
-			item = Item{Warn: true, Text: name + " — retained after stop failed",
-				Detail: []string{err.Error(), cursorHistoryDetail}}
+	row, err := cursorSandboxRow(name)
+	if err == nil {
+		switch {
+		case row == nil:
+			t.keepHome, t.kept = false, ""
+			gone(name, "native Cursor history is unavailable after sandbox removal").print()
+			return
+		case row.Running():
+			err = t.do(ctx, "stop Cursor sandbox", func() error {
+				return t.stopCursor(ctx, *row)
+			})
+		default:
+			err = cursorIdle(*row)
 		}
 	}
+	if err != nil {
+		item = Item{Warn: true, Text: name + " — retained; stopped state unverified",
+			Detail: []string{err.Error(), cursorHistoryDetail}}
+	}
 	t.closeKept(item)
+}
+
+func cursorSandboxRow(name string) (*sbx.Listed, error) {
+	rows, err := trustedListing()
+	if err != nil {
+		return nil, err
+	}
+	index := slices.IndexFunc(rows, func(row sbx.Listed) bool { return row.Name == name })
+	if index < 0 {
+		return nil, nil
+	}
+	return &rows[index], nil
+}
+
+func cursorIdle(row sbx.Listed) error {
+	switch strings.ToLower(row.Status) {
+	case "created", "stopped", "exited":
+		return nil
+	default:
+		return fmt.Errorf("sandbox %s reports %q", row.Name, row.Status)
+	}
+}
+
+func (t *teardown) stopCursor(ctx context.Context, previous sbx.Listed) error {
+	if previous.ID == "" {
+		return errors.New("unable to verify the Cursor sandbox ID before stopping it")
+	}
+	if t.in.Instance != nil {
+		if err := t.in.Instance.checkVM(); err != nil {
+			return err
+		}
+	}
+	out, err := guestRunIn(ctx, sbx.StopArgs(previous.Name)...)
+	if err != nil {
+		return errors.New(failure(err, out))
+	}
+	row, err := cursorSandboxRow(previous.Name)
+	if err != nil {
+		return err
+	}
+	if row == nil || row.ID != previous.ID {
+		return errors.New("unable to verify the Cursor sandbox ID after stopping it")
+	}
+	return cursorIdle(*row)
 }

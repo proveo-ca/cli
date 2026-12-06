@@ -85,7 +85,7 @@ func e2eStatementCounts(file string) (covered, total int, err error) {
 		}
 	}
 	if total == 0 {
-		return 0, 0, errors.New("Proveo CLI coverage profile has no statements")
+		return 0, 0, errors.New("no statements in the Proveo CLI coverage profile")
 	}
 	return covered, total, nil
 }

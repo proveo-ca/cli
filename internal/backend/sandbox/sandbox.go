@@ -2681,18 +2681,24 @@ func createSandbox(cfg sbx.RunConfig, image string) error {
 	c := exec.Command(sbx.Binary, sbx.CreateArgs(cfg)...)
 	c.Env = sbx.CreateEnv(os.Environ(), cfg)
 	c.Stdout, c.Stderr = os.Stderr, os.Stderr
+	cursor := cfg.Agent == sbx.AgentName("cursor")
+	interactive := consentInteractive()
 	var tail *agentsettings.Tail
-	if cfg.Agent == sbx.AgentName("cursor") {
+	if cursor && !interactive {
 		tail = agentsettings.NewTail(24)
 		out := io.MultiWriter(os.Stderr, tail)
 		c.Stdout, c.Stderr = out, out
 	}
-	if consentInteractive() {
+	if interactive {
 		c.Stdin = os.Stdin
 	}
 	if err := c.Run(); err != nil {
-		if tail != nil {
-			return cursorCreateFailure(image, err, tail.Lines())
+		if cursor {
+			var lines []string
+			if tail != nil {
+				lines = tail.Lines()
+			}
+			return cursorCreateFailure(image, err, lines)
 		}
 		return fmt.Errorf("sbx create %s: %w", cfg.Name, err)
 	}
