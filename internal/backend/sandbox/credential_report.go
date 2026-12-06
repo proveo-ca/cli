@@ -230,7 +230,7 @@ func reportCredentialInUse(target, name string, out *Block) {
 		if how := sbx.SignIn(svc); how != "" {
 			it.Detail = append(it.Detail, "sign in again with "+how+", or from `proveo init`")
 		}
-		it.Detail = append(it.Detail, "then "+keptFix(name, true)+": it keeps the expired token")
+		it.Detail = append(it.Detail, "then start a new engine with `proveo run opencode --new`; the existing engine retains its history")
 		out.Item(it)
 	}
 }

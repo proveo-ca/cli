@@ -161,7 +161,7 @@ try {
     await ui.call("ui.press", { key: "p", modifiers: { ctrl: true } })
     await ui.call("ui.type", { text: "Open settings" })
     await ui.call("ui.enter")
-    await until(async () => (await capture(ui)).includes("Settings"), "native settings dialog")
+    await until(async () => /\b(?:Search settings|Settings)\b/.test(await capture(ui)), "native settings dialog")
     const checks = value === "inline"
       ? { Permissions: "auto accept", Markdown: "source", Thinking: "show", "Tool grouping": "none",
         Verbosity: "high", Sidebar: "auto", Mode: "on", Indicators: "status icons" }
@@ -171,13 +171,10 @@ try {
     for (const [title, expected] of Object.entries(checks)) {
       await ui.call("ui.press", { key: "u", modifiers: { ctrl: true } })
       await ui.call("ui.type", { text: title })
-      let screen
-      await until(async () => {
-        screen = await capture(ui)
-        return screen.split("\n").some(line => line.trim().startsWith(title) && line.trim().endsWith(expected))
-      }, `setting ${title} = ${expected}`)
-      observed[title] = screen.split("\n").find(line =>
-        line.trim().startsWith(title) && line.trim().endsWith(expected)).trim()
+      observed[title] = await until(async () =>
+        (await capture(ui)).split("\n").map(line => line.trim().replace(/^┃\s*/, "").replace(/\s*‹\s*|\s*›$/g, " ").trim())
+          .find(line => line.startsWith(title) && line.endsWith(expected)),
+      `setting ${title} = ${expected}`)
     }
     await ui.call("ui.press", { key: "escape" })
     await ui.call("ui.press", { key: "c", modifiers: { ctrl: true } })

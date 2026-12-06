@@ -104,6 +104,10 @@ func OpenCodeExportArgs(name string) []string {
 	return []string{"exec", "-w", "/", name, "--", "proveo-entrypoint", "opencode-history", "export"}
 }
 
+func OpenCodeHistoryPresentArgs(name string) []string {
+	return []string{"exec", "-w", "/", name, "--", "proveo-entrypoint", "opencode-history", "present"}
+}
+
 // OpenCodeHistoryReadyArgs enables credential startup in the imported engine.
 func OpenCodeHistoryReadyArgs(name string) []string {
 	return []string{"exec", "-w", "/", name, "--", "proveo-entrypoint", "opencode-history", "ready"}

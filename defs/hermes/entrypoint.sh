@@ -156,6 +156,8 @@ echo "Paradigm: single foreground Hermes session — native browser tool, no ste
 echo "Browser real-profile-reuse is OFF unless explicitly configured — this sandbox never"
 echo "copies the operator's real cookies/saved logins by default."
 
+proveo_clear_stale_hermes_gateway "${HERMES_HOME:-/opt/data}"
+
 if (( prepare_only )); then
   echo "✅ hermes configured for Hermes Desktop (HERMES_HOME=${HERMES_HOME:-/opt/data})"
   exit 0
@@ -163,6 +165,5 @@ fi
 
 run_smoke_test "hermes"
 
-proveo_clear_stale_hermes_gateway "${HERMES_HOME:-/opt/data}"
 echo "🚀 Launching hermes"
 proveo_exec_agent hermes -- "$@"
