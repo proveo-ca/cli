@@ -47,9 +47,9 @@ func acquireHermesHome(cfg sbx.RunConfig) (*hermesHomeLease, error) {
 			owner, _ := l.read()
 			name := owner.Name
 			if name == "" {
-				return nil, fmt.Errorf("Hermes home %s is being claimed by another launch", home)
+				return nil, fmt.Errorf("cannot claim Hermes home %s: another launch is claiming it", home)
 			}
-			return nil, fmt.Errorf("Hermes home %s is in use by %s; attach to its terminal or SSH session", home, name)
+			return nil, fmt.Errorf("cannot claim Hermes home %s: in use by %s; attach to its terminal or SSH session", home, name)
 		}
 		return nil, fmt.Errorf("lock Hermes home %s: %w", home, err)
 	}
@@ -112,7 +112,7 @@ func (l *hermesHomeLease) claim() error {
 			selected = &row
 		}
 		if row.Name != l.name && hermesHomeMounted(row, l.home) && !hermesVMStopped(row.Status) {
-			return fmt.Errorf("Hermes home %s is in use by %s; stop that sandbox or attach to it", l.home, row.Name)
+			return fmt.Errorf("cannot claim Hermes home %s: in use by %s; stop that sandbox or attach to it", l.home, row.Name)
 		}
 	}
 	if owner.Name != "" && !ownerListed {
@@ -160,7 +160,7 @@ func (l *hermesHomeLease) bind() error {
 		return err
 	}
 	if owner.Name != l.name || (owner.VMID != "" && owner.VMID != row.ID) {
-		return fmt.Errorf("Hermes sandbox %s changed identity before attachment", l.name)
+		return fmt.Errorf("cannot attach to Hermes sandbox %s: its identity changed", l.name)
 	}
 	return l.write(row.ID)
 }
