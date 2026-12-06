@@ -36,6 +36,12 @@ func NewSandboxClose(stop func(), stopWait time.Duration) tea.Model {
 	return sandboxCloseDialog(sandboxCloseTitle, SandboxCloseCopy(), dialogButton{Label: "Remove", Key: 'r', Danger: true}, stop, stopWait)
 }
 
+func NewOpenCodeSandboxClose(stop func(), stopWait time.Duration) tea.Model {
+	copy := SandboxCloseCopy()
+	copy[3] = "OpenCode history and saved login will be permanently lost."
+	return sandboxCloseDialog(sandboxCloseTitle, copy, dialogButton{Label: "Remove", Key: 'r', Danger: true}, stop, stopWait)
+}
+
 func NewSandboxStop(stop func(), stopWait time.Duration) tea.Model {
 	const title = "stop this sandbox?"
 	return sandboxCloseDialog(title, []string{title, "", "The sandbox keeps its named browser profile."},

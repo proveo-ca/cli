@@ -1687,6 +1687,16 @@ func Run(in Input) (runResultErr error) {
 		}
 	}()
 	cfg, w, secrets := Spec(in)
+	var hermesHome *hermesHomeLease
+	hermesRemoved := false
+	if Harness(in) == "hermes" {
+		var err error
+		hermesHome, err = acquireHermesHome(cfg)
+		if err != nil {
+			return err
+		}
+		defer func() { hermesHome.close(hermesRemoved) }()
+	}
 	named := in.Browser && in.BrowserProfile != ""
 	if in.Instance != nil && in.Instance.Legacy && !in.Clone {
 		release, err := directWorkspaceLease(in, cfg)
@@ -1886,6 +1896,11 @@ func Run(in Input) (runResultErr error) {
 	switch {
 	case launchCfg.KitDir != "":
 		reportCreate(in, launchCfg, envValues, secretFacts, w.Report.Image)
+		if hermesHome != nil {
+			if err := hermesHome.write(""); err != nil {
+				return fmt.Errorf("reserve Hermes home before creating %s: %w", cfg.Name, err)
+			}
+		}
 		if err := start.HandAs(stepCreate, "sbx create", func() error { return createSandbox(launchCfg, in.Image) }); err != nil {
 			keepHomeAccess = in.Instance != nil || (named && sbx.Exists(cfg.Name))
 			if left, ok := leftByCreate(cfg.Name); ok {
@@ -1909,6 +1924,9 @@ func Run(in Input) (runResultErr error) {
 		reportReattach(in, keptSandbox{name: cfg.Name, listed: listed, receipt: receipt, kept: kept}, envValues, secretFacts)
 		reattachLog(cfg.Name)
 		start.StartAs("re-attach to "+cfg.Name, "re-attach to "+cfg.Name+" — left by an earlier run")
+	}
+	if err := hermesHome.bind(); err != nil {
+		return fmt.Errorf("record Hermes home owner: %w", err)
 	}
 	if named {
 		keepHomeAccess = true
@@ -1976,12 +1994,14 @@ func Run(in Input) (runResultErr error) {
 					removeAsked.Store(time.Now().UnixNano())
 					cancelRun()
 				}
-				px.HandleCtrlC(func(in io.Reader, _ io.Writer) ptyproxy.CtrlCAction {
+				px.HandleCtrlC(func(input io.Reader, _ io.Writer) ptyproxy.CtrlCAction {
 					closeDialog := choiceui.NewSandboxClose
 					if named {
 						closeDialog = choiceui.NewSandboxStop
+					} else if opencodeTarget(in.Target) {
+						closeDialog = choiceui.NewOpenCodeSandboxClose
 					}
-					closed, _ := px.OverlayProgram(in, closeDialog(stop, stopWait))
+					closed, _ := px.OverlayProgram(input, closeDialog(stop, stopWait))
 					if choiceui.SandboxCloseAnswer(closed) == choiceui.SandboxClosePass {
 						return ptyproxy.CtrlCPass
 					}
@@ -2040,6 +2060,7 @@ func Run(in Input) (runResultErr error) {
 	tdCtx, endWatch := td.watch(context.Background())
 	stopSignals()
 	td.run(tdCtx)
+	hermesRemoved = td.removed
 	endWatch()
 	keepHomeAccess = td.keepHome || named
 	if sig := td.leftBy(); sig != 0 {
