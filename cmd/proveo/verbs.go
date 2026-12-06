@@ -27,15 +27,17 @@ func here() string {
 
 // rmCmd removes a sandbox a run left behind, after carrying home what it still holds.
 func rmCmd() *cobra.Command {
-	var stop, deleteProfile bool
+	var stop bool
+	var remove sandbox.RemoveOptions
 	cmd := &cobra.Command{
 		Use:   "rm [sandbox]",
 		Short: "Carry a kept sandbox's work home, then remove it (no argument lists them)",
 		Long: `With no argument, list the sandboxes runs kept, this repository's first, each
 with why it was kept and how long ago. ` + "`proveo rm <sandbox>`" + ` carries its work home
-(the clone's commits under refs/proveo/, the output dir, an OpenCode engine's
-history), then removes the sandbox and clears its entry.
+(the clone's commits under refs/proveo/ and the output dir), then removes the
+sandbox and clears its entry.
 
+An OpenCode engine with history or saved login requires --discard-opencode-history.
 A running sandbox needs --stop. Work that cannot come home keeps the sandbox;
 run ` + "`proveo rm <sandbox>`" + ` again once the cause is gone.`,
 		Args: cobra.MaximumNArgs(1),
@@ -46,13 +48,14 @@ run ` + "`proveo rm <sandbox>`" + ` again once the cause is gone.`,
 				listKept(dir)
 				return nil
 			}
-			err := sandbox.RemoveKept(args[0], dir, ui.Hostf, stop, deleteProfile)
+			err := sandbox.RemoveKept(args[0], dir, ui.Hostf, stop, remove)
 			sandbox.ReconcileResults(dir, here())
 			return err
 		},
 	}
 	cmd.Flags().BoolVar(&stop, "stop", false, "stop a running sandbox first (`sbx stop`), then carry its work home and remove it")
-	cmd.Flags().BoolVar(&deleteProfile, "delete-browser-profile", false, "confirm deletion of the sandbox's named browser profile")
+	cmd.Flags().BoolVar(&remove.DeleteBrowserProfile, "delete-browser-profile", false, "confirm deletion of the sandbox's named browser profile")
+	cmd.Flags().BoolVar(&remove.DiscardOpenCodeHistory, "discard-opencode-history", false, "delete the OpenCode engine's history and saved login")
 	return cmd
 }
 

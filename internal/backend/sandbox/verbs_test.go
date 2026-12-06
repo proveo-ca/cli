@@ -352,9 +352,9 @@ func TestAStopThatFailedClosesOnNotRemoved(t *testing.T) {
 	f := newFakeEngine(t, true)
 	f.set(t, "stop-fails")
 	dir := keptStore(t, ocEngine)
-	listing(t, true, sbx.Listed{Name: ocEngine, Agent: "proveo-opencode", Status: "running"})
+	listing(t, true, sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "running"})
 	screen, _ := captured(t)
-	if err := RemoveKept(ocEngine, dir, func(string, ...any) {}, true); !isReported(err) {
+	if err := RemoveKept(ocEngine, dir, func(string, ...any) {}, true, RemoveOptions{DiscardOpenCodeHistory: true}); !isReported(err) {
 		t.Errorf("RemoveKept = %v, want a printed failure", err)
 	}
 	want := "error: " + ocEngine + " — not removed\n    sbx stop: exit status 1\n    `proveo rm --stop " + ocEngine + "` tries again\n"
@@ -366,26 +366,64 @@ func TestAStopThatFailedClosesOnNotRemoved(t *testing.T) {
 	}
 }
 
-func TestRemoveKeptPrintsTheOpenCodeHistoryInsideItsBlock(t *testing.T) {
+func TestRemoveKeptPreservesOpenCodeHistoryUnlessExplicitlyDiscarded(t *testing.T) {
 	f := newFakeEngine(t, true)
 	writeDB(t, f.guestDB(), "ses_engine")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PROVEO_HOME", filepath.Join(home, ".proveo"))
 	dir := keptStore(t, ocEngine)
-	listing(t, true, sbx.Listed{Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"})
+	listing(t, true, sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"})
 	screen, _ := captured(t)
-	if err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false); err != nil {
-		t.Fatalf("RemoveKept = %v\ncalls:\n%s", err, f.log())
+	if err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false); !isReported(err) ||
+		!f.exists() || !strings.Contains(screen.String(), "--discard-opencode-history") {
+		t.Fatalf("default removal: %v\n%s\n%s", err, screen, f.log())
 	}
-	carry := "~/.proveo/opencode/carry/" + ocEngine + ".db"
-	lines := strings.Split(strings.TrimSpace(screen.String()), "\n")
-	if len(lines) != 3 || !strings.HasPrefix(lines[0], "history: carried history (") || !strings.HasSuffix(lines[0], ") to "+carry) ||
-		lines[1] != startLine(stepState) || lines[2] != "ok: "+ocEngine+" — removed" {
-		t.Errorf("the history is one fact of the block, before the closing line:\n%s", screen)
+	if err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false, RemoveOptions{DiscardOpenCodeHistory: true}); err != nil ||
+		f.exists() {
+		t.Fatalf("explicit discard: %v\n%s", err, f.log())
 	}
-	if strings.Contains(screen.String(), "for the engine that replaces it") {
-		t.Errorf("the why stays in _spec:\n%s", screen)
+	if strings.Contains(f.log(), "opencode-history export") {
+		t.Fatalf("an explicit discard exported the native database:\n%s", f.log())
+	}
+}
+
+func TestRemoveKeptAllowsVerifiedEmptyOpenCodeEngine(t *testing.T) {
+	f := newFakeEngine(t, true)
+	dir := keptStore(t, ocEngine)
+	listing(t, true, sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"})
+	if err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false); err != nil || f.exists() {
+		t.Fatalf("empty removal: %v\n%s", err, f.log())
+	}
+}
+
+func TestRemoveKeptStopsTheOpenCodeEngineRebootedByItsSave(t *testing.T) {
+	for _, replaced := range []bool{false, true} {
+		t.Run(fmt.Sprintf("replaced=%t", replaced), func(t *testing.T) {
+			engine := newFakeEngine(t, true)
+			dir := keptStore(t, ocEngine)
+			row := sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"}
+			listing(t, true, row)
+			listSandboxes = listingFrom(func() ([]sbx.Listed, bool) {
+				log := engine.log()
+				current := row
+				if strings.LastIndex(log, "proveo_sync_config save") > strings.LastIndex(log, "stop "+ocEngine) {
+					current.Status = "running"
+					if replaced {
+						current.ID = "another-engine"
+					}
+				}
+				return []sbx.Listed{current}, true
+			})
+			err := RemoveKept(ocEngine, dir, func(string, ...any) {}, true, RemoveOptions{DiscardOpenCodeHistory: true})
+			if replaced {
+				if err == nil || !engine.exists() || strings.Contains(engine.log(), "stop "+ocEngine) {
+					t.Fatalf("replacement was touched: %v\n%s", err, engine.log())
+				}
+			} else if err != nil || engine.exists() || !strings.Contains(engine.log(), "stop "+ocEngine) {
+				t.Fatalf("rebooted engine was not stopped and removed: %v\n%s", err, engine.log())
+			}
+		})
 	}
 }
 
@@ -557,5 +595,28 @@ func TestRemoveKeptLiftsTheOutputTheReceiptRecords(t *testing.T) {
 	}
 	if strings.Join(said, "|") != "carrying its work home from sb|sbx rm --force sb" {
 		t.Errorf("reports = %q, want unnumbered lines", said)
+	}
+}
+
+func TestRemoveKeptRefusesOpenCodeAttachBeforeDeletion(t *testing.T) {
+	for _, discard := range []bool{false, true} {
+		t.Run(fmt.Sprintf("discard=%t", discard), func(t *testing.T) {
+			engine := newFakeEngine(t, true)
+			dir := keptStore(t, ocEngine)
+			row := sbx.Listed{ID: "engine-id", Name: ocEngine, Agent: "proveo-opencode", Status: "stopped"}
+			listing(t, true, row)
+			listSandboxes = listingFrom(func() ([]sbx.Listed, bool) {
+				current := row
+				log := engine.log()
+				if strings.LastIndex(log, "proveo_sync_config save") > strings.LastIndex(log, "stop "+ocEngine) {
+					current.Status = "running"
+				}
+				return []sbx.Listed{current}, true
+			})
+			err := RemoveKept(ocEngine, dir, func(string, ...any) {}, false, RemoveOptions{DiscardOpenCodeHistory: discard})
+			if err == nil || !engine.exists() || strings.Contains(engine.log(), "stop "+ocEngine) {
+				t.Fatalf("late attach was not preserved: %v\n%s", err, engine.log())
+			}
+		})
 	}
 }
