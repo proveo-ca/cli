@@ -17,6 +17,7 @@ import (
 
 	"github.com/proveo-ca/proveo/internal/agentsettings"
 	"github.com/proveo-ca/proveo/internal/provider"
+	"github.com/proveo-ca/proveo/internal/reportdir"
 )
 
 const (
@@ -267,11 +268,16 @@ func (j Job) WorkDir(home, name string) string {
 	return filepath.Join(home, "schedule", safe(name))
 }
 
-// collectReport moves the agent's report next to the transcript and returns its RESULT line.
+// collectReport moves the agent's report next to the transcript and returns its RESULT line; a report folder's
+// report stays in place and its diagrams get checked.
 func collectReport(report, transcript string) (summary, path string) {
 	b, err := os.ReadFile(report)
 	if err != nil {
 		return "", ""
+	}
+	if dir := filepath.Dir(report); reportdir.IsFolder(dir) {
+		_ = reportdir.Write(dir, reportdir.Check(dir))
+		return reportSummary(string(b)), report
 	}
 	path = strings.TrimSuffix(transcript, ".log") + ".report.md"
 	if os.Rename(report, path) != nil {
@@ -524,8 +530,13 @@ func watch(home, name, entry, transcript string, j Job, run TmuxRunner, notify f
 	return finish("budget", StopAgent(sess, "stopped at "+compact(budget)))
 }
 
+// isolatedReportDir is a new run's report folder; a run launched before the folder kept its name keeps .handoff.
 func isolatedReportDir(transcript string) string {
-	return strings.TrimSuffix(transcript, ".log") + ".handoff"
+	stem := strings.TrimSuffix(transcript, ".log")
+	if st, err := os.Stat(stem + ".handoff"); err == nil && st.IsDir() {
+		return stem + ".handoff"
+	}
+	return stem + reportdir.Suffix
 }
 
 // StopAgent ends a run at its budget or for a clean up, gentlest first: interrupt the turn and /exit, then

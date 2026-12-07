@@ -478,7 +478,7 @@ func (m *dashModel) Update(msg tea.Msg) (_ tea.Model, cmd tea.Cmd) {
 		return m, m.sketch(event.request, event.doc)
 	case sketchEvent:
 		if m.preview && event.request == m.previewRequest && m.previewDoc.path == event.path {
-			m.previewDoc.sketch, m.previewDoc.sketchNote = event.rows, event.note
+			m.previewDoc.sketch, m.previewDoc.sketchNote, m.previewDoc.native = event.rows, event.note, event.native
 		}
 		return m, nil
 	case externalEvent:

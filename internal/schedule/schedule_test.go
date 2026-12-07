@@ -12,6 +12,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/proveo-ca/proveo/internal/plantuml"
+	"github.com/proveo-ca/proveo/internal/reportdir"
 )
 
 func ny(t *testing.T) *time.Location {
@@ -403,6 +406,58 @@ func TestWatchKeepsTheAgentsReport(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(work, "lineup.md")); string(b) != "handoff" {
 		t.Errorf("the watcher must leave the agent's <task>.md handoff alone, got %q", b)
+	}
+}
+
+func TestWatchKeepsAReviewReportInItsFolderAndChecksItsDiagrams(t *testing.T) {
+	fastWatch(t)
+	was := plantuml.Run
+	plantuml.Run = func(_, src, _ string, _ ...string) ([]byte, []byte, error) { return []byte("sketch"), nil, nil }
+	t.Cleanup(func() { plantuml.Run = was })
+	home := t.TempDir()
+	prompt := filepath.Join(home, "p.md")
+	if err := os.WriteFile(prompt, []byte("Review it."), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	transcript := filepath.Join(home, "20261204-101500.000000000.log")
+	dir := isolatedReportDir(transcript)
+	if filepath.Base(dir) != "20261204-101500.000000000.report" {
+		t.Fatalf("a new run's report folder = %s, want <stamp>.report", dir)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "diagrams"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	report := filepath.Join(dir, ReportFile)
+	f := &fakeTmux{pane: "❯ ", alive: true, endOn: "/goal", writes: map[string]string{
+		filepath.Join(dir, "diagrams", "tree.puml"): "@startwbs\n* a\n**[#d9f2e4] b.go\n@endwbs\n",
+		filepath.Join(dir, "manifest.json"):         `{"version":1,"diagrams":[{"path":"forged.puml","pane":"sketch"}]}`,
+		report:                                      "# Review\n\nRESULT: request changes\n\n![tree](diagrams/tree.puml)\n",
+	}}
+	res := Watch(home, "review-12", "dashboard", transcript, Job{Command: []string{"agent"}, New: true, PromptFile: prompt}, f.run, nil)
+	if res.Report != report || res.Summary != "request changes" {
+		t.Errorf("result report %q summary %q: a review's report stays inside its folder so its relative links resolve", res.Report, res.Summary)
+	}
+	if !strings.Contains(strings.Join(f.typed, " "), "Write your final report to "+report) {
+		t.Errorf("typed %q: the instruction must name the report inside the folder", f.typed)
+	}
+	m, err := reportdir.Read(dir)
+	if err != nil {
+		t.Fatalf("the collection must write manifest.json: %v", err)
+	}
+	if len(m.Diagrams) != 1 || m.Diagrams[0].Path != "diagrams/tree.puml" || m.Diagrams[0].Pane != reportdir.PaneNative {
+		t.Errorf("manifest diagrams = %+v; proveo's check replaces the agent's own manifest", m.Diagrams)
+	}
+}
+
+func TestAnUpgradeKeepsWatchingTheOlderHandoffFolder(t *testing.T) {
+	t.Parallel()
+	transcript := filepath.Join(t.TempDir(), "20261204-101500.log")
+	old := strings.TrimSuffix(transcript, ".log") + ".handoff"
+	if err := os.Mkdir(old, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got := isolatedReportDir(transcript); got != old {
+		t.Errorf("isolatedReportDir = %s; a run launched before the upgrade keeps its .handoff mount", got)
 	}
 }
 

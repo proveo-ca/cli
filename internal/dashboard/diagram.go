@@ -1,38 +1,31 @@
-// SPEC: _spec/internal/dashboard/diagram-preview.puml
+// SPEC: _spec/internal/dashboard/diagram-preview.puml, _spec/internal/dashboard/review-reports.puml
 package dashboard
 
 import (
-	"bytes"
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/proveo-ca/proveo/internal/plantuml"
 )
 
 // isDiagram is true for the PlantUML sources the preview draws as a sketch.
-func isDiagram(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".puml", ".plantuml", ".pu", ".iuml", ".wsd":
-		return true
-	}
-	return false
-}
+func isDiagram(path string) bool { return plantuml.IsDiagram(path) }
 
 type sketchEvent struct {
 	request uint64
 	path    string
 	rows    []string
 	note    string
+	native  bool
 }
 
 type sketchResult struct {
@@ -44,50 +37,50 @@ var (
 	sketchesMu sync.Mutex
 	sketches   = map[string]sketchResult{}
 	boldMarkup = regexp.MustCompile(`\*\*([^*]+)\*\*`)
-	errorLine  = regexp.MustCompile(`(?m)^ERROR\n([0-9]+)\n(.+)$`)
-	exception  = regexp.MustCompile(`([A-Za-z]+Exception)(?:: ([^\n]+))?`)
 )
 
-// plantUML runs plantuml on src from dir with the given output flag; a missing plantuml or a timeout is an error.
-var plantUML = func(dir, src, format string) ([]byte, []byte, error) {
-	bin, err := exec.LookPath("plantuml")
-	if err != nil {
-		return nil, nil, errors.New("plantuml is not on PATH")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, format, "-pipe", "-charset", "UTF-8")
-	cmd.Dir, cmd.Stdin = dir, strings.NewReader(src)
-	var out, errOut bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errOut
-	err = cmd.Run()
-	if ctx.Err() != nil {
-		err = errors.New("plantuml took over 30 s")
-	}
-	return out.Bytes(), errOut.Bytes(), err
-}
+// plantUML runs plantuml on src from dir with the given output flag and extra environment; tests replace it.
+var plantUML = plantuml.Run
 
-// sketch draws an opened diagram with `plantuml -tutxt` in the background; the source shows until it lands.
+// sketch draws an opened diagram in the background: a WBS tree natively, the rest with `plantuml -tutxt`.
+// A report-folder diagram runs only when its includes stay in its folder, under the safe profile.
 func (m *dashModel) sketch(request uint64, d previewDoc) tea.Cmd {
 	if !isDiagram(d.path) || d.raw == "" {
 		return nil
 	}
-	dir, path, src := m.diagramDir(d.path), d.path, d.raw
+	path, src := d.path, d.raw
+	if plantuml.Kind(src) == "wbs" {
+		rows, note := drawWBS(parseWBS(src), m.glyphs), ""
+		if len(rows) == 0 {
+			note = "the tree has no nodes"
+		}
+		return func() tea.Msg {
+			return sketchEvent{request: request, path: path, rows: rows, note: note, native: note == ""}
+		}
+	}
+	dir, env := m.diagramDir(d.path), []string(nil)
+	if d.host {
+		if why := plantuml.UnsafeWhy(src); why != "" {
+			return func() tea.Msg { return sketchEvent{request: request, path: path, note: why} }
+		}
+		dir = filepath.Dir(d.path)
+		env = plantuml.SafeEnv(dir)
+	}
 	return func() tea.Msg {
-		r := sketchOf(dir, src)
+		r := sketchOf(dir, src, env)
 		return sketchEvent{request: request, path: path, rows: r.rows, note: r.note}
 	}
 }
 
-func sketchOf(dir, src string) sketchResult {
-	key := digestOf(dir + "\x00" + src)
+func sketchOf(dir, src string, env []string) sketchResult {
+	key := digestOf(dir + "\x00" + strings.Join(env, "\x00") + "\x00" + src)
 	sketchesMu.Lock()
 	r, ok := sketches[key]
 	sketchesMu.Unlock()
 	if ok {
 		return r
 	}
-	out, errOut, err := plantUML(dir, src, "-tutxt")
+	out, errOut, err := plantUML(dir, src, "-tutxt", env...)
 	if err != nil {
 		r.note = whyNoSketch(out, errOut, err)
 	} else {
@@ -106,21 +99,7 @@ func sketchOf(dir, src string) sketchResult {
 
 // whyNoSketch names plantuml's complaint in one line: the source line it stopped at, the exception, or the error.
 func whyNoSketch(out, errOut []byte, err error) string {
-	all := string(errOut) + "\n" + string(out)
-	if m := errorLine.FindStringSubmatch(all); m != nil {
-		return "line " + m[1] + ": " + safeText(m[2])
-	}
-	if m := exception.FindStringSubmatch(all); m != nil {
-		why := m[1]
-		if at := strings.TrimPrefix(filepath.Ext(strings.TrimSpace(m[2])), "."); at != "" {
-			why += " in " + at
-		}
-		return "plantuml crashed: " + safeText(why)
-	}
-	if line := lastLine(string(errOut)); line != "" && !strings.Contains(err.Error(), "PATH") {
-		return line
-	}
-	return safeText(err.Error())
+	return safeText(plantuml.Why(out, errOut, err))
 }
 
 // diagramDir is where a diagram's relative !include lines resolve: its folder in the task's checkout.
@@ -152,6 +131,15 @@ func (m *dashModel) openDiagram() tea.Cmd {
 		return nil
 	}
 	dir, src, name := m.diagramDir(d.path), d.raw, strings.TrimSuffix(filepath.Base(d.path), filepath.Ext(d.path))
+	var env []string
+	if d.host {
+		if why := plantuml.UnsafeWhy(src); why != "" {
+			m.fail(errors.New(why))
+			return nil
+		}
+		dir = filepath.Dir(d.path)
+		env = plantuml.SafeEnv(dir)
+	}
 	opener := m.opener
 	if opener == nil {
 		opener = osOpen
@@ -159,7 +147,7 @@ func (m *dashModel) openDiagram() tea.Cmd {
 	m.say("Rendering " + filepath.Base(d.path) + " as SVG…")
 	return func() tea.Msg {
 		label := name + ".svg"
-		out, errOut, err := plantUML(dir, src, "-tsvg")
+		out, errOut, err := plantUML(dir, src, "-tsvg", env...)
 		if err != nil {
 			return externalEvent{label: label, err: errors.New(whyNoSketch(out, errOut, err))}
 		}

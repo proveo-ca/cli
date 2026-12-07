@@ -16,8 +16,9 @@ type reportRef struct {
 	line, col int
 	end       int // the last line of a range; 0 for one line
 	image     bool
-	pos       int // where it starts in the report's source
-	row       int // the rendered row it sits on; -1 when the render split it
+	diagram   bool // a report-folder diagram, opened from the host
+	pos       int  // where it starts in the report's source
+	row       int  // the rendered row it sits on; -1 when the render split it
 }
 
 // comment is one review comment on lines of a file: an agentic review's, anchored in its report, or a GitHub

@@ -606,6 +606,9 @@ func (m *dashModel) previewMode() previewMode {
 func (m *dashModel) previewTitle(w int) string {
 	d := m.previewDoc
 	label := []string{"file", "diff", "side by side", "sketch · plantuml -tutxt drops arrow labels and colours"}[m.previewMode()]
+	if m.previewMode() == previewSketch && d.native {
+		label = "tree · drawn by proveo from @startwbs"
+	}
 	if !m.patch && d.sketchNote != "" {
 		label = "file · no sketch: " + d.sketchNote
 	}

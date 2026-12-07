@@ -1,4 +1,4 @@
-// SPEC: _spec/internal/dashboard/run-reports.puml
+// SPEC: _spec/internal/dashboard/run-reports.puml, _spec/internal/dashboard/review-reports.puml
 package dashboard
 
 import (
@@ -23,12 +23,15 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/mosaic"
 
+	"github.com/proveo-ca/proveo/internal/reportdir"
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
 // reportDoc is a run's Markdown report, rendered for one pane width.
 type reportDoc struct {
 	task, file, source string
+	folder             string // the review's report folder when the report sits in one
+	manifest           reportdir.Manifest
 	rows               []string
 	refs               []reportRef
 	width              int
@@ -46,6 +49,9 @@ func newReport(t Task) *reportDoc {
 		r.note = "the report is empty"
 	default:
 		r.source = string(b)
+	}
+	if dir := filepath.Dir(t.Report); reportdir.IsFolder(dir) {
+		r.folder, r.manifest = dir, reportdir.Load(dir)
 	}
 	return r
 }
@@ -82,15 +88,18 @@ func (r *reportDoc) render(w int) {
 // tag lists the report's references and returns its source with an invisible marker at the start of each one,
 // so the row a reference starts on survives wrapping, tables and styling.
 func (r *reportDoc) tag() string {
-	r.refs = parseAnnotations(r.source, filepath.Dir(r.file)).refs
+	section, folderRefs := r.folderSection(len(r.source))
+	src := r.source + section
+	r.refs = append(append(parseAnnotations(r.source, filepath.Dir(r.file)).refs, r.diagramLinks()...), folderRefs...)
+	slices.SortStableFunc(r.refs, func(a, b reportRef) int { return a.pos - b.pos })
 	var b strings.Builder
 	last := 0
 	for i, ref := range r.refs {
-		b.WriteString(r.source[last:ref.pos])
+		b.WriteString(src[last:ref.pos])
 		b.WriteString(refMarker(i))
 		last = ref.pos
 	}
-	b.WriteString(r.source[last:])
+	b.WriteString(src[last:])
 	return b.String()
 }
 
@@ -327,7 +336,7 @@ func (m *dashModel) reportKey(k string) (tea.Cmd, bool) {
 		m.reportScroll += page
 	case "n", "p", "]", "[":
 		if len(r.refs) == 0 {
-			m.say("This report points at no file:line and no local image")
+			m.say("This report points at no file:line, local image or diagram")
 			return nil, true
 		}
 		delta := 1
@@ -347,12 +356,15 @@ func (m *dashModel) reportKey(k string) (tea.Cmd, bool) {
 		}
 	case "enter":
 		if m.reportAt < 0 || m.reportAt >= len(r.refs) {
-			m.say("n p pick a file:line or an image first")
+			m.say("n p pick a file:line, an image or a diagram first")
 			return nil, true
 		}
 		ref := r.refs[m.reportAt]
-		if ref.image {
+		switch {
+		case ref.image:
 			return m.openExternal(ref.path, ref.label), true
+		case ref.diagram:
+			return m.openHostDiagram(ref.path), true
 		}
 		return m.openRef(ref), true
 	case "o":

@@ -52,6 +52,29 @@ func TestAnInstanceKeepsItsLinkedSharesWritableAndEverythingElseReadOnly(t *test
 	}
 }
 
+// SPEC: _spec/internal/dashboard/review-reports.puml
+func TestAScheduledInstanceMountsItsReportFolderWritable(t *testing.T) {
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PROVEO_HOME", home)
+	in := Input{Instance: &Instance{Job: "review-12"}, HomeRoot: filepath.Join(home, "h"), RunDir: filepath.Join(home, "run")}
+	logs := filepath.Join(home, "logs", "schedule", "review-12")
+	for dir, want := range map[string]bool{
+		filepath.Join(logs, "20261204-101500.report"):  true,
+		filepath.Join(logs, "20261204-101500.handoff"): true,
+		filepath.Join(logs, "20261204-101500.other"):   false,
+		filepath.Join(home, "elsewhere", "x.report"):   false,
+	} {
+		t.Setenv("PROVEO_SCHEDULE_REPORT_DIR", dir)
+		got := slices.ContainsFunc(in.instanceMounts(nil), func(m sbx.Mount) bool { return m.Host == dir && !m.ReadOnly })
+		if got != want {
+			t.Errorf("%s mounted writable = %v, want %v: only a .report or .handoff folder under logs/schedule", dir, got, want)
+		}
+	}
+}
+
 func TestTheInstanceCheckoutKeepsProveoBranchesLocal(t *testing.T) {
 	repo := t.TempDir()
 	git := func(args ...string) string {

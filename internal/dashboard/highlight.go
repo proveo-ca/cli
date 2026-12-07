@@ -214,6 +214,8 @@ type previewDoc struct {
 	raw           string      // a diagram's source, for its sketch and its SVG
 	sketch        []string    // the diagram as plantuml -tutxt draws it; nil until it lands
 	sketchNote    string      // why no sketch could be drawn
+	native        bool        // the sketch is proveo's own WBS tree
+	host          bool        // a report-folder file on the host, outside the task's tree
 }
 
 func newPreviewDoc(path string, s Sides) previewDoc {
