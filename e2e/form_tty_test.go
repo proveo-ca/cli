@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -66,7 +67,13 @@ func TestTheRunFormDrawsOnTheTerminalWhenStdoutIsRedirected(t *testing.T) {
 			models, need = "[^\n]*Ripple", 96
 		}
 	case capacity >= 24<<30:
-		models, need = "[^\n]*Qwen 3.8", 24
+		models, need = "[^\n]*Qwen 3\\.8", 24
+		var major, minor, patch int
+		version := strings.TrimPrefix(sbx.HostOllamaVersion(), "v")
+		if fields, _ := fmt.Sscanf(version, "%d.%d.%d", &major, &minor, &patch); capacity >= 32<<30 && fields == 3 &&
+			slices.Compare([]int{major, minor, patch}, []int{0, 40, 21}) >= 0 {
+			models, need = "[^\n]*Qwen 4", 32
+		}
 	case capacity >= 8<<30:
 		models, need = "[^\n]*Bolt[^\n]*MiMo", 8
 	case capacity >= 6<<30:

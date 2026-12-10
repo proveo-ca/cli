@@ -69,6 +69,19 @@ func TestAutoLocalModelNeedsAFit(t *testing.T) {
 	}
 }
 
+func TestAutoLocalModelKeepsAnInstalledQwen3Fallback(t *testing.T) {
+	stubOllamaHost(t, "linux/amd64", "0.40.21")
+	asked := stubFitting(t, qwen.tag())
+	rs := &Spec{Man: manifest.Manifest{Name: "hermes"}}
+	p := &Params{Target: "hermes"}
+	if got := autoLocalModel(rs, p, func(string) string { return "" }, func() uint64 { return 32 << 30 }); got != qwen.tag() {
+		t.Errorf("auto-pick = %q, want installed fallback %q", got, qwen.tag())
+	}
+	if want := []string{qwen4Tag, qwen.tag()}; !slices.Equal(*asked, want) {
+		t.Errorf("fit candidates = %v, want %v", *asked, want)
+	}
+}
+
 func TestAutoLocalModelChecksOnlyTheActiveTier(t *testing.T) {
 	stubOllamaHost(t, "linux/amd64", "0.40.17")
 	want := []string{localModelFor("Ripple"), localModelFor("Flash Next")}

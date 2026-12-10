@@ -205,11 +205,22 @@ skinparam noteTextAlignment left
 '   range  non-Chinese                                   Chinese
 '   small  Ripple-65B Preview abliterated (hf.co pull,   Qwen3.8-Flash-Next abliterated v2 (import, GGUF)
 '            Ollama ≥ 0.40.16)
-'   mini   Inkling 2 Mini uncensored    (import, MLX,    Qwen 3.8 27B abliterated (hf.co pull)
+'   mini   Inkling 2 Mini uncensored    (import, MLX,    Qwen 4 35B-A3B abliterated (import, GGUF)
 '            Apple silicon, Ollama ≥ 0.40.17; the GGUF pull waits for Ollama to load inkling2_loop)
 '   nano   Nemotron 3.5 Bolt E4B heretic (hf.co pull)    MiMo-V2.6 Distill Qwen 9B ARA abliterated (hf.co pull)
 '   pico   LFM3 1.7B heretic Q8_0       (hf.co pull)     MiniCPM5 2B heretic Q6_K (hf.co pull)
 '   The exact tags, revisions and digests live in internal/run/model_row.go (localModels).
+'   QWEN 4 MINI FLOOR (2026-12-10): prefer Huihui's pinned UD-IQ1_S build on
+'   Ollama ≥ 0.40.21 with ≥ 32 GiB installed accelerator memory. Qwen 3.8 fills
+'   the same slot otherwise. The 32 GiB floor leaves headroom above the ~22 GB
+'   download. The pinned shards and projector match the publisher's Ollama
+'   registry blobs. The import explicitly selects the registry build's qwen4
+'   renderer and parser. The live fit check evaluates free memory and context.
+'   Headless auto-pick also considers installed Qwen 3.8 if Qwen 4 cannot run.
+'   Upstream: https://huggingface.co/Qwen/Qwen4-35B-A3B
+'   Build: https://ollama.com/huihui_ai/Qwen4-abliterated:35b-a3b-UD-IQ1_S
+'   Runtime: https://github.com/ollama/ollama/releases/tag/v0.40.21
+'   Higher-precision alternative: https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF
 '   pico prefers the larger quants that still fit 6 GiB at 64K (owner): LFM3 Q8_0 needs 3.47 GiB,
 '   MiniCPM5 Q6_K 5.56 GiB (Q8_0 needs 6.13).
 ' SMALL NON-CHINESE (2026-11-21, owner picked "Ripple everywhere" over keeping Nemotron or chaining Inkling):

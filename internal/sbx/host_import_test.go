@@ -24,6 +24,8 @@ type fakeImportHosts struct {
 	created  map[string]map[string]string
 	ranges   []string
 	createOK bool
+	renderer string
+	parser   string
 }
 
 func sum(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
@@ -70,8 +72,10 @@ func newFakeImportHosts(t *testing.T, files map[string][]byte) *fakeImportHosts 
 			w.WriteHeader(http.StatusCreated)
 		case r.URL.Path == "/api/create":
 			var req struct {
-				Model string            `json:"model"`
-				Files map[string]string `json:"files"`
+				Model    string            `json:"model"`
+				Files    map[string]string `json:"files"`
+				Renderer string            `json:"renderer"`
+				Parser   string            `json:"parser"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&req)
 			if !f.createOK {
@@ -79,6 +83,7 @@ func newFakeImportHosts(t *testing.T, files map[string][]byte) *fakeImportHosts 
 				return
 			}
 			f.created[req.Model] = req.Files
+			f.renderer, f.parser = req.Renderer, req.Parser
 			_, _ = w.Write([]byte(`{"status":"writing manifest"}` + "\n" + `{"status":"success"}` + "\n"))
 		case r.URL.Path == "/api/tags":
 			var models []string
@@ -127,12 +132,16 @@ func TestImportDownloadsVerifiesUploadsAndCreates(t *testing.T) {
 	}
 	f := newFakeImportHosts(t, files)
 	imp := testImport(files, "model-00001-of-00002.gguf", "model-00002-of-00002.gguf")
+	imp.Renderer, imp.Parser = "qwen4", "qwen4"
 	got, err := importOllama("proveo/model:q4", imp, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != imp.size() {
 		t.Errorf("imported %d bytes, want %d", got, imp.size())
+	}
+	if f.renderer != imp.Renderer || f.parser != imp.Parser {
+		t.Errorf("create renderer/parser = %q/%q, want %q/%q", f.renderer, f.parser, imp.Renderer, imp.Parser)
 	}
 	want := map[string]string{}
 	for p, b := range files {

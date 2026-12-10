@@ -1081,11 +1081,12 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
   and top non-Chinese for the 2 memory ranges"). Column 3 holds the top
   non-Chinese model and column 4 the top Chinese one:
     small 96–256 GiB, and every larger host: Ripple (Ollama ≥ 0.40.16), then Flash Next from 128 GiB (host-inference.puml FLASH-NEXT FLOOR).
-    mini 24–96 GiB: Inkling (Apple silicon on Ollama ≥ 0.40.17), then Qwen 3.8.
+    mini 24–96 GiB: Inkling (Apple silicon on Ollama ≥ 0.40.17), then Qwen 4
+    (32 GiB and Ollama ≥ 0.40.21). Qwen 3.8 fills the Qwen slot otherwise.
     nano 8–24 GiB: Bolt, then MiMo.
     pico 6–8 GiB: LFM3, then MiniCPM5.
-    A column whose builds no host can serve stays empty. Mini on Linux reads
-    ""API keys | . | . | Qwen 3.8"".
+    A column whose builds no host can serve stays empty. Mini on Linux can read
+    ""API keys | . | . | Qwen 4"". Its local rule shows the 32 GiB floor.
   A typed preset takes its own column's slot, even across tiers.
   ""--local-model qwen3.8:latest"" on a 96 GiB host with Ollama ≥ 0.40.16
   reads ""Ripple | Qwen 3.8"".

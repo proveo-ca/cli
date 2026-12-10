@@ -16,6 +16,8 @@ import (
 	"github.com/proveo-ca/proveo/internal/sbx"
 )
 
+const qwen4Tag = "proveo/qwen4-abliterated:35b-a3b-ud-iq1_s"
+
 var (
 	qwen       = preset("qwen3.8")
 	inkling    = preset("inkling-2-mini")
@@ -25,6 +27,45 @@ var (
 	lfm3       = preset("lfm3")
 	minicpm    = preset("minicpm5")
 )
+
+func TestMiniQwenPresetUsesQwen4WhenCapacityAndOllamaAllow(t *testing.T) {
+	originalMemory := hostAcceleratorMemory
+	t.Cleanup(func() { hostAcceleratorMemory = originalMemory })
+	for _, tc := range []struct {
+		name, platform, version string
+		capacity                uint64
+		want, tag               string
+		underline               string
+	}{
+		{"lower mini", "linux/amd64", "0.40.21", 31, qwen.name, qwen.tag(), "local (0G RAM + 24G VRAM)"},
+		{"older Ollama", "linux/amd64", "0.40.20", 32, qwen.name, qwen.tag(), "local (0G RAM + 24G VRAM)"},
+		{"discrete", "linux/amd64", "0.40.21", 32, "Qwen 4", qwen4Tag, "local (0G RAM + 32G VRAM)"},
+		{"unified", "darwin/arm64", "0.40.21", 32, "Qwen 4", qwen4Tag, "local (32 GB unified)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stubOllamaHost(t, tc.platform, tc.version)
+			hostAcceleratorMemory = func() (uint64, bool) { return tc.capacity << 30, tc.platform == "darwin/arm64" }
+			r, _ := modelRow(hermesImagesMan(), "", tierMini)
+			if got := r.Options[len(r.Options)-1]; got != tc.want {
+				t.Errorf("Chinese mini option = %q, want %q", got, tc.want)
+			}
+			if got := r.ColumnGroups[len(r.ColumnGroups)-1].Label; got != tc.underline {
+				t.Errorf("local underline = %q, want %q", got, tc.underline)
+			}
+			if got := hostTagFor("qwen3.8:latest"); got != tc.tag {
+				t.Errorf("remembered model resolves to %q, want %q", got, tc.tag)
+			}
+			if got := localModelFor(tc.want); got != tc.tag {
+				t.Errorf("selected model resolves to %q, want %q", got, tc.tag)
+			}
+			explicit := Params{LocalModel: "qwen3.8:latest"}
+			explicit.applySource(qwen.name, false)
+			if explicit.LocalModel != "qwen3.8:latest" {
+				t.Errorf("explicit Qwen 3.8 tag changed to %q", explicit.LocalModel)
+			}
+		})
+	}
+}
 
 func names(ms []localModel) []string {
 	out := make([]string, len(ms))
@@ -459,11 +500,11 @@ func TestMiniColumnTwoIsTheInklingImportOnAppleSilicon(t *testing.T) {
 	}{
 		{"darwin/arm64", "0.40.17", []string{"Inkling", "Qwen 3.8"}},
 		{"darwin/arm64", "0.40.17-rc4", []string{"Inkling", "Qwen 3.8"}},
-		{"darwin/arm64", "v0.41.0", []string{"Inkling", "Qwen 3.8"}},
+		{"darwin/arm64", "v0.41.0", []string{"Inkling", "Qwen 4"}},
 		{"darwin/arm64", "0.40.16", []string{"Qwen 3.8"}},
 		{"darwin/arm64", "", []string{"Qwen 3.8"}},
 		{"darwin/arm64", "garbage", []string{"Qwen 3.8"}},
-		{"linux/amd64", "99.0.0", []string{"Qwen 3.8"}},
+		{"linux/amd64", "99.0.0", []string{"Qwen 4"}},
 		{"darwin/amd64", "0.40.17", []string{"Qwen 3.8"}},
 	} {
 		if got := names(lineupFor(tierMini, 512<<30, c.platform, c.version)); !slices.Equal(got, c.want) {
