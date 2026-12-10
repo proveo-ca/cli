@@ -71,6 +71,21 @@ its card gives 69.5 on SWE-bench Verified and 82.3 on prompt IFBench for that pr
 - [Vals TB 4.0 board](https://www.vals.ai/benchmarks/terminal-bench-4) · [Ergo's Vals score discussion](https://huggingface.co/Amazon-FMR/Ergo/discussions/33) · [Ergo community evaluation](https://github.com/devrev/enterprise-bench/issues/180).
 - [Nemotron 3 Ultra NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4) · [Beam Ollama Cloud issue](https://github.com/ollama/ollama/issues/19804).
 
+### Medium non-Chinese selection check (2026-12-10)
+
+Beam remains the chart peer by footprint and benchmark coverage. Its Terminal-Bench 4.0 result is 4.04% on Vals.
+The official Terminal-Bench 4.1 board reports 6.36% with Mini-SWE-agent and reasoning set to none.
+Neither board supplies a Nemotron 3 Ultra result for those versions. The model-card NVFP4 results for
+Terminal-Bench 2.1 favor Beam (78.4% vs. 53.9%), using separate vendor runs. NVIDIA reports 69.5% on
+SWE-bench Verified for Ultra. Vals separately reports 69.00% for Ultra on Verified and 50.94% on TB 2.1.
+These results leave the head-to-head ranking unresolved for modern terminal tasks.
+
+Mistral Large 3 also fits medium (403.14 GB NVFP4, Apache-2.0). Artificial Analysis reports 0% on TB 4.0
+for its evaluated build. Mistral Large 4's official NVFP4 checkpoint is 610.04 GB and falls in large.
+
+- [Official TB 4.1 board](https://www.tbench.ai/leaderboard) · [Beam result discussion](https://huggingface.co/reflection/Beam-1.0-501B-A23B/discussions/25) · [Vals SWE-bench Verified](https://www.vals.ai/benchmarks/swebench) · [Vals TB 2.1](https://www.vals.ai/benchmarks/terminal-bench-2-1).
+- [Mistral Large 3 NVFP4](https://huggingface.co/mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4) · [Artificial Analysis](https://artificialanalysis.ai/models/mistral-large-3) · [Mistral Large 4 NVFP4](https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B-NVFP4).
+
 ### GLM-5.4 weight and benchmark check (2026-12-10)
 
 Vals publishes results for `zai/glm-5.4`. On its Terminal-Bench 4.0 board, both GLM releases use Mini-SWE-agent.
