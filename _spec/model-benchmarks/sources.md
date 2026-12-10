@@ -71,6 +71,30 @@ its card gives 69.5 on SWE-bench Verified and 82.3 on prompt IFBench for that pr
 - [Vals TB 4.0 board](https://www.vals.ai/benchmarks/terminal-bench-4) · [Ergo's Vals score discussion](https://huggingface.co/Amazon-FMR/Ergo/discussions/33) · [Ergo community evaluation](https://github.com/devrev/enterprise-bench/issues/180).
 - [Nemotron 3 Ultra NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4) · [Beam Ollama Cloud issue](https://github.com/ollama/ollama/issues/19804).
 
+### GLM-5.4 weight and benchmark check (2026-12-10)
+
+Vals publishes results for `zai/glm-5.4`. On its Terminal-Bench 4.0 board, both GLM releases use Mini-SWE-agent.
+
+| Vals board | GLM-5.3 | GLM-5.4 |
+|---|---:|---:|
+| Terminal-Bench 4.0 | 38.89% | 41.92% |
+| Vals Index | 58.40 | 56.17 |
+
+The Terminal-Bench gain is 3.03 points. Vals reports standard errors of 5.12 and 4.90 points, respectively.
+The checked SWE-bench Verified and GPQA Diamond boards have GLM-5.3 scores and no GLM-5.4 row.
+
+Vals labels GLM-5.4 open-weight on its model page. Z.ai documents the API and Coding Plan without linking a
+checkpoint. The official Hugging Face catalog returned no matching public model, the ModelScope model lookup
+returned no record, and Ollama lists the cloud tag. Artificial Analysis categorizes GLM-5.4 as proprietary.
+The similarly named Hugging Face results are GLM-5.3 derivatives or independently trained models. Searches for
+abliterated, uncensored, and GGUF releases returned no GLM-5.4 artifacts with verifiable provenance.
+GLM-5.3 remains the medium open-weight peer. The GLM-5.4 figures above record the weight-release watch separately
+from the chart comparisons.
+
+- [Vals model profile](https://www.vals.ai/models/zai_glm-5.4) · [Terminal-Bench 4.0](https://www.vals.ai/benchmarks/terminal-bench-4) · [Vals Index](https://www.vals.ai/benchmarks/vals_index).
+- [Z.ai model documentation](https://docs.z.ai/guides/llm/glm-5.4) · [Z.ai Hugging Face catalog](https://huggingface.co/zai-org/models) · [ModelScope catalog](https://modelscope.cn/organization/ZhipuAI).
+- [Ollama tags](https://ollama.com/library/glm-5.4/tags) · [Artificial Analysis model profile](https://artificialanalysis.ai/models/glm-5-4) · [Hosted-runtime tracker](https://github.com/strands-agents/harness-sdk/issues/6759).
+
 ## Colour legend
 
 | Colour | Range | Hex |
