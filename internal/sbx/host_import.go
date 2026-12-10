@@ -21,8 +21,9 @@ import (
 
 // Import is a Hugging Face model the host's Ollama builds with /api/create when no pull serves it.
 type Import struct {
-	Repo, Revision string
-	Files          []ImportFile
+	Repo, Revision   string
+	Renderer, Parser string
+	Files            []ImportFile
 }
 
 // ImportFile is one file of the pinned revision; SHA256 is its LFS digest, "" for a small file.
@@ -96,7 +97,7 @@ func importOllama(model string, imp Import, p *ui.Printer) (uint64, error) {
 		}
 		digests[f.Path] = "sha256:" + sum
 	}
-	if err := createFromFiles(model, digests, p); err != nil {
+	if err := imp.createFromFiles(model, digests, p); err != nil {
 		return 0, fmt.Errorf("ollama create %s: %w", model, err)
 	}
 	_ = os.RemoveAll(dir)
@@ -227,8 +228,15 @@ func pushBlob(path, sum string) error {
 }
 
 // createFromFiles asks the host's Ollama to create model from uploaded blobs named by their repo paths.
-func createFromFiles(model string, digests map[string]string, p *ui.Printer) error {
-	body, _ := json.Marshal(map[string]any{"model": model, "files": digests, "stream": true})
+func (imp Import) createFromFiles(model string, digests map[string]string, p *ui.Printer) error {
+	request := map[string]any{"model": model, "files": digests, "stream": true}
+	if imp.Renderer != "" {
+		request["renderer"] = imp.Renderer
+	}
+	if imp.Parser != "" {
+		request["parser"] = imp.Parser
+	}
+	body, _ := json.Marshal(request)
 	resp, err := http.Post(hostOllamaURL+"/api/create", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return err

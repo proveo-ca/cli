@@ -99,6 +99,12 @@ var localModels = []localModel{
 		builds:  map[string]string{"darwin/arm64": "MLX"},
 		floors:  map[string]string{"darwin/arm64": "0.40.17", "": ollamaUnreleased},
 		imports: map[string]sbx.Import{"darwin/arm64": importInklingUncensored}, tier: tierMini, column: 2},
+	{name: "Qwen 4", repo: "qwen4", short: "qwen4", size: "35B-A3B",
+		lead: "Qwen4-35B-A3B abliterated (huihui), UD-IQ1_S", released: "2026-12-04", abliterated: true,
+		tags:    map[string]string{"": "proveo/qwen4-abliterated:35b-a3b-ud-iq1_s"},
+		builds:  map[string]string{"": "GGUF"},
+		floors:  map[string]string{"": "0.40.21"},
+		imports: map[string]sbx.Import{"": importQwen4Abliterated}, tier: tierMini, column: 3, minGiB: 32},
 	{name: "Qwen 3.8", repo: "qwen3.8", short: "qwen3.8", size: "27B",
 		lead: "Qwen 3.8 27B abliterated (huihui)", released: "2026-08-05", abliterated: true,
 		tags:   map[string]string{"": "hf.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF:Q4_K_M"},
@@ -123,6 +129,15 @@ var localModels = []localModel{
 
 // Pinned Hugging Face imports: a revision and each large file's LFS sha256.
 var (
+	importQwen4Abliterated = sbx.Import{Repo: "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
+		Revision: "4aded338580c9fde0c4c6521833733d39cb7cbaf", Renderer: "qwen4", Parser: "qwen4", Files: []sbx.ImportFile{
+			{Path: "unsloth/UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+				SHA256: "a399211a4d6a78f8e08c3d59be913396cda735336e53cc5d9b3dc0c17f46947d", Size: 9752076384},
+			{Path: "unsloth/UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+				SHA256: "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", Size: 11520258240},
+			{Path: "unsloth/mmproj-BF16.gguf",
+				SHA256: "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e", Size: 902822144},
+		}}
 	importFlashNextAbliterated = sbx.Import{Repo: "huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF",
 		Revision: "cbc7fba13f1939ac3fa42b18d77ccf43847d74ef", Files: []sbx.ImportFile{
 			{Path: "unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
@@ -221,23 +236,33 @@ func ollamaRelease(version string) ([]int, bool) {
 // and a host of capacity bytes holds.
 // SPEC: _spec/internal/sbx/host-inference.puml (FLASH-NEXT FLOOR)
 func lineupFor(tier int, capacity uint64, platform, version string) []localModel {
-	var out []localModel
 	taken := map[int]bool{}
-	for _, m := range localModels {
-		if m.tier != tier || taken[m.column] || !m.servedBy(platform, version) || capacity < m.minGiB<<30 {
-			continue
+	return slices.DeleteFunc(eligibleLocalModels(tier, capacity, platform, version), func(m localModel) bool {
+		if taken[m.column] {
+			return true
 		}
 		taken[m.column] = true
+		return false
+	})
+}
+
+func eligibleLocalModels(tier int, capacity uint64, platform, version string) []localModel {
+	var out []localModel
+	for _, m := range localModels {
+		if m.tier != tier || !m.servedBy(platform, version) || capacity < m.minGiB<<30 {
+			continue
+		}
 		out = append(out, m)
 	}
 	return out
 }
 
-// hostCapacity is the host's accelerator memory, read once per process.
-var hostCapacity = sync.OnceValue(sbx.HostAcceleratorCapacity)
+// hostAcceleratorMemory is the host's accelerator memory, read once per process.
+var hostAcceleratorMemory = sync.OnceValues(sbx.HostAcceleratorMemory)
 
 func lineup(tier int) []localModel {
-	return lineupFor(tier, hostCapacity(), ollamaPlatform(), hostOllamaVersion())
+	capacity, _ := hostAcceleratorMemory()
+	return lineupFor(tier, capacity, ollamaPlatform(), hostOllamaVersion())
 }
 
 // preferred lists every preset, the ones this host's lineups serve first, so a label two builds share names the served one.
@@ -384,18 +409,30 @@ func modelColumn(opt string) int {
 
 // localPicks is the row's local options, at most one per column: tag's preset takes its column's slot,
 // an unlisted tag replaces the lineup.
-func localPicks(tag string, tier int) []string {
+func localPicks(tag string, tier int) ([]string, string) {
 	offered := lineup(tier)
-	if tag == "" {
-		return labels(offered)
-	}
-	for _, m := range localModels {
-		if m.owns(tag) {
-			kept := slices.DeleteFunc(offered, func(o localModel) bool { return o.column == m.column })
-			return append(labels(kept), m.label())
+	if tag != "" {
+		i := slices.IndexFunc(localModels, func(m localModel) bool { return m.owns(tag) })
+		if i < 0 {
+			return []string{tag}, "local"
 		}
+		m := localModels[i]
+		offered = slices.DeleteFunc(offered, func(o localModel) bool { return o.column == m.column })
+		offered = append(offered, m)
 	}
-	return []string{tag}
+	var need uint64
+	for _, m := range offered {
+		need = max(need, uint64(m.tier), m.minGiB)
+	}
+	if need == 0 {
+		return labels(offered), "local"
+	}
+	capacity, unified := hostAcceleratorMemory()
+	if unified {
+		return labels(offered), fmt.Sprintf("local (%d GB unified)", need)
+	}
+	vram := min(need, capacity>>30)
+	return labels(offered), fmt.Sprintf("local (%dG RAM + %dG VRAM)", need-vram, vram)
 }
 
 func labels(ms []localModel) []string {
@@ -411,9 +448,10 @@ func modelRow(man manifest.Manifest, localModel string, tier int) (choiceui.Row,
 	if !acceptsLocalModel(man.Name) {
 		return choiceui.Row{}, false
 	}
-	r := axisRow(rowModel, append([]string{modelAPIKeys}, localPicks(localModel, tier)...), nil, modelLabelFor(localModel))
+	picks, localGroup := localPicks(localModel, tier)
+	r := axisRow(rowModel, append([]string{modelAPIKeys}, picks...), nil, modelLabelFor(localModel))
 	r.Help = modelHelp(localModel)
-	sortModelRow(&r, tier)
+	sortModelRow(&r, localGroup)
 	return r, true
 }
 
@@ -497,7 +535,7 @@ func sourceRow(man manifest.Manifest, auth choiceui.Row, hasAuth bool, localMode
 	renameOption(&r, credentials.AuthUsage, modelAPIKeys)
 	renameOption(&r, credentials.AuthSubscription, modelPlan)
 	if !hasLocal {
-		sortModelRow(&r, tier)
+		sortModelRow(&r, "")
 		return r, true
 	}
 	if r.Help == nil {
@@ -519,12 +557,12 @@ func sourceRow(man manifest.Manifest, auth choiceui.Row, hasAuth bool, localMode
 			r.Selected = i
 		}
 	}
-	sortModelRow(&r, tier)
+	sortModelRow(&r, local.ColumnGroups[len(local.ColumnGroups)-1].Label)
 	return r, true
 }
 
 // sortModelRow orders options by column, carrying each option's gate with it.
-func sortModelRow(r *choiceui.Row, tier int) {
+func sortModelRow(r *choiceui.Row, localGroup string) {
 	chosen := ""
 	if r.Selected >= 0 && r.Selected < len(r.Options) {
 		chosen = r.Options[r.Selected]
@@ -549,10 +587,10 @@ func sortModelRow(r *choiceui.Row, tier int) {
 	if i := slices.Index(r.Options, chosen); i >= 0 {
 		r.Selected = i
 	}
-	pinModelCols(r, tier)
+	pinModelCols(r, localGroup)
 }
 
-func pinModelCols(r *choiceui.Row, tier int) {
+func pinModelCols(r *choiceui.Row, localGroup string) {
 	r.Cols = make([]int, len(r.Options))
 	for i, opt := range r.Options {
 		r.Cols[i] = modelColumn(opt)
@@ -565,16 +603,11 @@ func pinModelCols(r *choiceui.Row, tier int) {
 		r.ColumnGroups = append(r.ColumnGroups, choiceui.ColumnGroup{Label: "cloud", First: first, Last: min(last, 1)})
 	}
 	if last >= 2 {
-		label := "local"
-		switch {
-		case tier > 0 && ollamaPlatform() == "darwin/arm64":
-			label = fmt.Sprintf("local (%d GB unified)", tier)
-		case tier == tierSmall:
-			label = "local (96 GB VRAM tier)"
-		case tier == tierMini:
-			label = "local (needs 24 GB VRAM)"
+		first = max(first, 2)
+		if localGroup != "local" {
+			first, last = 2, 3
 		}
-		r.ColumnGroups = append(r.ColumnGroups, choiceui.ColumnGroup{Label: label, First: max(first, 2), Last: last})
+		r.ColumnGroups = append(r.ColumnGroups, choiceui.ColumnGroup{Label: localGroup, First: first, Last: last})
 	}
 }
 

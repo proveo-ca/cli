@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -57,17 +57,33 @@ func TestTheRunFormDrawsOnTheTerminalWhenStdoutIsRedirected(t *testing.T) {
 			t.Errorf("the form lacks %q\n%s", want, tail(screen, 45))
 		}
 	}
-	models, group := "", ""
-	switch capacity := sbx.HostAcceleratorCapacity(); {
+	models, need := "", 0
+	capacity, unified := sbx.HostAcceleratorMemory()
+	switch {
+	case capacity >= 128<<30:
+		models, need = "[^\n]*Flash Next", 128
 	case capacity >= 96<<30:
-		models, group = "[^\n]*Nemotron[^\n]*Flash Next", "local (96 GB VRAM tier)"
-		if runtime.GOOS == "darwin" {
-			group = "local (96 GB unified)"
+		if strings.Contains(screen, "Ripple") {
+			models, need = "[^\n]*Ripple", 96
 		}
 	case capacity >= 24<<30:
-		models, group = "[^\n]*Qwen 3.8", "local (needs 24 GB VRAM)"
-		if runtime.GOOS == "darwin" {
-			group = "local (24 GB unified)"
+		models, need = "[^\n]*Qwen 3\\.8", 24
+		var major, minor, patch int
+		version := strings.TrimPrefix(sbx.HostOllamaVersion(), "v")
+		if fields, _ := fmt.Sscanf(version, "%d.%d.%d", &major, &minor, &patch); capacity >= 32<<30 && fields == 3 &&
+			slices.Compare([]int{major, minor, patch}, []int{0, 40, 21}) >= 0 {
+			models, need = "[^\n]*Qwen 4", 32
+		}
+	case capacity >= 8<<30:
+		models, need = "[^\n]*Bolt[^\n]*MiMo", 8
+	case capacity >= 6<<30:
+		models, need = "[^\n]*LFM3[^\n]*MiniCPM5", 6
+	}
+	group := ""
+	if need > 0 {
+		group = fmt.Sprintf("local (0G RAM + %dG VRAM)", need)
+		if unified {
+			group = fmt.Sprintf("local (%d GB unified)", need)
 		}
 	}
 	modelLayout := regexp.MustCompile(`credentials[^\n]*API keys[^\n]*OAuth[^\n]*\n[^\n]*model[^\n]*API keys[^\n]*plan` +

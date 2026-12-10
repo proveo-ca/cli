@@ -169,8 +169,11 @@ skinparam noteTextAlignment left
 ' Retain pending leases across unknown inventory and through settling.
 ' Reconcile charges on restart and resample before reusing freed headroom.
 ' Keep CPU and system RAM as telemetry. Show discrete VRAM separately and
-' count unified memory once. Show one segment per 2 CPU cores, 8 GiB RAM
-' and 64 GiB disk, with occupied capacity and muted totals.
+' count unified memory once. Order the capacity row CPU, RAM, VRAM, Disk.
+' Show one segment per 2 CPU cores, 8 GiB RAM and 64 GiB disk, with occupied
+' capacity and muted totals. Show installed VRAM in muted rectangles of
+' 8 GiB each, rounding a partial segment up. Keep the total when meters
+' drop to fit the terminal and omit the VRAM field on hosts without it.
 ' Show a wait reason for stale, unreadable or insufficient disk and for
 ' unmet dependencies. Pick the oldest ready item that fits. Do not promise
 ' dispatch times. Keep deadlines for job budgets and sample freshness.

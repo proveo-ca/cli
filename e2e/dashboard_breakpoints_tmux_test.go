@@ -9,6 +9,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -94,6 +96,11 @@ esac
 `), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	if runtime.GOOS == "linux" {
+		if err := os.WriteFile(filepath.Join(tools, "nvidia-smi"), []byte("#!/bin/sh\nprintf '24576\\n'\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	tmux := dashboardTmux(t)
 	sess := schedule.NewTmux("dashboard-sizes", tmux)
@@ -160,6 +167,7 @@ esac
 			return ""
 		}
 	}
+	vramRow := regexp.MustCompile(`Host capacity[^\n]*RAM[^\n]*VRAM ▮▮▮ 24 GiB[^\n]*Disk`)
 
 	for _, c := range []struct {
 		w, h int
@@ -197,6 +205,9 @@ esac
 				ok = func(lines []string) string {
 					if why := split(c.w)(lines); why != "" {
 						return why
+					}
+					if c.w == 160 && runtime.GOOS == "linux" && !vramRow.MatchString(strings.Join(lines, "\n")) {
+						return "expected the host capacity row to show three VRAM rectangles between RAM and Disk"
 					}
 					return has("Persist instance history", "Ready for review", "Ctrl+C quit")(lines)
 				}

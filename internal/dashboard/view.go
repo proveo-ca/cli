@@ -196,19 +196,25 @@ func (m *dashModel) capacity(w int) string {
 	if reserved := m.data.Reserved; reserved > 0 && c.Disk > 0 {
 		disk += fmt.Sprintf(", %.0f reserved", float64(reserved)/(1<<30))
 	}
-	vram := ""
+	vram, vramMeter := "", ""
 	if c.VRAM > 0 {
-		vram = "   VRAM " + muted.Render(formatGiB(c.VRAM))
+		const unit = 8 << 30
+		cells := 1 + (c.VRAM-1)/unit
+		total := muted.Render(formatGiB(c.VRAM))
+		meter := muted.Render(strings.Repeat("▮", int(min(cells, uint64(max(w, 0))))))
+		vram = "   VRAM " + total
+		vramMeter = "   VRAM " + meter + " " + total
 	}
 	full := hint("c", "Host capacity") + "   " +
 		"CPU " + maybeMeter(c.CPUUsage, uint64(c.BusyCores), uint64(c.Cores), 2) + " " + muted.Render(cpu) + "   " +
-		"RAM " + maybeMeter(c.RAMUsage, ramUsed, c.RAM, 8<<30) + " " + muted.Render(ram) + "   " +
-		"Disk " + diskMeter(diskUsed, m.data.Reserved, c.Disk, 64<<30) + " " + muted.Render(disk) + vram
-	bare := hint("c", "Host capacity") + "   CPU " + muted.Render(cpu) + "   RAM " + muted.Render(ram) + "   Disk " + muted.Render(disk)
+		"RAM " + maybeMeter(c.RAMUsage, ramUsed, c.RAM, 8<<30) + " " + muted.Render(ram) + vramMeter + "   " +
+		"Disk " + diskMeter(diskUsed, m.data.Reserved, c.Disk, 64<<30) + " " + muted.Render(disk)
+	bare := hint("c", "Host capacity") + "   CPU " + muted.Render(cpu) + "   RAM " + muted.Render(ram)
+	bareDisk := "   Disk " + muted.Render(disk)
 	tight := brand.Render("c") + " CPU " + muted.Render(cpu) + "  RAM " + muted.Render(ram) + "  Disk " + muted.Render(disk)
 	compact := func(s string) string { return strings.NewReplacer(" / ", "/", " GiB", "G", " cores", "c").Replace(s) }
 	least := brand.Render("c") + " CPU " + muted.Render(compact(cpu)) + " RAM " + muted.Render(compact(ram)) + " Disk " + muted.Render(compact(disk))
-	for _, line := range []string{full, bare, tight} {
+	for _, line := range []string{full, bare + vram + bareDisk, bare + bareDisk, tight} {
 		if ansi.StringWidth(line) <= w {
 			return line
 		}

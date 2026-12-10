@@ -20,7 +20,7 @@ func autoLocalModel(rs *Spec, p *Params, getenv func(string) string, capacity fu
 	}
 	var tags []string
 	c := capacity()
-	for _, m := range lineupFor(modelTier(c), c, ollamaPlatform(), hostOllamaVersion()) {
+	for _, m := range eligibleLocalModels(modelTier(c), c, ollamaPlatform(), hostOllamaVersion()) {
 		tags = append(tags, m.tag())
 	}
 	if len(tags) == 0 {

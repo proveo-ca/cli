@@ -2,7 +2,7 @@
 config:
   xyChart:
     width: 980
-    height: 720
+    height: 840
   themeVariables:
     xyChart:
       plotColorPalette: "#8b5cf6, #0a84ff, #06b6d4, #22c55e, #eab308, #ef4444, #ffffff"
@@ -12,7 +12,7 @@ config:
 %% then picked "GPQA Diamond". It had the widest coverage of the candidates checked: 8/12 with one variant (Diamond),
 %% against τ²-bench 4/12, BrowseComp 4/12 and HLE ~5/12 (its cards mix no-tools, with-tools and Diamond-only runs).
 %% Not agentic: it measures graduate-level science reasoning, and frontier models crowd 88–96%.
-%% ALL SELECTIONS (2026-11-30): the 12 bars match terminal-bench-4.mermaid; a model with no score draws a 0 bar.
+%% The models follow terminal-bench-4.mermaid; a model with no score draws a 0 bar.
 %% FLAGS (2026-11-30): 🇺🇸 Liquid AI, NVIDIA, Thinking Machines, Ricursive, Google, Anthropic ·
 %% 🇨🇳 OpenBMB, Xiaomi, Alibaba, Z.ai, Moonshot.
 %% Each bar shows Vals' score where Vals runs the model (V), else its own card's, else another vendor's card (†).
@@ -38,21 +38,25 @@ config:
 %%   Claude Opus 5.5 †: card · https://huggingface.co/moonshotai/Kimi-K3.1-Pro (Moonshot's run)
 %%   Kimi K3.1 Pro: card · https://huggingface.co/moonshotai/Kimi-K3.1-Pro
 %% Sources: _spec/model-benchmarks/sources.md · ranges: _spec/model-ranges.md
+%% 2026-12-10: Qwen 4 is the current mini preset. Earlier Qwen 3.8 scores describe the fallback.
+%% 2026-12-10: two open-weight models per range plus Gemini 4 Hydrogen and Claude Opus 5.5 as closed references.
+%% Inkling 2 Small and Ergo sources: _spec/model-benchmarks/sources.md (Medium and large open-weight peers).
+%% Inkling 2 Small: Thinking Machines model card · https://thinkingmachines.ai/model-card/inkling-2-small/
 xychart-beta horizontal
   title "GPQA Diamond % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 3.8 27B · 88.89 V", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium · 🇺🇸 Gemini 4 Hydrogen · no data", "medium · 🇨🇳 GLM-5.3 · 88.13 V", "large · 🇺🇸 Claude Opus 5.5 · 93.9 †", "large · 🇨🇳 Kimi K3.1 Pro · 94.2"]
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium · 🇺🇸 Inkling 2 Small · 93.0", "medium · 🇨🇳 GLM-5.3 · 88.13 V", "medium ref · 🇺🇸 Gemini 4 Hydrogen · no data", "large · 🇺🇸 Amazon Ergo 1.0 · no data", "large · 🇨🇳 Kimi K3.1 Pro · 94.2", "large ref · 🇺🇸 Claude Opus 5.5 · 93.9 †"]
   y-axis "score" 0 --> 100
   %% pico
-  bar [63.37, 70.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [63.37, 70.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% nano
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mini
-  bar [0, 0, 0, 0, 0, 88.89, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% small
-  bar [0, 0, 0, 0, 0, 0, 85.2, 91.7, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 85.2, 91.7, 0, 0, 0, 0, 0, 0]
   %% medium
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 88.13, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 93, 88.13, 0, 0, 0, 0]
   %% large
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 93.9, 94.2]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 94.2, 93.9]
   %% mask: zero bars still draw at a minimum width; this background-coloured series hides them
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

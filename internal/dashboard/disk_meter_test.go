@@ -46,3 +46,24 @@ func TestTheCapacityRowNamesTheReservedDisk(t *testing.T) {
 		t.Errorf("capacity row = %q; nothing reserved names no reserve", got)
 	}
 }
+
+func TestCapacityShowsVRAMBetweenRAMAndDisk(t *testing.T) {
+	const g = uint64(1 << 30)
+	m := &dashModel{}
+	m.data.Capacity.Cores = 8
+	m.data.Capacity.RAM = 32 * g
+	m.data.Capacity.Disk = 128 * g
+	m.data.Capacity.VRAM = 24 * g
+	wide := ansi.Strip(m.capacity(200))
+	if !strings.Contains(wide, "RAM — 32 GiB   VRAM ▮▮▮ 24 GiB   Disk") {
+		t.Errorf("wide capacity row = %q", wide)
+	}
+	compact := ansi.Strip(m.capacity(80))
+	if !strings.Contains(compact, "RAM 32 GiB   VRAM 24 GiB   Disk") {
+		t.Errorf("compact capacity row = %q", compact)
+	}
+	m.data.Capacity.VRAM = 0
+	if got := ansi.Strip(m.capacity(200)); strings.Contains(got, "VRAM") {
+		t.Errorf("capacity row without discrete VRAM = %q", got)
+	}
+}

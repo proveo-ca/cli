@@ -133,8 +133,8 @@ func writeAPU(t *testing.T, vram, gtt, target uint64) (drm, kfd string) {
 func TestAnNVIDIAGPUWithoutItsOwnMemoryCountsMemTotal(t *testing.T) {
 	stubLinuxProbes(t, 0, false, t.TempDir(), writeMemInfo(t, 119, 100))
 	stubIntegratedProbes(t, "[N/A]\n", nil, t.TempDir(), false)
-	if got := capacityFor("linux", "arm64"); got != 119<<30 {
-		t.Errorf("GB10 capacity = %s, want MemTotal 119.0 GiB", GiB(got))
+	if got, unified := acceleratorMemoryFor("linux", "arm64"); got != 119<<30 || !unified {
+		t.Errorf("GB10 capacity = %s, unified = %v, want 119.0 GiB unified", GiB(got), unified)
 	}
 	mem, ok := memoryFor("linux", "arm64")
 	if !ok || mem.Pool != poolUnified || mem.Free != 100<<30 {
@@ -147,10 +147,10 @@ func TestAJetsonCountsMemTotal(t *testing.T) {
 	if err := os.WriteFile(tegraReleasePath, []byte("# R36 (release), REVISION: 4.3\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := capacityFor("linux", "arm64"); got != 61<<30 {
-		t.Errorf("Jetson capacity = %s, want MemTotal 61.0 GiB", GiB(got))
+	if got, unified := acceleratorMemoryFor("linux", "arm64"); got != 61<<30 || !unified {
+		t.Errorf("Jetson capacity = %s, unified = %v, want 61.0 GiB unified", GiB(got), unified)
 	}
-	if got := capacityFor("linux", "amd64"); got != 0 {
+	if got, _ := acceleratorMemoryFor("linux", "amd64"); got != 0 {
 		t.Errorf("an amd64 host with a stray Tegra marker = %s, want 0", GiB(got))
 	}
 }
@@ -170,8 +170,8 @@ func TestStrixHaloCountsWhatOllamaLoadsOntoIt(t *testing.T) {
 		if _, _, ok := amdVRAM(drm); ok {
 			t.Errorf("%s: a gfx1151 APU must not count as discrete VRAM", c.name)
 		}
-		if got := capacityFor("linux", "amd64"); got != c.want {
-			t.Errorf("%s: capacity = %s, want %s", c.name, GiB(got), GiB(c.want))
+		if got, unified := acceleratorMemoryFor("linux", "amd64"); got != c.want || !unified {
+			t.Errorf("%s: capacity = %s, unified = %v, want %s unified", c.name, GiB(got), unified, GiB(c.want))
 		}
 		if mem, _ := memoryFor("linux", "amd64"); mem.Pool != poolUnified {
 			t.Errorf("%s: pool = %q, want unified memory", c.name, mem.Pool)
@@ -201,8 +201,8 @@ func TestOtherIntegratedGPUsCountOnlyWhenOptedIn(t *testing.T) {
 	} {
 		stubLinuxProbes(t, 0, false, c.drm, writeMemInfo(t, 64, 60))
 		stubIntegratedProbes(t, "", errors.New("no nvidia-smi"), kfd, c.optIn)
-		if got := capacityFor("linux", "amd64"); got != c.want {
-			t.Errorf("%s: capacity = %s, want %s", c.name, GiB(got), GiB(c.want))
+		if got, unified := acceleratorMemoryFor("linux", "amd64"); got != c.want || unified != c.optIn {
+			t.Errorf("%s: capacity = %s, unified = %v, want %s, unified = %v", c.name, GiB(got), unified, GiB(c.want), c.optIn)
 		}
 	}
 }
@@ -289,12 +289,12 @@ func TestNoFitErrorNamesWhatLoadingAnywayCosts(t *testing.T) {
 
 func TestOnlyAppleSiliconCountsUnifiedMemoryAsAcceleratorCapacity(t *testing.T) {
 	for _, p := range [][2]string{{"darwin", "amd64"}, {"windows", "amd64"}, {"windows", "arm64"}, {"freebsd", "amd64"}} {
-		if got := capacityFor(p[0], p[1]); got != 0 {
+		if got, _ := acceleratorMemoryFor(p[0], p[1]); got != 0 {
 			t.Errorf("%s/%s capacity = %d, want 0: no unified memory or discrete VRAM proveo can read", p[0], p[1], got)
 		}
 	}
 	if runtime.GOOS == "darwin" && runtime.GOARCH == "arm64" {
-		if got := capacityFor("darwin", "arm64"); got == 0 {
+		if got, unified := acceleratorMemoryFor("darwin", "arm64"); got == 0 || !unified {
 			t.Error("Apple silicon must report its unified memory")
 		}
 	}
