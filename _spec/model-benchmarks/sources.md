@@ -7,7 +7,7 @@ The exact abliterated preset builds have no scores in these charts.
 ## Qwen 4 and the small preset (2026-12-10)
 
 Keep Qwen3.8-Flash-Next in small. Qwen's public Qwen 4 collection lists 35B-A3B and its FP8 checkpoint.
-Qwen 4 Max remains a closed benchmark reference. The 35B model already serves eligible mini hosts.
+The 35B model already serves eligible mini hosts.
 
 | Benchmark | Qwen4-35B-A3B | Qwen3.8-Flash-Next | Qwen 4 change | Source |
 |---|---:|---:|---:|---|
@@ -20,7 +20,6 @@ Qwen 4 Max remains a closed benchmark reference. The 35B model already serves el
 - Open checkpoints: [Qwen 4 collection](https://huggingface.co/collections/Qwen/qwen4) · [Flash Next card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next).
 - Paired model-card results: [Qwen 4 35B-A3B benchmark figure](https://qianwen-res.oss-cn-beijing.aliyuncs.com/qwen4-35ba3b/score.png).
 - Independent agentic results: [Qwen 4 35B-A3B on Artificial Analysis](https://artificialanalysis.ai/models/qwen4-35b-a3b) · [Flash Next on Artificial Analysis](https://artificialanalysis.ai/models/qwen3-8-flash-next).
-- Closed comparison: [Qwen 4 Max announcement](https://www.alibabacloud.com/press-room/alibaba-unveils-qwen4-max) · [Artificial Analysis](https://artificialanalysis.ai/models/qwen4-max) (TB 4.1 47.47%, FrontierCode-AA 2.0 26.45%).
 - Community follow-up: [request for a Qwen 4 Flash Next release](https://huggingface.co/Qwen/Qwen4-35B-A3B/discussions/138) · [local NVFP4 run](https://huggingface.co/Qwen/Qwen4-35B-A3B/discussions/140) (IFBench 46.2% and GPQA Diamond 84.6% with thinking on, different from Proveo's build).
 - Runtime tracker: [Ollama Qwen 4 placement report](https://github.com/ollama/ollama/issues/20187), for offload and latency.
 
@@ -30,6 +29,47 @@ and GPQA Diamond under the charts' base-model sourcing rules.
 Qwen's figure labels the 86.9 result as GPQA without naming a split.
 Qwen 3.8 27B remains the mini fallback. Its historical scores are TB 4.0 5.6 †, SWE-bench Verified 86.0 V,
 IFBench 79.5, and GPQA Diamond 88.89 V.
+
+## Upper-small shortlist (2026-12-10)
+
+GLM-5.3-Flash is the strongest candidate here for a terminal-first trial near the top of small. Its MIT-licensed
+base has 320B total and 18B active parameters. Huihui's abliterated UD-IQ4_XS shards total 156.82 GB (146.05 GiB).
+A community Ollama listing reports a local tool call with a different GLM-5.3-Flash quant. [Unverified] The exact
+Huihui build still needs a local Ollama import, tool-call smoke test, and 64K context fit check.
+
+| Model | Terminal-Bench 4.1 (AA) | FrontierCode-AA 2.0 (AA) | NVIDIA's TB 4.0 offline | NVIDIA's SWE-bench Verified |
+|---|---:|---:|---:|---:|
+| GLM-5.3-Flash | 32.83% | 17.20% | 15.15% | 79.10% |
+| Qwen3.8-Flash-Next | 24.24% | 27.14% | 20.71% | 78.70% |
+
+MiMo-V2.6-Flash-RL (309B/15B, MIT) is another upper-small candidate. Its abliterated MXFP4 files total 167.37 GB
+(155.87 GiB). Xiaomi reports 28.8% on TB 4.0. That run has its own harness. MiniMax M3.1 Flash (428B/23B,
+community license) also has a 249.40 GB UD-Q4_K_XL release, close to the upper boundary before adding runtime memory.
+On AA it scores 25.76% on TB 4.1 and 20.82% on FrontierCode-AA 2.0.
+
+- [GLM-5.3-Flash weights](https://huggingface.co/zai-org/GLM-5.3-Flash) · [Huihui GGUFs](https://huggingface.co/huihui-ai/Huihui-GLM-5.3-Flash-abliterated-GGUF) · [community Ollama report](https://ollama.com/frob/glm-5.3-flash).
+- [Artificial Analysis GLM run](https://artificialanalysis.ai/models/glm-5-3-flash) · [Artificial Analysis Flash Next run](https://artificialanalysis.ai/models/qwen3-8-flash-next) · [NVIDIA comparison](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16).
+- [MiMo base and benchmarks](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL) · [MiMo abliterated shards](https://huggingface.co/MorinoNushi/MiMo-V2.6-Flash-RL-Uncensored-Heretic-GGUF) · [MiniMax GGUFs](https://huggingface.co/unsloth/MiniMax-M3.1-Flash-GGUF) · [MiniMax scores](https://artificialanalysis.ai/models/minimax-m3-1-flash).
+
+## Medium and large open-weight peers (2026-12-10)
+
+These are benchmark peers by checkpoint footprint. The closed references are Gemini 4 Hydrogen in medium and
+Claude Opus 5.5 in large.
+
+| Range | Open-weight peer | Checkpoint | TB 4.0 on Vals | Source |
+|---|---|---|---:|---|
+| medium 🇺🇸 | Reflection Beam 1.0 (501B/23B) | 293.63 GB NVFP4, Apache-2.0 | 4.04% | [NVFP4 card and files](https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4) |
+| medium 🇨🇳 | GLM-5.3 (744B) | ~420 GB at ~4.5 bits [Inference] | 38.89% | [Model card](https://huggingface.co/zai-org/GLM-5.3) |
+| large 🇺🇸 | Amazon Ergo 1.0 (1.1T/55B) | 626.06 GB MXFP4, Amazon Ergo Open-Weights License | 42.93% | [Card and checkpoint files](https://huggingface.co/Amazon-FMR/Ergo) |
+| large 🇨🇳 | Kimi K3.1 Pro (2.78T/104B) | 1,561 GB native INT4 | 63.64% | [Model card](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) |
+
+Ergo's model card reports 46.2% on TB 4.0. Use Vals' 42.93% on the chart alongside Opus 5.5's 65.15%.
+Beam's card reports 79.2 on IFBench and 89.3 on GPQA Diamond for NVFP4. Its TB 4.0 score is 4.04% on Vals,
+compared with Hydrogen's 54.04%. NVIDIA's 550B Nemotron 3 Ultra also fits medium at 352.31 GB NVFP4;
+its card gives 69.5 on SWE-bench Verified and 82.3 on prompt IFBench for that precision.
+
+- [Vals TB 4.0 board](https://www.vals.ai/benchmarks/terminal-bench-4) · [Ergo's Vals score discussion](https://huggingface.co/Amazon-FMR/Ergo/discussions/33) · [Ergo community evaluation](https://github.com/devrev/enterprise-bench/issues/180).
+- [Nemotron 3 Ultra NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4) · [Beam Ollama Cloud issue](https://github.com/ollama/ollama/issues/19804).
 
 ## Colour legend
 
@@ -49,16 +89,15 @@ then "make `small` the green that `mini` had". Mini is cyan, keyed 🩵 because 
 
 Owner: "Re-table the ranges, their parameters their memory requirements and the assigned models once more", with
 "the 1st row showing pico/nano/mini/small/medium/large". Decisions: "Opus 5.5" for large 🇺🇸 (closer to Kimi K3.1 Pro
-than Sonnet 5.5 on total and active params), Kimi K3.1 Pro over Qwen 4 Max for large 🇨🇳 (open weights fix its
-footprint; TB 4.0 63.64 vs 48.48), "4-bit, like the presets" as the one yardstick, and "Gate Flash-Next at 128 GiB".
+than Sonnet 5.5 on total and active params), open-weight Kimi K3.1 Pro for large 🇨🇳, "4-bit, like the presets"
+as the one yardstick, and "Gate Flash-Next at 128 GiB".
 
 The table lives in `_spec/model-ranges.md` (owner: "Keep this table in @_spec/"), with every benchmark as a row.
 
 Method: preset sizes are the GGUF files on Hugging Face (2026-11-30); params are safetensors totals. [Inference] RAM
 needed ≈ (weights + KV cache and runtime) ÷ ~0.75, the GPU's default share of macOS unified memory. Reference sizes at
 ~4.5 bits use ~0.56 GB per billion params; Kimi ships at that precision natively.
-Closed-model evidence: Qwen 4 Max 2.4T/71B active is disclosed (https://www.alibabacloud.com/press-room/alibaba-unveils-qwen4-max);
-the rest are estimates with ≥3× spread. Knowledge probes (IKP v2, https://arxiv.org/html/2604.24827v2) give Sonnet 5
+Closed-model size estimates span ≥3×. Knowledge probes (IKP v2, https://arxiv.org/html/2604.24827v2) give Sonnet 5
 584B (183B–1.9T) and Fable 5 3.5T; a poll model gives Opus 5 3.0T and Sonnet 5 1.6T
 (https://techbytes.app/posts/estimating-fable-and-sol-model-sizes/); a price fit on 12 open models
 (P_out = 0.053·A^1.09 $/MTok, ×1.8 rms error) gives Opus 5.5 ~116B and Sonnet 5.5 ~61B active
@@ -94,7 +133,7 @@ provider prefix, e.g. https://www.vals.ai/comparison?m=inkling-mini-1117,claude-
 | GLM-5.3 | zai/glm-5.3 | TB 4.0 38.89 (#23), SWE-bench Verified 95.4, Vals Index 58.40 | TB 4.0 V, SWE-bench Verified V |
 | Claude Opus 5.5 | anthropic/claude-opus-5-5 | TB 4.0 65.15 (#1, tied with Fable 5.2) | TB 4.0 V |
 | Kimi K3.1 Pro | kimi/kimi-k3.1-pro | TB 4.0 63.64 (#4), Vals Index 60.88 | TB 4.0 V |
-| Left the charts 2026-11-30 | Gemini 3.8 Flash (TB 4.0 19.70, SWE-V 80.0), Kimi K3 (17.17, 93.4), DeepSeek V4.1 Flash (19.70), GLM-5.3-Flash (37.37, 92.0), Claude Sonnet 5.5 (64.14), Qwen 4 Max (48.48) | | none |
+| Left the charts 2026-11-30 | Gemini 3.8 Flash (TB 4.0 19.70, SWE-V 80.0), Kimi K3 (17.17, 93.4), DeepSeek V4.1 Flash (19.70), GLM-5.3-Flash (37.37, 92.0), Claude Sonnet 5.5 (64.14) | | none |
 
 Vals ran Inkling 2 Mini through Thinking Machines' Tinker API and Qwen 3.8 27B's SWE-bench Verified run through
 Alibaba's API.
@@ -132,11 +171,10 @@ community estimates at FP8 (~1 byte/param), the same convention for Gemini, Opus
 SWE-bench Verified or IFBench scores.
 VALS RE-SOURCE (2026-11-30): Vals' SWE-bench Verified board scores Gemini 3.8 Flash and Kimi K3, so both join that chart.
 DeepSeek V4.1 Flash (released 2026-09-10) and Claude Opus 5.5 (2026-09-22) post-date the board's 2026-09-01 update.
-The IFBench chart carries no references.
+The closed references have no IFBench values in the chart.
 TB 4.0 SWITCH (2026-11-30): the four references first carried over, scored on Vals' TB 4.0 board (mini-swe-agent).
-TB 4.0 REFERENCES (2026-11-30): the owner applied the rule to TB 4.0 ("Large: Kimi K3.1 Pro, Medium: GLM-5.3-Flash,
-Add Qwen 4 Max"). Kimi K3.1 Pro (#4, 63.64) replaces Kimi K3 (#44, 17.17). GLM-5.3-Flash (37.37) replaces DeepSeek
-V4.1 Flash (19.70). Qwen 4 Max (48.48) joins as a third large bar.
+TB 4.0 REFERENCES (2026-11-30): Kimi K3.1 Pro (#4, 63.64) replaced Kimi K3 (#44, 17.17). GLM-5.3-Flash
+(37.37) replaced DeepSeek V4.1 Flash (19.70) in that revision.
 TIER REFERENCES (2026-11-30): owner: "Gemini 4 Hydrogen, and replace the Large with either Sonnet 5.5 or gpt 6.2 Terra,
 whichever has a higher score". Gemini 4 Hydrogen (#14, 54.04) replaces Gemini 3.8 Flash (#41) as its successor in
 Google's fast tier. Claude Sonnet 5.5 (#3, 64.14) replaces Claude Opus 5.5: Vals lists no GPT-6.2 Terra, and GPT-6.1
@@ -159,15 +197,14 @@ Boards: https://vals.ai/benchmarks/terminal-bench-4 · https://vals.ai/benchmark
 looked small because its source quotes ~110–150 GB at ~4-bit; at FP8, like the other closed models, it is medium.
 Classes count checkpoint weights (owner: "precision can be low"), so DeepSeek V4.1 Flash at 510.3 GB is medium even
 though its KV cache would take it past 512 GB. Chinese medium runners-up on TB 4.0: GLM-5.3-Flash (FP8 328.3 GB, 37.37)
-and MiniMax M3 (MXFP8 443.7 GB, 1.01). Non-Chinese medium runners-up: Beam 1.0 (Reflection, NVFP4 293.6 GB, 4.04) and
-Nemotron 3 Ultra (NVFP4 352.3 GB, not on the TB 4.0 board).
+and MiniMax M3 (MXFP8 443.7 GB, 1.01). The current non-Chinese medium comparison appears in the open-weight peers table.
 GPT-6 Luna's estimates (740–1,200 GB at FP8) put it in large.
 
 ## Charts
 
 | Chart | Presets | Missing | Vals bars (V) |
 |---|---|---|---|
-| terminal-bench-4.mermaid (agentic) | 2/8 | LFM3-1.7B, MiniCPM5-2B, Bolt E4B, MiMo-V2.6, Qwen 4, Ripple-65B | Inkling 2 Mini + 4 references |
+| terminal-bench-4.mermaid (agentic) | 2/8 | LFM3-1.7B, MiniCPM5-2B, Bolt E4B, MiMo-V2.6, Qwen 4, Ripple-65B | Inkling 2 Mini + 6 medium and large models |
 | swe-bench-verified.mermaid (agentic coding) | 6/8 | Bolt E4B, Qwen 4 | GLM-5.3 |
 | ifbench.mermaid (instruction following) | 5/8 | MiMo-V2.6, Inkling 2 Mini, Qwen 4 | none |
 | gpqa-diamond.mermaid (science reasoning) | 4/8 | Bolt E4B, MiMo-V2.6, Inkling 2 Mini, Qwen 4 | GLM-5.3 |

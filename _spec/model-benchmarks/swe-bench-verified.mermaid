@@ -2,7 +2,7 @@
 config:
   xyChart:
     width: 980
-    height: 720
+    height: 840
   themeVariables:
     xyChart:
       plotColorPalette: "#8b5cf6, #0a84ff, #06b6d4, #22c55e, #eab308, #ef4444, #ffffff"
@@ -10,13 +10,13 @@ config:
 %% purpose: SWE-Bench Verified, % resolved, for every model selection, two per memory class, pico → large
 %% (2026-11-21; Vals re-source and all selections 2026-11-30).
 %% ALL SELECTIONS (2026-11-30): owner: "Always show all our model selections (2 for each range), and show a `0` value
-%% bar if it has no data (attach no data next to the name)". The 12 bars match terminal-bench-4.mermaid. Gemini 3.8
+%% bar if it has no data (attach no data next to the name)". The models follow terminal-bench-4.mermaid. Gemini 3.8
 %% Flash (80.0 V) and Kimi K3 (93.4 V) left with the reference change; sources.md keeps their scores.
 %% FLAGS (2026-11-30): a flag before each name marks the developer's country (owner: "<emoji country of origin> +
 %% model name skip CN and non-cn"). 🇺🇸 Liquid AI, NVIDIA, Thinking Machines, Ricursive, Google, Anthropic ·
 %% 🇨🇳 OpenBMB, Xiaomi, Alibaba, Z.ai, Moonshot.
 %% RE-TABLE (2026-11-30): references are Gemini 4 Hydrogen and GLM-5.3 (medium), Claude Opus 5.5 and Kimi K3.1 Pro
-%% (large), classed by weights at ~4.5 bits (sources.md RE-TABLE). Sonnet 5.5, GLM-5.3-Flash and Qwen 4 Max left.
+%% (large), classed by weights at ~4.5 bits (sources.md RE-TABLE).
 %% Each bar shows Vals' score where Vals runs the model (V), else its own card's score, else another vendor's (†).
 %% The abliterated builds publish none.
 %% V: Vals' SWE-bench Verified board (500 tasks, bash-only harness, last updated 2026-09-01).
@@ -49,22 +49,23 @@ config:
 %%   https://huggingface.co/moonshotai/Kimi-K3.1-Pro
 %% Sources: _spec/model-benchmarks/sources.md · presets: internal/run/model_row.go (localModels)
 %% 2026-12-10: Qwen 4 is the current mini preset. Earlier Qwen 3.8 scores describe the fallback.
-%% Medium and large are benchmark references, including closed models.
+%% 2026-12-10: two open-weight models per range plus Gemini 4 Hydrogen and Claude Opus 5.5 as closed references.
+%% Beam NVFP4 and Ergo sources: _spec/model-benchmarks/sources.md (Medium and large open-weight peers).
 xychart-beta horizontal
   title "SWE-Bench Verified % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · 🇺🇸 LFM3-1.7B · 43.4", "pico · 🇨🇳 MiniCPM5-2B · 46.4", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · 61.1", "mini · 🇺🇸 Inkling 2 Mini · 79.2", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 76.5", "small · 🇨🇳 Qwen3.8-Flash-Next · 78.7 †", "medium closed ref · 🇺🇸 Gemini 4 Hydrogen · no data", "medium ref · 🇨🇳 GLM-5.3 · 95.4 V", "large closed ref · 🇺🇸 Claude Opus 5.5 · no data", "large ref · 🇨🇳 Kimi K3.1 Pro · no data"]
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 43.4", "pico · 🇨🇳 MiniCPM5-2B · 46.4", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · 61.1", "mini · 🇺🇸 Inkling 2 Mini · 79.2", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 76.5", "small · 🇨🇳 Qwen3.8-Flash-Next · 78.7 †", "medium · 🇺🇸 Beam 1.0 · no data", "medium · 🇨🇳 GLM-5.3 · 95.4 V", "medium closed ref · 🇺🇸 Gemini 4 Hydrogen · no data", "large · 🇺🇸 Amazon Ergo 1.0 · no data", "large · 🇨🇳 Kimi K3.1 Pro · no data", "large closed ref · 🇺🇸 Claude Opus 5.5 · no data"]
   y-axis "score" 0 --> 100
   %% pico
-  bar [43.4, 46.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [43.4, 46.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% nano
-  bar [0, 0, 0, 61.1, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 61.1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mini
-  bar [0, 0, 0, 0, 79.2, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 79.2, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% small
-  bar [0, 0, 0, 0, 0, 0, 76.5, 78.7, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 76.5, 78.7, 0, 0, 0, 0, 0, 0]
   %% medium
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 95.4, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 95.4, 0, 0, 0, 0]
   %% large
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mask: zero bars still draw at a minimum width; this background-coloured series hides them
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
