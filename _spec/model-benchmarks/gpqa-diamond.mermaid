@@ -40,11 +40,11 @@ config:
 %% Sources: _spec/model-benchmarks/sources.md · ranges: _spec/model-ranges.md
 %% 2026-12-10: Qwen 4 is the current mini preset. Earlier Qwen 3.8 scores describe the fallback.
 %% 2026-12-10: two open-weight models per range plus Gemini 4 Hydrogen and Claude Opus 5.5 as closed references.
-%% Beam NVFP4 and Ergo sources: _spec/model-benchmarks/sources.md (Medium and large open-weight peers).
-%% Beam 1.0: NVFP4 model card · https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4
+%% Inkling 2 Small and Ergo sources: _spec/model-benchmarks/sources.md (Medium and large open-weight peers).
+%% Inkling 2 Small: Thinking Machines model card · https://thinkingmachines.ai/model-card/inkling-2-small/
 xychart-beta horizontal
   title "GPQA Diamond % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium · 🇺🇸 Beam 1.0 · 89.3 NVFP4", "medium · 🇨🇳 GLM-5.3 · 88.13 V", "medium ref · 🇺🇸 Gemini 4 Hydrogen · no data", "large · 🇺🇸 Amazon Ergo 1.0 · no data", "large · 🇨🇳 Kimi K3.1 Pro · 94.2", "large ref · 🇺🇸 Claude Opus 5.5 · 93.9 †"]
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium · 🇺🇸 Inkling 2 Small · 93.0", "medium · 🇨🇳 GLM-5.3 · 88.13 V", "medium ref · 🇺🇸 Gemini 4 Hydrogen · no data", "large · 🇺🇸 Amazon Ergo 1.0 · no data", "large · 🇨🇳 Kimi K3.1 Pro · 94.2", "large ref · 🇺🇸 Claude Opus 5.5 · 93.9 †"]
   y-axis "score" 0 --> 100
   %% pico
   bar [63.37, 70.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -55,7 +55,7 @@ xychart-beta horizontal
   %% small
   bar [0, 0, 0, 0, 0, 0, 85.2, 91.7, 0, 0, 0, 0, 0, 0]
   %% medium
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 89.3, 88.13, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 93, 88.13, 0, 0, 0, 0]
   %% large
   bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 94.2, 93.9]
   %% mask: zero bars still draw at a minimum width; this background-coloured series hides them

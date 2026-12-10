@@ -58,15 +58,16 @@ Claude Opus 5.5 in large.
 
 | Range | Open-weight peer | Checkpoint | TB 4.0 on Vals | Source |
 |---|---|---|---:|---|
-| medium 🇺🇸 | Reflection Beam 1.0 (501B/23B) | 293.63 GB NVFP4, Apache-2.0 | 4.04% | [NVFP4 card and files](https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4) |
+| medium 🇺🇸 | Inkling 2 Small (594B/17B) | 393.48 GB NVFP4, Apache-2.0 | 12.63% | [NVFP4 card and files](https://huggingface.co/thinkingmachines/Inkling-2-Small) |
 | medium 🇨🇳 | GLM-5.3 (744B) | ~420 GB at ~4.5 bits [Inference] | 38.89% | [Model card](https://huggingface.co/zai-org/GLM-5.3) |
 | large 🇺🇸 | Amazon Ergo 1.0 (1.1T/55B) | 626.06 GB MXFP4, Amazon Ergo Open-Weights License | 42.93% | [Card and checkpoint files](https://huggingface.co/Amazon-FMR/Ergo) |
 | large 🇨🇳 | Kimi K3.1 Pro (2.78T/104B) | 1,561 GB native INT4 | 63.64% | [Model card](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) |
 
 Ergo's model card reports 46.2% on TB 4.0. Use Vals' 42.93% on the chart alongside Opus 5.5's 65.15%.
-Beam's card reports 79.2 on IFBench and 89.3 on GPQA Diamond for NVFP4. Its TB 4.0 score is 4.04% on Vals,
-compared with Hydrogen's 54.04%. NVIDIA's 550B Nemotron 3 Ultra also fits medium at 352.31 GB NVFP4;
-its card gives 69.5 on SWE-bench Verified and 82.3 on prompt IFBench for that precision.
+Use Vals' 12.63% for Inkling 2 Small on TB 4.0 alongside Hydrogen's 54.04%. Thinking Machines reports 93.0% on
+GPQA Diamond. IFBench and SWE-bench Verified have no matching score in the sources checked.
+
+- [Inkling 2 Small GPQA Diamond](https://thinkingmachines.ai/model-card/inkling-2-small/) · [Hugging Face evaluation metadata](https://huggingface.co/thinkingmachines/Inkling-2-Small/blob/main/.eval_results/gpqa.yaml).
 
 - [Vals TB 4.0 board](https://www.vals.ai/benchmarks/terminal-bench-4) · [Ergo's Vals score discussion](https://huggingface.co/Amazon-FMR/Ergo/discussions/33) · [Ergo community evaluation](https://github.com/devrev/enterprise-bench/issues/180).
 - [Nemotron 3 Ultra NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4) · [Beam Ollama Cloud issue](https://github.com/ollama/ollama/issues/19804).
@@ -83,6 +84,8 @@ Mini-SWE-agent, with Vals Index as a secondary signal.
 | 1 | Thinking Machines Inkling 2 Small (US, 594B/17B active) | 2026-11-05 | 393.48 GB official NVFP4 | 12.63% | 54.28 |
 | 2 | Meta Muse Spark Open (US, 816B/42B active) | 2026-10-15 | 508.86 GB AMD Quark MXFP4 | 6.57% | 45.43 |
 | 3 | Reflection Beam 1.0 (US, 501B/23B active) | 2026-10-16 | 293.63 GB official NVFP4 | 4.04% | 41.60 |
+
+Beam's NVFP4 model card reports 79.2 on IFBench and 89.3 on GPQA Diamond.
 
 Vals measures API-served models. The checkpoint sizes establish eligibility. [Unverified] These Vals scores have
 no local reproduction for the exact checkpoints above. Thinking Machines reports 72.1% DeepSWE 1.1 for Inkling 2
@@ -172,9 +175,9 @@ remain in their original sections.
 | mini fallback | Qwen 3.8 27B (CN) | 2026-08-14 | [Official card](https://huggingface.co/Qwen/Qwen3.8-27B) · [Vals release date](https://www.vals.ai/models/alibaba_qwen3.8-27b) · [HF repository created 2026-08-05](https://huggingface.co/api/models/Qwen/Qwen3.8-27B) |
 | small | Ripple-65B Preview (non-CN) | 2026-11-04 | [Official card](https://huggingface.co/ricursiveAI/Ripple-65B-Preview) · [HF repository date](https://huggingface.co/api/models/ricursiveAI/Ripple-65B-Preview) |
 | small | Qwen3.8-Flash-Next (CN) | 2026-08-26 | [Official card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [Artificial Analysis release date](https://artificialanalysis.ai/models/qwen3-8-flash-next) · [HF repository created 2026-08-24](https://huggingface.co/api/models/Qwen/Qwen3.8-Flash-Next) |
-| medium | Reflection Beam 1.0 (non-CN) | 2026-10-16 | [Official card](https://huggingface.co/reflection/Beam-1.0-501B-A23B) · [Vals release date](https://www.vals.ai/models/reflection_Beam-1.0) |
-| medium shortlist | Inkling 2 Small (non-CN) | 2026-11-05 | [Official NVFP4 card](https://huggingface.co/thinkingmachines/Inkling-2-Small) · [Vals release date](https://www.vals.ai/models/thinkingmachines_inkling-2-small) |
+| medium | Inkling 2 Small (non-CN) | 2026-11-05 | [Official NVFP4 card](https://huggingface.co/thinkingmachines/Inkling-2-Small) · [Vals release date](https://www.vals.ai/models/thinkingmachines_inkling-2-small) |
 | medium shortlist | Muse Spark Open (non-CN) | 2026-10-15 | [Official card](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B) · [AMD MXFP4 card](https://huggingface.co/amd/Muse-Spark-Open-816B-A42B-Quark-MXFP4) · [Vals release date](https://www.vals.ai/models/meta_muse-spark-open) |
+| medium shortlist | Reflection Beam 1.0 (non-CN) | 2026-10-16 | [Official card](https://huggingface.co/reflection/Beam-1.0-501B-A23B) · [Vals release date](https://www.vals.ai/models/reflection_Beam-1.0) |
 | medium | GLM-5.3 (CN) | 2026-08-18 | [Official card](https://huggingface.co/zai-org/GLM-5.3) · [Vals release date](https://www.vals.ai/models/zai_glm-5.3) · [HF repository created 2026-08-25](https://huggingface.co/api/models/zai-org/GLM-5.3) |
 | medium ref | Gemini 4 Hydrogen (non-CN, closed) | 2026-11-12 | [Vals model profile and release date](https://www.vals.ai/models/google_gemini-4-hydrogen) |
 | large | Amazon Ergo 1.0 (non-CN) | 2026-12-01 | [Amazon card and release date](https://huggingface.co/Amazon-FMR/Ergo) |

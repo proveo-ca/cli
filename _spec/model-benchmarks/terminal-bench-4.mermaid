@@ -36,7 +36,6 @@ config:
 %%   Qwen 3.8 27B †: card · https://huggingface.co/thinkingmachines/Inkling-2-Mini (Thinking Machines' run)
 %%   Qwen3.8-Flash-Next †: card · https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16 (NVIDIA's run)
 %%   Gemini 4 Hydrogen: Vals google/gemini-4-hydrogen · https://vals.ai/benchmarks/terminal-bench-4
-%%   Beam 1.0: Vals reflection/Beam-1.0 · https://vals.ai/benchmarks/terminal-bench-4
 %%   GLM-5.3: Vals zai/glm-5.3 · https://vals.ai/benchmarks/terminal-bench-4 · weights https://huggingface.co/zai-org/GLM-5.3
 %%   Claude Opus 5.5: Vals anthropic/claude-opus-5-5 · https://vals.ai/benchmarks/terminal-bench-4
 %%   Amazon Ergo 1.0: Vals amazon/ergo-1.0 · https://vals.ai/benchmarks/terminal-bench-4
@@ -44,10 +43,11 @@ config:
 %% Sources: _spec/model-benchmarks/sources.md · presets: internal/run/model_row.go (localModels)
 %% 2026-12-10: Qwen 4 is the current mini preset. Earlier Qwen 3.8 scores describe the fallback.
 %% 2026-12-10: two open-weight models per range plus Gemini 4 Hydrogen and Claude Opus 5.5 as closed references.
-%% Beam NVFP4 and Ergo sources: _spec/model-benchmarks/sources.md (Medium and large open-weight peers).
+%% Inkling 2 Small and Ergo sources: _spec/model-benchmarks/sources.md (Medium and large open-weight peers).
+%% Inkling 2 Small: Vals thinkingmachines/inkling-2-small · https://vals.ai/benchmarks/terminal-bench-4
 xychart-beta horizontal
   title "TB 4.0 % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · 🇺🇸 LFM3-1.7B · no data", "pico · 🇨🇳 MiniCPM5-2B · no data", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · 6.57 V", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · no data", "small · 🇨🇳 Qwen3.8-Flash-Next · 20.71 †", "medium · 🇺🇸 Beam 1.0 · 4.04 V", "medium · 🇨🇳 GLM-5.3 · 38.89 V", "medium ref · 🇺🇸 Gemini 4 Hydrogen · 54.04 V", "large · 🇺🇸 Amazon Ergo 1.0 · 42.93 V", "large · 🇨🇳 Kimi K3.1 Pro · 63.64 V", "large ref · 🇺🇸 Claude Opus 5.5 · 65.15 V"]
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · no data", "pico · 🇨🇳 MiniCPM5-2B · no data", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · 6.57 V", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · no data", "small · 🇨🇳 Qwen3.8-Flash-Next · 20.71 †", "medium · 🇺🇸 Inkling 2 Small · 12.63 V", "medium · 🇨🇳 GLM-5.3 · 38.89 V", "medium ref · 🇺🇸 Gemini 4 Hydrogen · 54.04 V", "large · 🇺🇸 Amazon Ergo 1.0 · 42.93 V", "large · 🇨🇳 Kimi K3.1 Pro · 63.64 V", "large ref · 🇺🇸 Claude Opus 5.5 · 65.15 V"]
   y-axis "score" 0 --> 100
   %% pico
   bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -58,7 +58,7 @@ xychart-beta horizontal
   %% small
   bar [0, 0, 0, 0, 0, 0, 0, 20.71, 0, 0, 0, 0, 0, 0]
   %% medium
-  bar [0, 0, 0, 0, 0, 0, 0, 0, 4.04, 38.89, 54.04, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 12.63, 38.89, 54.04, 0, 0, 0]
   %% large
   bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 42.93, 63.64, 65.15]
   %% mask: zero bars still draw at a minimum width; this background-coloured series hides them

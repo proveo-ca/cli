@@ -10,17 +10,17 @@ Reasoning and sources: `_spec/model-benchmarks/sources.md` (RE-TABLE).
 |---|---|---|---|---|---|---|
 | **Bracket** | 6–8 GiB host | 8–24 GiB host | 24–96 GiB host | 96–256 GiB host; Flash-Next from 128 | 256–512 GB of weights at ~4.5 bits | 512 GB–2 TB of weights at ~4.5 bits |
 | **Params** | 1.7–2.5B | 7.9–9.4B | 26–35B base, plus Qwen 4's embedding and MTP weights | 65–180B | ~455–910B | ~0.9–3.6T |
-| **🇺🇸** | LFM3-1.7B | Bolt E4B | Inkling 2 Mini | Ripple-65B | Reflection Beam 1.0 | Amazon Ergo 1.0 |
-| **🇺🇸 size** | 1.72B · 1.84 GB (Q8_0) | 7.9B · 5.30 GB (Q4_K_M) | 26.3B · ~13.4 GB (IQ3_S), MLX 20.2 GB | 64.7B · 45.75 GB (Q5_K_M) | 501B/23B active · 293.63 GB (NVFP4) | 1.1T/55B active · 626.06 GB (MXFP4) |
+| **🇺🇸** | LFM3-1.7B | Bolt E4B | Inkling 2 Mini | Ripple-65B | Inkling 2 Small | Amazon Ergo 1.0 |
+| **🇺🇸 size** | 1.72B · 1.84 GB (Q8_0) | 7.9B · 5.30 GB (Q4_K_M) | 26.3B · ~13.4 GB (IQ3_S), MLX 20.2 GB | 64.7B · 45.75 GB (Q5_K_M) | 594B/17B active · 393.48 GB (NVFP4) | 1.1T/55B active · 626.06 GB (MXFP4) |
 | **🇨🇳** | MiniCPM5-2B | MiMo-V2.6 9B | Qwen 4 35B-A3B (32 GiB, Ollama ≥ 0.40.21); Qwen 3.8 27B fallback | Qwen3.8-Flash-Next | GLM-5.3 | Kimi K3.1 Pro |
 | **🇨🇳 size** | 2.51B · 2.07 GB (Q6_K) | 9.4B · 5.19 GB (IQ4_XS) | 35B/3B active + 20B embedding + 2B MTP · 22.18 GB (UD-IQ1_S incl. projector); fallback 16.55 GB (Q4_K_M) | 125B (HF counts 180B) · 93.68 GB (UD-IQ4_XS) | 744B · ~420 GB | 2.78T · 1,561 GB (native INT4) |
 | **RAM needed** | ~3–4 GB | ~8 GB | Qwen 4 preset floor 32 GiB; Qwen 3.8 fallback floor 24 GiB | ~62 GB · ~128 GB | — | — |
-| **TB 4.0** | no data · no data | no data · no data | 6.57 V · no data | no data · 20.71 † | 4.04 V · 38.89 V | 42.93 V · 63.64 V |
+| **TB 4.0** | no data · no data | no data · no data | 6.57 V · no data | no data · 20.71 † | 12.63 V · 38.89 V | 42.93 V · 63.64 V |
 | **SWE-bench Verified** | 43.4 · 46.4 | no data · 61.1 | 79.2 · no data | 76.5 · 78.7 † | no data · 95.4 V | no data · no data |
-| **IFBench** | 73.03 · 66.3 | 63.79 · no data | no data · no data | 79.2 · 81.3 | 79.2 (NVFP4) · no data | no data · no data |
-| **GPQA Diamond** | 63.37 · 70.2 | no data · no data | no data · no data | 85.2 · 91.7 | 89.3 (NVFP4) · 88.13 V | no data · 94.2 |
+| **IFBench** | 73.03 · 66.3 | 63.79 · no data | no data · no data | 79.2 · 81.3 | no data · no data | no data · no data |
+| **GPQA Diamond** | 63.37 · 70.2 | no data · no data | no data · no data | 85.2 · 91.7 | 93.0 · 88.13 V | no data · 94.2 |
 | **Closed benchmark reference** | — | — | — | — | Gemini 4 Hydrogen · TB 4.0 54.04 V | Claude Opus 5.5 · TB 4.0 65.15 V · GPQA Diamond 93.9 † |
-| **Under review** | — | — | MLX Inkling needs >24 GiB | 🇺🇸 Inkling Small and Nemotron 3.5 Super · 🇨🇳 GLM-5.3-Flash for upper small; see the [shortlist](model-benchmarks/sources.md#upper-small-shortlist-2026-12-10) | Nemotron 3 Ultra as a Beam alternative | — |
+| **Under review** | — | — | MLX Inkling needs >24 GiB | 🇺🇸 Inkling Small and Nemotron 3.5 Super · 🇨🇳 GLM-5.3-Flash for upper small; see the [shortlist](model-benchmarks/sources.md#upper-small-shortlist-2026-12-10) | [Muse Spark Open and Beam alternatives](model-benchmarks/sources.md#medium-non-chinese-selection-check-2026-12-10) | — |
 
 Scores read 🇺🇸 · 🇨🇳. V is Vals' run; † is another vendor's card; an unmarked score is the model's own card.
 
