@@ -52,6 +52,39 @@ func stubOllamaHost(t *testing.T, platform, version string) {
 	hostOllamaVersion = func() string { return version }
 }
 
+func TestModelUnderlineShowsHighestRequirementOfDisplayedPresets(t *testing.T) {
+	originalMemory := hostAcceleratorMemory
+	t.Cleanup(func() { hostAcceleratorMemory = originalMemory })
+	for _, tc := range []struct {
+		name, platform, tag, label string
+		tier                       int
+		capacity                   uint64
+		last                       int
+	}{
+		{"pico", "linux/amd64", "", "local (0G RAM + 6G VRAM)", tierPico, 7, 3},
+		{"nano", "linux/amd64", "", "local (0G RAM + 8G VRAM)", tierNano, 8, 3},
+		{"mini single option", "linux/amd64", "", "local (0G RAM + 24G VRAM)", tierMini, 24, 3},
+		{"mini unified", "darwin/arm64", "", "local (24 GB unified)", tierMini, 24, 3},
+		{"small below Flash Next floor", "linux/amd64", "", "local (0G RAM + 96G VRAM)", tierSmall, 96, 3},
+		{"small with Flash Next", "linux/amd64", "", "local (0G RAM + 128G VRAM)", tierSmall, 128, 3},
+		{"explicit heavier preset", "linux/amd64", qwen.tagFor("linux/amd64"), "local (17G RAM + 7G VRAM)", tierPico, 7, 3},
+		{"custom tag", "linux/amd64", "custom:latest", "local", tierMini, 24, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stubOllamaHost(t, tc.platform, "0.40.17")
+			hostAcceleratorMemory = func() (uint64, bool) { return tc.capacity << 30, tc.platform == "darwin/arm64" }
+			auth := choiceui.Row{Options: []string{credentials.AuthUsage, credentials.AuthSubscription}}
+			for _, hasAuth := range []bool{false, true} {
+				r, ok := sourceRow(hermesImagesMan(), auth, hasAuth, tc.tag, tc.tier)
+				want := choiceui.ColumnGroup{Label: tc.label, First: 2, Last: tc.last}
+				if !ok || len(r.ColumnGroups) != 2 || r.ColumnGroups[1] != want {
+					t.Errorf("hasAuth=%v: groups = %+v, want cloud and %+v", hasAuth, r.ColumnGroups, want)
+				}
+			}
+		})
+	}
+}
+
 func hermesImagesMan() manifest.Manifest {
 	return manifest.Manifest{Name: "hermes", Images: map[string]string{"hermes": "proveo/hermes:latest"}}
 }

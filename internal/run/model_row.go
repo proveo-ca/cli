@@ -233,11 +233,12 @@ func lineupFor(tier int, capacity uint64, platform, version string) []localModel
 	return out
 }
 
-// hostCapacity is the host's accelerator memory, read once per process.
-var hostCapacity = sync.OnceValue(sbx.HostAcceleratorCapacity)
+// hostAcceleratorMemory is the host's accelerator memory, read once per process.
+var hostAcceleratorMemory = sync.OnceValues(sbx.HostAcceleratorMemory)
 
 func lineup(tier int) []localModel {
-	return lineupFor(tier, hostCapacity(), ollamaPlatform(), hostOllamaVersion())
+	capacity, _ := hostAcceleratorMemory()
+	return lineupFor(tier, capacity, ollamaPlatform(), hostOllamaVersion())
 }
 
 // preferred lists every preset, the ones this host's lineups serve first, so a label two builds share names the served one.
@@ -384,18 +385,30 @@ func modelColumn(opt string) int {
 
 // localPicks is the row's local options, at most one per column: tag's preset takes its column's slot,
 // an unlisted tag replaces the lineup.
-func localPicks(tag string, tier int) []string {
+func localPicks(tag string, tier int) ([]string, string) {
 	offered := lineup(tier)
-	if tag == "" {
-		return labels(offered)
-	}
-	for _, m := range localModels {
-		if m.owns(tag) {
-			kept := slices.DeleteFunc(offered, func(o localModel) bool { return o.column == m.column })
-			return append(labels(kept), m.label())
+	if tag != "" {
+		i := slices.IndexFunc(localModels, func(m localModel) bool { return m.owns(tag) })
+		if i < 0 {
+			return []string{tag}, "local"
 		}
+		m := localModels[i]
+		offered = slices.DeleteFunc(offered, func(o localModel) bool { return o.column == m.column })
+		offered = append(offered, m)
 	}
-	return []string{tag}
+	var need uint64
+	for _, m := range offered {
+		need = max(need, uint64(m.tier), m.minGiB)
+	}
+	if need == 0 {
+		return labels(offered), "local"
+	}
+	capacity, unified := hostAcceleratorMemory()
+	if unified {
+		return labels(offered), fmt.Sprintf("local (%d GB unified)", need)
+	}
+	vram := min(need, capacity>>30)
+	return labels(offered), fmt.Sprintf("local (%dG RAM + %dG VRAM)", need-vram, vram)
 }
 
 func labels(ms []localModel) []string {
@@ -411,9 +424,10 @@ func modelRow(man manifest.Manifest, localModel string, tier int) (choiceui.Row,
 	if !acceptsLocalModel(man.Name) {
 		return choiceui.Row{}, false
 	}
-	r := axisRow(rowModel, append([]string{modelAPIKeys}, localPicks(localModel, tier)...), nil, modelLabelFor(localModel))
+	picks, localGroup := localPicks(localModel, tier)
+	r := axisRow(rowModel, append([]string{modelAPIKeys}, picks...), nil, modelLabelFor(localModel))
 	r.Help = modelHelp(localModel)
-	sortModelRow(&r, tier)
+	sortModelRow(&r, localGroup)
 	return r, true
 }
 
@@ -497,7 +511,7 @@ func sourceRow(man manifest.Manifest, auth choiceui.Row, hasAuth bool, localMode
 	renameOption(&r, credentials.AuthUsage, modelAPIKeys)
 	renameOption(&r, credentials.AuthSubscription, modelPlan)
 	if !hasLocal {
-		sortModelRow(&r, tier)
+		sortModelRow(&r, "")
 		return r, true
 	}
 	if r.Help == nil {
@@ -519,12 +533,12 @@ func sourceRow(man manifest.Manifest, auth choiceui.Row, hasAuth bool, localMode
 			r.Selected = i
 		}
 	}
-	sortModelRow(&r, tier)
+	sortModelRow(&r, local.ColumnGroups[len(local.ColumnGroups)-1].Label)
 	return r, true
 }
 
 // sortModelRow orders options by column, carrying each option's gate with it.
-func sortModelRow(r *choiceui.Row, tier int) {
+func sortModelRow(r *choiceui.Row, localGroup string) {
 	chosen := ""
 	if r.Selected >= 0 && r.Selected < len(r.Options) {
 		chosen = r.Options[r.Selected]
@@ -549,10 +563,10 @@ func sortModelRow(r *choiceui.Row, tier int) {
 	if i := slices.Index(r.Options, chosen); i >= 0 {
 		r.Selected = i
 	}
-	pinModelCols(r, tier)
+	pinModelCols(r, localGroup)
 }
 
-func pinModelCols(r *choiceui.Row, tier int) {
+func pinModelCols(r *choiceui.Row, localGroup string) {
 	r.Cols = make([]int, len(r.Options))
 	for i, opt := range r.Options {
 		r.Cols[i] = modelColumn(opt)
@@ -565,16 +579,11 @@ func pinModelCols(r *choiceui.Row, tier int) {
 		r.ColumnGroups = append(r.ColumnGroups, choiceui.ColumnGroup{Label: "cloud", First: first, Last: min(last, 1)})
 	}
 	if last >= 2 {
-		label := "local"
-		switch {
-		case tier > 0 && ollamaPlatform() == "darwin/arm64":
-			label = fmt.Sprintf("local (%d GB unified)", tier)
-		case tier == tierSmall:
-			label = "local (96 GB VRAM tier)"
-		case tier == tierMini:
-			label = "local (needs 24 GB VRAM)"
+		first = max(first, 2)
+		if localGroup != "local" {
+			first, last = 2, 3
 		}
-		r.ColumnGroups = append(r.ColumnGroups, choiceui.ColumnGroup{Label: label, First: max(first, 2), Last: last})
+		r.ColumnGroups = append(r.ColumnGroups, choiceui.ColumnGroup{Label: localGroup, First: first, Last: last})
 	}
 }
 

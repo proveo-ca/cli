@@ -47,29 +47,37 @@ var (
 
 func hostAvailableMemory() (hostMemory, bool) { return memoryFor(runtime.GOOS, runtime.GOARCH) }
 
-// HostAcceleratorCapacity reports installed discrete VRAM or Apple silicon unified memory.
-func HostAcceleratorCapacity() uint64 { return capacityFor(runtime.GOOS, runtime.GOARCH) }
+// HostAcceleratorCapacity reports installed accelerator memory.
+func HostAcceleratorCapacity() uint64 {
+	capacity, _ := HostAcceleratorMemory()
+	return capacity
+}
 
-// capacityFor counts unified memory on darwin/arm64, discrete VRAM or an integrated GPU Ollama loads onto on linux,
-// and nothing elsewhere.
-func capacityFor(goos, goarch string) uint64 {
+// HostAcceleratorMemory reports installed accelerator memory and whether it is unified.
+func HostAcceleratorMemory() (capacity uint64, unified bool) {
+	return acceleratorMemoryFor(runtime.GOOS, runtime.GOARCH)
+}
+
+func acceleratorMemoryFor(goos, goarch string) (capacity uint64, unified bool) {
 	switch {
 	case goos == "darwin" && goarch == "arm64":
 		out, err := exec.Command("sysctl", "-n", "hw.memsize").Output()
 		if err == nil {
 			bytes, _ := strconv.ParseUint(strings.TrimSpace(string(out)), 10, 64)
-			return bytes
+			return bytes, true
 		}
+		return 0, true
 	case goos == "linux":
 		if total, ok := readNvidiaMemory("total"); ok {
-			return ((total + (1 << 29)) >> 30) << 30
+			return ((total + (1 << 29)) >> 30) << 30, false
 		}
 		if total, _, ok := amdVRAM(drmRoot); ok {
-			return total
+			return total, false
 		}
-		return integratedCapacity(goarch)
+		capacity = integratedCapacity(goarch)
+		return capacity, capacity > 0
 	}
-	return 0
+	return 0, false
 }
 
 // integratedCapacity is what Ollama loads onto a linux integrated GPU: MemTotal for an NVIDIA GPU with no memory

@@ -1064,16 +1064,18 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
   included: a missing value leaves its column blank. A cell is at most 10 runes,
   plus a trailing "" (N)"" count (2026-11-14). ""docker (sandbox)"" paints ""sandbox"".
   Model API keys aligns with credential API keys in column 1.
-  Plan aligns with OAuth in column 2. Glimmer and Qwen take columns 3 and 4
-  from 24 GiB up to 96 GiB of installed accelerator memory. Inkling takes
-  Glimmer's column on a host whose Ollama serves it (2026-11-20). Today that
-  is Apple silicon with Ollama ≥ 0.40.17. Every other host draws Glimmer.
+  Plan aligns with OAuth in column 2.
   The floor table lives in _spec/internal/sbx/host-inference.puml (OLLAMA FLOOR).
-  At 96 GiB and above, Nemotron and Flash Next take those columns.
-  Below 24 GiB, the local columns hold an explicit model when supplied.
-  A rule below the choices labels the occupied cloud and local column spans.
-  The rule reads ""local (needs 24 GB VRAM)"" or ""local (96 GB VRAM tier)"".
-  Apple silicon names unified memory. Flash Next's hint recommends 128 GB.
+  A rule below the choices labels the cloud and local columns.
+  The local rule uses the largest memory floor among the presets shown.
+  Each preset's floor is the larger of its tier floor and its model-specific floor.
+  A discrete GPU rule splits the memory floor between installed VRAM and
+  model spill into system RAM. The pico pair reads ""local (0G RAM + 6G VRAM)"".
+  The RAM estimate counts only spill from the model budget.
+  On hosts with unified memory, the mini rule reads ""local (24 GB unified)"".
+  A row with Flash Next displays 128 GB. A row without it uses the displayed preset's floor.
+  A preset requirement spans both local columns even when only one contains a model.
+  An unlisted tag keeps the plain ""local"" label because it has no preset floor.
   The label shares the model row's scrolling span and takes no cursor stop.
   TWO LOCAL SLOTS (2026-11-20, user: "NEVER show 3 options, only top Chinese,
   and top non-Chinese for the 2 memory ranges"). Column 3 holds the top
@@ -1085,7 +1087,8 @@ title Choice prompt wireframe — one card, and how a gated element is drawn
     A column whose builds no host can serve stays empty. Mini on Linux reads
     ""API keys | . | . | Qwen 3.8"".
   A typed preset takes its own column's slot, even across tiers.
-  ""--local-model qwen3.8:latest"" on a 96 GiB host reads ""Nemotron | Qwen 3.8"".
+  ""--local-model qwen3.8:latest"" on a 96 GiB host with Ollama ≥ 0.40.16
+  reads ""Ripple | Qwen 3.8"".
   A typed unlisted tag replaces the pair (user: "Replaces the pair"), so
   ""--local-model gemma4:12b"" reads ""API keys | . | gemma4:12b"".
   The row never draws three local models.

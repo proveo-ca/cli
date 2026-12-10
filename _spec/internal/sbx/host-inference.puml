@@ -5,7 +5,7 @@ skinparam noteTextAlignment left
 ' covers: internal/sbx/host_ollama.go (LocalModelEnv, EnsureHostOllama, HostOllamaPolicyHost, HostOllamaVersion)
 ' covers: internal/sbx/host_import.go, internal/sbx/host_import_test.go
 ' covers: internal/sbx/host_ollama_test.go
-' covers: internal/sbx/host_memory.go (HostAcceleratorCapacity, capacityFor, integratedCapacity, apuCapacity, memoryFor, amdVRAM)
+' covers: internal/sbx/host_memory.go (HostAcceleratorCapacity, HostAcceleratorMemory, acceleratorMemoryFor, integratedCapacity, apuCapacity, memoryFor, amdVRAM)
 ' covers: internal/sbx/host_memory_test.go
 ' covers: internal/run/local_model_fit.go (admitOversizedModel)
 ' covers: internal/run/local_model_fit_test.go
@@ -266,7 +266,8 @@ skinparam noteTextAlignment left
 '
 ' The form offers the mini pair at 24 ≤ capacity < 96 GiB. At capacity ≥
 ' 96 GiB it offers the second pair. Capacity is installed VRAM, summed
-' across detected cards, or installed unified memory on Apple silicon.
+' across detected cards, or unified accelerator memory on supported hosts.
+' The capacity probe also identifies unified memory for the form's local rule.
 ' NVIDIA total rounds to the nearest GiB for driver-reserved memory.
 ' CPU-only and unknown capacity show no presets. An explicit --local-model
 ' remains available at every capacity and retains its exact tag

@@ -34,7 +34,8 @@ func (p *Params) promptChoices(man manifest.Manifest, lookup func(string) string
 	inv := inventoryOf(man, lookup, sbx.StoreEntries(), ssh.Keys).withEnvFile(p.HostEnvFile)
 	tier := 0
 	if acceptsLocalModel(man.Name) {
-		tier = modelTier(sbx.HostAcceleratorCapacity())
+		capacity, _ := hostAcceleratorMemory()
+		tier = modelTier(capacity)
 	}
 	rows, hasAuth := p.runRows(man, lookup, homeRoot, egressRow(), inv, tier)
 	form := &choiceui.Form{
