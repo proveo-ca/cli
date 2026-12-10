@@ -73,18 +73,30 @@ its card gives 69.5 on SWE-bench Verified and 82.3 on prompt IFBench for that pr
 
 ### Medium non-Chinese selection check (2026-12-10)
 
-Beam remains the chart peer by footprint and benchmark coverage. Its Terminal-Bench 4.0 result is 4.04% on Vals.
-The official Terminal-Bench 4.1 board reports 6.36% with Mini-SWE-agent and reasoning set to none.
-Neither board supplies a Nemotron 3 Ultra result for those versions. The model-card NVFP4 results for
-Terminal-Bench 2.1 favor Beam (78.4% vs. 53.9%), using separate vendor runs. NVIDIA reports 69.5% on
-SWE-bench Verified for Ultra. Vals separately reports 69.00% for Ultra on Verified and 50.94% on TB 2.1.
-These results leave the head-to-head ranking unresolved for modern terminal tasks.
+Screened the Vals agentic leaderboard, OpenRouter model catalog, and Hugging Face publishers for non-Chinese
+open-weight models released on or after 2026-06-10 with a 256–512 GB full-model checkpoint near 4-bit precision.
+Sizes sum the checkpoint files in decimal GB and exclude runtime memory. The ranking uses Vals TB 4.0 with
+Mini-SWE-agent, with Vals Index as a secondary signal.
 
-Mistral Large 3 also fits medium (403.14 GB NVFP4, Apache-2.0). Artificial Analysis reports 0% on TB 4.0
-for its evaluated build. Mistral Large 4's official NVFP4 checkpoint is 610.04 GB and falls in large.
+| Rank | Model | Release | Published medium checkpoint | Vals TB 4.0 | Vals Index |
+|---|---|---|---|---:|---:|
+| 1 | Thinking Machines Inkling 2 Small (US, 594B/17B active) | 2026-11-05 | 393.48 GB official NVFP4 | 12.63% | 54.28 |
+| 2 | Meta Muse Spark Open (US, 816B/42B active) | 2026-10-15 | 508.86 GB AMD Quark MXFP4 | 6.57% | 45.43 |
+| 3 | Reflection Beam 1.0 (US, 501B/23B active) | 2026-10-16 | 293.63 GB official NVFP4 | 4.04% | 41.60 |
 
-- [Official TB 4.1 board](https://www.tbench.ai/leaderboard) · [Beam result discussion](https://huggingface.co/reflection/Beam-1.0-501B-A23B/discussions/25) · [Vals SWE-bench Verified](https://www.vals.ai/benchmarks/swebench) · [Vals TB 2.1](https://www.vals.ai/benchmarks/terminal-bench-2-1).
-- [Mistral Large 3 NVFP4](https://huggingface.co/mistralai/Mistral-Large-3-675B-Instruct-2512-NVFP4) · [Artificial Analysis](https://artificialanalysis.ai/models/mistral-large-3) · [Mistral Large 4 NVFP4](https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B-NVFP4).
+Vals measures API-served models. The checkpoint sizes establish eligibility. [Unverified] These Vals scores have
+no local reproduction for the exact checkpoints above. Thinking Machines reports 72.1% DeepSWE 1.1 for Inkling 2
+Small and 60.0% for Muse Spark Open within its mini-swe-agent comparison.
+
+Mistral Large 4 scores 26.26% on Vals TB 4.0. Its official 610.04 GB NVFP4 checkpoint falls in large.
+Unsloth's UD-Q3_K_XL weights fit at 492.75 GB before the optional projector, and Nota AI's 493.83 GB NVFP4 build
+fits after pruning 20% of routed experts. [Unverified] The Vals terminal score has no equivalent run for either
+fitting build. Amazon Ergo's 626.06 GB MXFP4 checkpoint also falls in large. Nemotron 3 Ultra's June 4 launch
+and Mistral Large 3's 2025 launch precede the cutoff.
+
+- [Vals TB 4.0](https://www.vals.ai/benchmarks/terminal-bench-4) · [Vals Index](https://www.vals.ai/benchmarks/vals_index) · [OpenRouter model catalog](https://openrouter.ai/api/v1/models).
+- [Inkling 2 Small model and DeepSWE comparison](https://huggingface.co/thinkingmachines/Inkling-2-Small) · [Inkling local VRAM discussion](https://huggingface.co/thinkingmachines/Inkling-2-Small/discussions/14) · [Muse AMD checkpoint](https://huggingface.co/amd/Muse-Spark-Open-816B-A42B-Quark-MXFP4) · [Muse vLLM tracker](https://github.com/vllm-project/vllm/issues/64632) · [Beam NVFP4](https://huggingface.co/reflection/Beam-1.0-501B-A23B-NVFP4).
+- [Mistral official NVFP4](https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B-NVFP4) · [Mistral Unsloth quants](https://huggingface.co/unsloth/Mistral-Large-4-1T-A52B-GGUF) · [Mistral pruned NVFP4](https://huggingface.co/nota-ai/Mistral-Large-4-1T-A52B-NVFP4-Global-Pruned-20).
 
 ### GLM-5.4 weight and benchmark check (2026-12-10)
 
@@ -161,6 +173,8 @@ remain in their original sections.
 | small | Ripple-65B Preview (non-CN) | 2026-11-04 | [Official card](https://huggingface.co/ricursiveAI/Ripple-65B-Preview) · [HF repository date](https://huggingface.co/api/models/ricursiveAI/Ripple-65B-Preview) |
 | small | Qwen3.8-Flash-Next (CN) | 2026-08-26 | [Official card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [Artificial Analysis release date](https://artificialanalysis.ai/models/qwen3-8-flash-next) · [HF repository created 2026-08-24](https://huggingface.co/api/models/Qwen/Qwen3.8-Flash-Next) |
 | medium | Reflection Beam 1.0 (non-CN) | 2026-10-16 | [Official card](https://huggingface.co/reflection/Beam-1.0-501B-A23B) · [Vals release date](https://www.vals.ai/models/reflection_Beam-1.0) |
+| medium shortlist | Inkling 2 Small (non-CN) | 2026-11-05 | [Official NVFP4 card](https://huggingface.co/thinkingmachines/Inkling-2-Small) · [Vals release date](https://www.vals.ai/models/thinkingmachines_inkling-2-small) |
+| medium shortlist | Muse Spark Open (non-CN) | 2026-10-15 | [Official card](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B) · [AMD MXFP4 card](https://huggingface.co/amd/Muse-Spark-Open-816B-A42B-Quark-MXFP4) · [Vals release date](https://www.vals.ai/models/meta_muse-spark-open) |
 | medium | GLM-5.3 (CN) | 2026-08-18 | [Official card](https://huggingface.co/zai-org/GLM-5.3) · [Vals release date](https://www.vals.ai/models/zai_glm-5.3) · [HF repository created 2026-08-25](https://huggingface.co/api/models/zai-org/GLM-5.3) |
 | medium ref | Gemini 4 Hydrogen (non-CN, closed) | 2026-11-12 | [Vals model profile and release date](https://www.vals.ai/models/google_gemini-4-hydrogen) |
 | large | Amazon Ergo 1.0 (non-CN) | 2026-12-01 | [Amazon card and release date](https://huggingface.co/Amazon-FMR/Ergo) |
