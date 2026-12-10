@@ -1,0 +1,40 @@
+@startuml ModelArchive
+title Open-weight catalog archive
+
+actor Maintainer
+participant "archive-models.sh" as Archive
+database "catalog.tsv" as Catalog
+participant "Hugging Face" as Hub
+database "Archive directory" as Disk
+
+Maintainer -> Archive: --plan or --download DIRECTORY
+Archive -> Catalog: Read one GGUF and one MLX pin per model
+loop Pinned revision
+  Archive -> Hub: Get file paths, sizes and digests
+  Hub --> Archive: Snapshot metadata
+end
+Archive --> Maintainer: Model, format, revision and size
+opt --download
+  Archive -> Disk: Lock destination and check remaining space
+  loop Selected file
+    Archive -> Hub: Fetch or resume into .part
+    Archive -> Disk: Verify size and digest, then rename
+  end
+  Archive -> Disk: Save manifest.json and unlock
+end
+
+' Catalog membership follows the open-weight rows under Cards in
+' _spec/model-benchmarks/sources.md, including the fallback and shortlist.
+' Each GGUF entry pins a quantization with all its shards and any selected
+' projector. Each MLX entry preserves the full published snapshot, including
+' supporting weights such as Beam's streamed expert pack. The archive preserves
+' licenses and model cards supplied by the selected repositories.
+' Prefer the existing runtime variant when available in the format. Archive
+' published community conversions where the catalog has no selected runtime
+' variant. The archive preserves artifacts without needing to load them.
+' Each archived path encodes the base repository, format, and revision.
+' LFS weights use SHA-256. Small Git files use their Git blob digest.
+' Leave network-interrupted files in .part so a rerun resumes them.
+' Test membership against Cards and exercise plan, resume, integrity failure,
+' and rerun against an HTTP fixture in internal/maintain/model-archive/archive_test.go.
+@enduml

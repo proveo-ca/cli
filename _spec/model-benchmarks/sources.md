@@ -187,6 +187,11 @@ remain in their original sections.
 All current rows meet the cutoff. Nemotron 3 Ultra remains a historical comparison because NVIDIA dates its
 release to [2026-06-04](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4), six days before the cutoff.
 
+The maintainer archive covers every open-weight row above, including the fallback and shortlist. Run
+`internal/maintain/model-archive/archive-models.sh --plan` for the pinned GGUF and MLX download sizes.
+Run `internal/maintain/model-archive/archive-models.sh --download /path/to/archive` to save and verify the files.
+See [archive behavior](../internal/maintain/model-archive.puml).
+
 ## Vals coverage (VALS RE-SOURCE, 2026-11-30)
 
 Read on 2026-11-30 from vals.ai: the model registry in the site's `constants` script bundle (341 model ids) and all 69
