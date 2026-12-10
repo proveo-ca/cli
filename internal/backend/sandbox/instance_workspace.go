@@ -136,7 +136,7 @@ func (in Input) instanceMounts(mounts []sbx.Mount) []sbx.Mount {
 	if dir := os.Getenv("PROVEO_SCHEDULE_REPORT_DIR"); filepath.IsAbs(dir) && in.Instance.Job != "" {
 		root := filepath.Join(proveohome.Root(os.Getenv), "logs", "schedule")
 		dir = canonicalInstancePath(dir)
-		if strings.HasSuffix(dir, ".handoff") && within(dir, canonicalInstancePath(root)) {
+		if (strings.HasSuffix(dir, ".report") || strings.HasSuffix(dir, ".handoff")) && within(dir, canonicalInstancePath(root)) {
 			out = append(out, sbx.Mount{Host: dir})
 		}
 	}

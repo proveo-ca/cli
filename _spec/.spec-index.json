@@ -2560,13 +2560,34 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/internal/dashboard/review-reports.puml",
+      "covers": [
+        "e2e/dashboard_report_folder_tmux_test.go",
+        "internal/backend/sandbox/instance_workspace.go",
+        "internal/dashboard/diagram.go",
+        "internal/dashboard/report.go",
+        "internal/dashboard/report_folder.go",
+        "internal/dashboard/report_folder_test.go",
+        "internal/dashboard/review_live.md",
+        "internal/dashboard/wbs.go",
+        "internal/dashboard/wbs_test.go",
+        "internal/plantuml/**",
+        "internal/reportdir/**",
+        "internal/schedule/runner.go",
+        "internal/schedule/schedule_test.go"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/internal/dashboard/diagram-preview.puml",
       "covers": [
         "internal/dashboard/diagram.go",
         "internal/dashboard/diagram_test.go",
         "internal/dashboard/highlight.go",
         "internal/dashboard/model.go",
-        "internal/dashboard/view.go"
+        "internal/dashboard/view.go",
+        "internal/dashboard/wbs.go",
+        "internal/plantuml/**"
       ],
       "fingerprint": null
     },

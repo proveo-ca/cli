@@ -6,6 +6,8 @@
 ' covers: internal/dashboard/highlight.go
 ' covers: internal/dashboard/model.go
 ' covers: internal/dashboard/view.go
+' covers: internal/dashboard/wbs.go
+' covers: internal/plantuml/**
 '
 ' "Another missing piece is the ability to render .puml files in a TUI (complex
 ' graphics, is this possible?)" Chosen 2026-11-26: "Text sketch + open SVG".
@@ -33,6 +35,12 @@
 ' and source; d still shows the diff; o renders `plantuml -tsvg` into
 ' $TMPDIR/proveo-diagrams/<name>-<8 hex>.svg and hands it to the OS viewer.
 ' A 30 s timeout bounds each plantuml run.
+' REPORT FOLDERS (2026-12-04, review-reports.puml): a @startwbs source is drawn
+' by proveo (wbs.go), never by -tutxt, which drops its edges and colours; the
+' title says "tree · drawn by proveo from @startwbs". A diagram opened from a
+' review's report folder runs from its own folder under the ALLOWLIST profile,
+' and only when every include stays in that folder. plantuml now lives in
+' internal/plantuml, shared with the collection gate.
 title Diagram preview — a text sketch in the pane, the real drawing outside
 
 participant "file preview\n.puml opened" as PREVIEW <<app>>

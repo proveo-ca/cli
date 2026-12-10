@@ -19,7 +19,10 @@ func fakePlantUML(t *testing.T, fn func(format string) ([]byte, []byte, error)) 
 	t.Helper()
 	was := plantUML
 	var calls []string
-	plantUML = func(_, _, format string) ([]byte, []byte, error) { calls = append(calls, format); return fn(format) }
+	plantUML = func(_, _, format string, _ ...string) ([]byte, []byte, error) {
+		calls = append(calls, format)
+		return fn(format)
+	}
 	sketchesMu.Lock()
 	sketches = map[string]sketchResult{}
 	sketchesMu.Unlock()
@@ -63,7 +66,7 @@ func TestADiagramShowsItsSketchAndSTogglesTheSource(t *testing.T) {
 	}
 	m.diagramSource = false
 	m.Update(previewEvent{7, newPreviewDoc("_spec/flow.puml", Sides{Before: sampleDiagram, After: sampleDiagram})})
-	if _, again := m.Update(sketchEvent{7, "_spec/flow.puml", nil, ""}); again != nil || len(*calls) != 1 {
+	if _, again := m.Update(sketchEvent{request: 7, path: "_spec/flow.puml"}); again != nil || len(*calls) != 1 {
 		t.Errorf("plantuml ran %d times; the second open reads the cache", len(*calls))
 	}
 	if m.sketch(1, newPreviewDoc("main.go", Sides{After: "package main"})) != nil {
@@ -116,7 +119,7 @@ func TestRealPlantUMLDrawsASketch(t *testing.T) {
 	if _, err := exec.LookPath("plantuml"); err != nil {
 		t.Skip("plantuml is not on PATH")
 	}
-	r := sketchOf(t.TempDir(), "@startuml\nA -> B : hello\n@enduml\n")
+	r := sketchOf(t.TempDir(), "@startuml\nA -> B : hello\n@enduml\n", nil)
 	if r.note != "" || !strings.Contains(strings.Join(r.rows, "\n"), "hello") {
 		t.Errorf("sketch = %q, note %q", r.rows, r.note)
 	}
