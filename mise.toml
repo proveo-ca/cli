@@ -78,7 +78,7 @@ dir = "{{config_root}}"
 tools = { goreleaser = "2.17.0" }
 usage = '''
 arg "[target]" help="one def's image suite; none or all runs the whole gate" {
-  choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser"
+  choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser" "pi"
 }
 flag "--print" help="print the plan instead of running it"
 '''
@@ -113,7 +113,7 @@ description = "Build harness image(s) as :local with buildx --load (bases serial
 dir = "{{config_root}}"
 usage = '''
 arg "[target]..." var=#true help="registry targets, or all; optional with --cli" {
-  choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser"
+  choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser" "pi"
 }
 flag "--cli" help="first go install proveo and proveo-entrypoint into GOPATH/bin (version dev@<sha>)"
 flag "--vals" help="first rewrite internal/vals/llms-full.txt from vals.ai; land it by PR before deploy --cli"
@@ -130,7 +130,7 @@ dir = "{{config_root}}"
 tools = { goreleaser = "2.17.0" }
 usage = '''
 arg "[target]..." var=#true help="registry targets, or all; optional with --cli" {
-  choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser"
+  choices "all" "base" "base-node" "base-node-browser" "claudecode" "claudecode-browser" "claudecode-solidity" "codex" "codex-browser" "cursor" "cursor-browser" "hermes" "opencode" "opencode-browser" "pi"
 }
 flag "--cli <version>" help="publish and tag an explicit vX.Y.Z from an approved origin/main commit"
 flag "--yes" help="--cli: skip the local release confirmation"

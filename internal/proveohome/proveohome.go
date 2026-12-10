@@ -144,6 +144,15 @@ func ResumeArgs(target, resumeID string, cont, list bool) ([]string, error) {
 		default:
 			return []string{"resume", resumeID}, nil
 		}
+	case "pi":
+		switch {
+		case list:
+			return []string{"--resume"}, nil
+		case cont:
+			return []string{"--continue"}, nil
+		default:
+			return []string{"--session", resumeID}, nil
+		}
 	case "opencode":
 		switch {
 		case list:

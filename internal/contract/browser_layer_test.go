@@ -99,6 +99,7 @@ func TestBrowserSkillSeedNamesEveryHarnessSkillsDir(t *testing.T) {
 		"codex":      ".agents/skills",
 		"cursor":     ".cursor/skills",
 		"opencode":   ".config/opencode/skills",
+		"pi":         ".pi/agent/skills",
 	}
 	for target, dir := range want {
 		got := arms[target]

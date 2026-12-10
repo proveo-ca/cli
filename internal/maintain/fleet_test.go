@@ -141,10 +141,10 @@ func TestTestVerbRunsEachSuiteOnceAndSkipsBases(t *testing.T) {
 			runs = append(runs, line)
 		}
 	}
-	if len(runs) != 5 {
-		t.Errorf("test all prints %d go test lines, want 5 (one per suite):\n%s", len(runs), out.String())
+	if len(runs) != 6 {
+		t.Errorf("test all prints %d go test lines, want 6 (one per suite):\n%s", len(runs), out.String())
 	}
-	for _, suite := range []string{"Claudecode", "Codex", "Cursor", "Hermes", "Opencode"} {
+	for _, suite := range []string{"Claudecode", "Codex", "Cursor", "Hermes", "Opencode", "Pi"} {
 		if n := strings.Count(out.String(), " -run ^TestImage"+suite+"$ "); n != 1 {
 			t.Errorf("test all runs TestImage%s %d times, want once:\n%s", suite, n, out.String())
 		}

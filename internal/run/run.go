@@ -91,7 +91,7 @@ func Do(p Params, d Deps) (err error) {
 	rs.Log.Artifacts(rs.RunDir)
 
 	if !acceptsLocalModel(p.Target) && p.LocalModel != "" {
-		return fmt.Errorf("cursor has no --local-model path (inference is vendor-pinned); unset it or use another harness")
+		return fmt.Errorf("%s has no --local-model path; unset it or use another harness", p.Target)
 	}
 	if err := applyRemoteModel(&p); err != nil {
 		return err

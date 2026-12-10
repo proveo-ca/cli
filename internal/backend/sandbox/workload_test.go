@@ -86,6 +86,46 @@ func TestEveryTargetRunsAsItsOwnProveoWorkload(t *testing.T) {
 	}
 }
 
+// SPEC: _spec/defs/pi/pi-harness.puml
+func TestPiWorkloadProxiesTheProviderKey(t *testing.T) {
+	ms, err := manifest.LoadFS(proveo.Manifests)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(ms, func(m manifest.Manifest) bool { return m.Name == "pi" })
+	if i < 0 {
+		t.Fatal("Pi manifest is missing")
+	}
+	withStoredSecrets(t)
+	in := specInput("pi", "--session", "session-id")
+	in.Man = ms[i]
+	in.Lookup = func(name string) string {
+		if name == "OPENROUTER_API_KEY" {
+			return "test-openrouter-key"
+		}
+		return ""
+	}
+	cfg, w, secrets := Spec(in)
+	if w.Err != nil {
+		t.Fatal(w.Err)
+	}
+	if got := cfg.Command; !slices.Equal(got, in.Extra) {
+		t.Errorf("Pi args = %v, want %v", got, in.Extra)
+	}
+	if !slices.Equal(secrets, [][2]string{{"OPENROUTER_API_KEY", "test-openrouter-key"}}) {
+		t.Errorf("secret store inputs = %v", secrets)
+	}
+	if slices.ContainsFunc(cfg.Env, func(s string) bool { return strings.HasPrefix(s, "OPENROUTER_API_KEY") }) {
+		t.Errorf("credential leaked into the launch environment: %v", cfg.Env)
+	}
+	for _, cred := range w.Credentials() {
+		if cred.Service == "openrouter" && cred.APIKey != nil && cred.APIKey.ProxyManaged {
+			return
+		}
+	}
+	t.Errorf("workload does not proxy-manage OpenRouter: %v", w.Credentials())
+}
+
 func TestMiseTrustChoiceReachesSeedEnvironment(t *testing.T) {
 	for _, tc := range []struct {
 		allowed bool

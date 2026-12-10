@@ -18,6 +18,9 @@ func TestDurableAgentHomeReachesEverySession(t *testing.T) {
 		{"hermes with a state home", "hermes", []string{state, "HERMES_HOME=/opt/data"},
 			[]string{state, "HERMES_HOME=/Users/op/.proveo/hermes/data"}},
 		{"hermes without a state home", "hermes", []string{"HERMES_HOME=/opt/data"}, []string{"HERMES_HOME=/opt/data"}},
+		{"pi with a state home", "pi", []string{state, "PI_CODING_AGENT_DIR=/tmp/pi"},
+			[]string{state, "PI_CODING_AGENT_DIR=/Users/op/.proveo/pi/agent"}},
+		{"pi without a state home", "pi", nil, nil},
 		{"a def with no durable home var", "codex", []string{state}, []string{state}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

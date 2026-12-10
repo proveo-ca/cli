@@ -36,7 +36,7 @@ func TestEmbeddedManifestsLoad(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Targets: %v", err)
 	}
-	for _, name := range []string{"cursor", "opencode", "claudecode", "codex"} {
+	for _, name := range []string{"cursor", "opencode", "claudecode", "codex", "pi"} {
 		img, ok := targets[name]
 		if !ok {
 			t.Errorf("missing target %q in embedded manifests", name)
@@ -69,6 +69,7 @@ func TestEntrypointsRunTheShellPreludeThenPrep(t *testing.T) {
 		"defs/cursor/entrypoint.sh",
 		"defs/claudecode/mcp/entrypoint.sh",
 		"defs/hermes/entrypoint.sh",
+		"defs/pi/entrypoint.sh",
 	} {
 		b, err := os.ReadFile(filepath.Join(root, rel))
 		if err != nil {

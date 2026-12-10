@@ -334,14 +334,14 @@ func modelHint(m localModel, rest string) string {
 	return lead + ", " + rest
 }
 
-// noLocalModel names the harnesses whose inference is vendor-pinned.
-var noLocalModel = map[string]bool{"cursor": true}
+// noLocalModel lists harnesses without a Proveo local model adapter.
+var noLocalModel = map[string]bool{"cursor": true, "pi": true}
 
 // acceptsLocalModel reports whether target can run on --local-model.
 func acceptsLocalModel(target string) bool { return !noLocalModel[target] }
 
 // modelFlags maps a harness to the native flag its agent takes for a remote provider/model.
-var modelFlags = map[string]string{"opencode": "-m", "codex": "--model", "claudecode": "--model"}
+var modelFlags = map[string]string{"opencode": "-m", "codex": "--model", "claudecode": "--model", "pi": "--model"}
 
 // acceptsRemoteModel reports the passthrough flag a remote model spec takes on target.
 func acceptsRemoteModel(target string) (string, bool) {

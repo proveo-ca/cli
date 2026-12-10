@@ -1,4 +1,4 @@
-// SPEC: _spec/defs/hermes/hermes-persistence.puml (EVERY SESSION)
+// SPEC: _spec/defs/hermes/hermes-persistence.puml (EVERY SESSION), _spec/defs/pi/pi-harness.puml
 package sandbox
 
 import (
@@ -10,6 +10,7 @@ import (
 // durable directory under the proveo state home.
 var agentHomes = map[string]struct{ Var, Sub string }{
 	"hermes": {"HERMES_HOME", filepath.Join("hermes", "data")},
+	"pi":     {"PI_CODING_AGENT_DIR", filepath.Join("pi", "agent")},
 }
 
 // durableAgentHome points every session in the sandbox — the agent, sbx exec,

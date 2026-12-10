@@ -157,6 +157,9 @@ func TestResumeArgs(t *testing.T) {
 		want       []string
 		wantErr    bool
 	}{
+		{target: "pi", id: "abc", want: []string{"--session", "abc"}},
+		{target: "pi", cont: true, want: []string{"--continue"}},
+		{target: "pi", list: true, want: []string{"--resume"}},
 		{target: "cursor", id: "abc", want: []string{"--resume", "abc"}},
 		{target: "cursor-browser", cont: true, want: []string{"--continue"}},
 		{target: "cursor", list: true, want: []string{"ls"}},

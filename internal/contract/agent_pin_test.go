@@ -51,6 +51,13 @@ var agentPins = []struct {
 		overlay: true,
 	},
 	{
+		dockerfile: "defs/pi/Dockerfile", target: "pi",
+		arg: "PI_VERSION", label: "@earendil-works/pi-coding-agent", ecosystem: "npm", source: "@earendil-works/pi-coding-agent",
+		install: regexp.MustCompile(`npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@\$\{PI_VERSION\}"`),
+		banned:  []string{"pi-coding-agent@latest"},
+		overlay: true,
+	},
+	{
 		dockerfile: "defs/hermes/Dockerfile", target: "hermes",
 		arg: "HERMES_AGENT_VERSION", label: "hermes-agent", ecosystem: "github", source: "NousResearch/hermes-agent",
 		install: regexp.MustCompile(`(?m)^FROM nousresearch/hermes-agent:\$\{HERMES_AGENT_VERSION\} AS hermes-upstream$`),

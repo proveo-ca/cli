@@ -271,7 +271,7 @@ func sentence(s string) string {
 
 var agentLabels = map[string]string{
 	"claude": "Claude Code", "claudecode": "Claude Code", "codex": "Codex",
-	"opencode": "OpenCode", "hermes": "Hermes", "cursor": "Cursor",
+	"opencode": "OpenCode", "hermes": "Hermes", "cursor": "Cursor", "pi": "Pi",
 }
 
 func agentLabel(target string) string {
