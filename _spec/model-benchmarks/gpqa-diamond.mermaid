@@ -38,16 +38,18 @@ config:
 %%   Claude Opus 5.5 †: card · https://huggingface.co/moonshotai/Kimi-K3.1-Pro (Moonshot's run)
 %%   Kimi K3.1 Pro: card · https://huggingface.co/moonshotai/Kimi-K3.1-Pro
 %% Sources: _spec/model-benchmarks/sources.md · ranges: _spec/model-ranges.md
+%% 2026-12-10: Qwen 4 is the current mini preset. Earlier Qwen 3.8 scores describe the fallback.
+%% Medium and large are benchmark references, including closed models.
 xychart-beta horizontal
   title "GPQA Diamond % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 3.8 27B · 88.89 V", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium · 🇺🇸 Gemini 4 Hydrogen · no data", "medium · 🇨🇳 GLM-5.3 · 88.13 V", "large · 🇺🇸 Claude Opus 5.5 · 93.9 †", "large · 🇨🇳 Kimi K3.1 Pro · 94.2"]
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 63.37", "pico · 🇨🇳 MiniCPM5-2B · 70.2", "nano · 🇺🇸 Bolt E4B · no data", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 85.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 91.7", "medium closed ref · 🇺🇸 Gemini 4 Hydrogen · no data", "medium ref · 🇨🇳 GLM-5.3 · 88.13 V", "large closed ref · 🇺🇸 Claude Opus 5.5 · 93.9 †", "large ref · 🇨🇳 Kimi K3.1 Pro · 94.2"]
   y-axis "score" 0 --> 100
   %% pico
   bar [63.37, 70.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% nano
   bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mini
-  bar [0, 0, 0, 0, 0, 88.89, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% small
   bar [0, 0, 0, 0, 0, 0, 85.2, 91.7, 0, 0, 0, 0]
   %% medium

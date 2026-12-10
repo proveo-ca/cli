@@ -1,8 +1,35 @@
 # Model benchmark sources
 
-The selected memory-range presets, read 2026-11-20 → 2026-11-21, re-sourced from Vals on 2026-11-30. Each preset's
-chart bar is Vals' score where Vals runs the base model (V), else the official base model's published score; the
-abliterated builds publish none.
+The charts track the current open-weight presets and benchmark references. Closed models appear only as references.
+Scores come from Vals (V), model cards, or the other named sources. They measure the evaluated checkpoints and runs.
+The exact abliterated preset builds have no scores in these charts.
+
+## Qwen 4 and the small preset (2026-12-10)
+
+Keep Qwen3.8-Flash-Next in small. Qwen's public Qwen 4 collection lists 35B-A3B and its FP8 checkpoint.
+Qwen 4 Max remains a closed benchmark reference. The 35B model already serves eligible mini hosts.
+
+| Benchmark | Qwen4-35B-A3B | Qwen3.8-Flash-Next | Qwen 4 change | Source |
+|---|---:|---:|---:|---|
+| Terminal-Bench 4.1 | 21.21% | 24.24% | −3.03 pp | Artificial Analysis |
+| FrontierCode-AA 2.0 | 16.06% | 27.14% | −11.08 pp | Artificial Analysis |
+| DeepSWE 1.1 | 61.8% | 58.7% | +3.1 pp | Qwen model card |
+| NL2Repo | 51.7% | 48.1% | +3.6 pp | Qwen model card |
+| GPQA (split unstated in figure) | 86.9% | 91.7% | −4.8 pp | Qwen model card |
+
+- Open checkpoints: [Qwen 4 collection](https://huggingface.co/collections/Qwen/qwen4) · [Flash Next card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next).
+- Paired model-card results: [Qwen 4 35B-A3B benchmark figure](https://qianwen-res.oss-cn-beijing.aliyuncs.com/qwen4-35ba3b/score.png).
+- Independent agentic results: [Qwen 4 35B-A3B on Artificial Analysis](https://artificialanalysis.ai/models/qwen4-35b-a3b) · [Flash Next on Artificial Analysis](https://artificialanalysis.ai/models/qwen3-8-flash-next).
+- Closed comparison: [Qwen 4 Max announcement](https://www.alibabacloud.com/press-room/alibaba-unveils-qwen4-max) · [Artificial Analysis](https://artificialanalysis.ai/models/qwen4-max) (TB 4.1 47.47%, FrontierCode-AA 2.0 26.45%).
+- Community follow-up: [request for a Qwen 4 Flash Next release](https://huggingface.co/Qwen/Qwen4-35B-A3B/discussions/138) · [local NVFP4 run](https://huggingface.co/Qwen/Qwen4-35B-A3B/discussions/140) (IFBench 46.2% and GPQA Diamond 84.6% with thinking on, different from Proveo's build).
+- Runtime tracker: [Ollama Qwen 4 placement report](https://github.com/ollama/ollama/issues/20187), for offload and latency.
+
+The TB 4.0 chart stays on 4.0. Its results use a separate benchmark version from the 4.1 comparison above.
+The mini entries name Qwen 4 and mark its score as missing for TB 4.0, SWE-bench Verified, IFBench,
+and GPQA Diamond under the charts' base-model sourcing rules.
+Qwen's figure labels the 86.9 result as GPQA without naming a split.
+Qwen 3.8 27B remains the mini fallback. Its historical scores are TB 4.0 5.6 †, SWE-bench Verified 86.0 V,
+IFBench 79.5, and GPQA Diamond 88.89 V.
 
 ## Colour legend
 
@@ -44,7 +71,8 @@ the rest are estimates with ≥3× spread. Knowledge probes (IKP v2, https://arx
 | small | Ripple-65B Preview (non-CN) | https://huggingface.co/ricursiveAI/Ripple-65B-Preview |
 | small | Qwen3.8-Flash-Next (CN) | https://huggingface.co/Qwen/Qwen3.8-Flash-Next |
 | mini | Inkling 2 Mini (non-CN) | https://huggingface.co/thinkingmachines/Inkling-2-Mini |
-| mini | Qwen 3.8 27B (CN) | https://huggingface.co/Qwen/Qwen3.8-27B |
+| mini | Qwen 4 35B-A3B (CN) | https://huggingface.co/Qwen/Qwen4-35B-A3B |
+| mini fallback | Qwen 3.8 27B (CN) | https://huggingface.co/Qwen/Qwen3.8-27B |
 | nano | Nemotron 3.5 Bolt E4B (non-CN) | https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16 |
 | nano | MiMo-V2.6-Distill-Qwen-9B (CN) | https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B |
 | pico | LFM3-1.7B (non-CN) | https://huggingface.co/LiquidAI/LFM3-1.7B |
@@ -85,15 +113,16 @@ Vals runs no instruction-following board: 0 of the 69 board pages name IFBench, 
 
 ### Terminal-Bench 4.0 (agentic chart since 2026-11-30)
 
-| Preset | TB 4.0 | Source |
+| Model | TB 4.0 | Source |
 |---|---|---|
 | Inkling 2 Mini | 6.57 | Vals; its card reports 5.6 (mini-swe-agent v2.4.6) |
-| Qwen 3.8 27B | 5.6 † | Inkling 2 Mini card (Thinking Machines' run); not on Vals' TB 4.0 board |
+| Qwen 4 35B-A3B | no data | Qwen's card publishes TB 4.1 |
+| Qwen 3.8 27B (mini fallback) | 5.6 † | Inkling 2 Mini card (Thinking Machines' run) |
 | Qwen3.8-Flash-Next | 20.71 † | Nemotron 3.5 Super card, row "Terminal Bench 4 [offline]" (NVIDIA's run) |
 | LFM3-1.7B, MiniCPM5-2B, Bolt E4B, MiMo 9B, Ripple-65B | none | no TB 4.0 row on any card, not on Vals |
 
 TB 4.0 SWITCH (2026-11-30): owner: "Switch to TB 4.0". terminal-bench-4.mermaid replaces terminal-bench-2.1.mermaid.
-The chart scores 3/8 presets. The section "TB 4.0 SWITCH (2026-11-30): what TB 2.1 dropped" records the replaced numbers.
+The section "TB 4.0 SWITCH (2026-11-30): what TB 2.1 dropped" records the replaced numbers.
 
 ## Cloud-class references (Terminal-Bench 4.0 chart; SWE-bench Verified for two)
 
@@ -138,14 +167,14 @@ GPT-6 Luna's estimates (740–1,200 GB at FP8) put it in large.
 
 | Chart | Presets | Missing | Vals bars (V) |
 |---|---|---|---|
-| terminal-bench-4.mermaid (agentic) | 3/8 | LFM3-1.7B, MiniCPM5-2B, MiMo-V2.6, Ripple-65B, Bolt E4B (no data bars) | Inkling 2 Mini + 4 references |
-| swe-bench-verified.mermaid (agentic coding) | 7/8 | Bolt E4B (no data bar) | Qwen 3.8 27B + GLM-5.3 |
-| ifbench.mermaid (instruction following) | 6/8 | Inkling 2 Mini, MiMo-V2.6 (no data bars) | none |
-| gpqa-diamond.mermaid (science reasoning) | 6/8 | Bolt E4B, MiMo-V2.6, Inkling 2 Mini (no data bars) | Qwen 3.8 27B + GLM-5.3; Opus 5.5 † from the Kimi K3.1 Pro card |
+| terminal-bench-4.mermaid (agentic) | 2/8 | LFM3-1.7B, MiniCPM5-2B, Bolt E4B, MiMo-V2.6, Qwen 4, Ripple-65B | Inkling 2 Mini + 4 references |
+| swe-bench-verified.mermaid (agentic coding) | 6/8 | Bolt E4B, Qwen 4 | GLM-5.3 |
+| ifbench.mermaid (instruction following) | 5/8 | MiMo-V2.6, Inkling 2 Mini, Qwen 4 | none |
+| gpqa-diamond.mermaid (science reasoning) | 4/8 | Bolt E4B, MiMo-V2.6, Inkling 2 Mini, Qwen 4 | GLM-5.3 |
 
 No benchmark covers all 8 presets, from a vendor or a third party (checked 2026-11-21, incl. the Artificial
 Analysis Intelligence Index v5.0.1 at 5/8; Vals at 2/8 on 2026-11-30). Bolt's card has no coding or agentic rows, so
-IFBench is the chart that includes it; together the three charts show every preset.
+IFBench is the chart that includes it. The existing charts cover seven current presets between them.
 TB 4.0 SWITCH (2026-11-30): SWE-bench Verified plus IFBench covers all 8 presets from 10 score sources (9 cards plus
 Vals). The TB 4.0 chart adds no preset and no score source: its bars come from Vals, the Inkling 2 Mini card and the
 Nemotron 3.5 Super card. No single chart can cover 8/8, because Bolt publishes only IFBench and IFBench lacks

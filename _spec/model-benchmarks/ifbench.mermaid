@@ -40,16 +40,18 @@ config:
 %%   No-data checks: https://deepmind.google/models/model-cards/gemini-4-hydrogen/ · https://huggingface.co/zai-org/GLM-5.3 ·
 %%   https://huggingface.co/moonshotai/Kimi-K3.1-Pro · https://www.anthropic.com/news/claude-opus-5-5
 %% Sources: _spec/model-benchmarks/sources.md · presets: internal/run/model_row.go (localModels)
+%% 2026-12-10: Qwen 4 is the current mini preset. Earlier Qwen 3.8 scores describe the fallback.
+%% Medium and large are benchmark references, including closed models.
 xychart-beta horizontal
   title "IFBench % · 🟪pico 🟦nano 🩵mini 🟩small 🟨medium 🟥large · †other vendor · V Vals"
-  x-axis ["pico · 🇺🇸 LFM3-1.7B · 73.03", "pico · 🇨🇳 MiniCPM5-2B · 66.3", "nano · 🇺🇸 Bolt E4B · 63.79", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 3.8 27B · 79.5", "small · 🇺🇸 Ripple-65B · 79.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 81.3", "medium · 🇺🇸 Gemini 4 Hydrogen · no data", "medium · 🇨🇳 GLM-5.3 · no data", "large · 🇺🇸 Claude Opus 5.5 · no data", "large · 🇨🇳 Kimi K3.1 Pro · no data"]
+  x-axis ["pico · 🇺🇸 LFM3-1.7B · 73.03", "pico · 🇨🇳 MiniCPM5-2B · 66.3", "nano · 🇺🇸 Bolt E4B · 63.79", "nano · 🇨🇳 MiMo-V2.6 9B · no data", "mini · 🇺🇸 Inkling 2 Mini · no data", "mini · 🇨🇳 Qwen 4 35B-A3B · no data", "small · 🇺🇸 Ripple-65B · 79.2", "small · 🇨🇳 Qwen3.8-Flash-Next · 81.3", "medium closed ref · 🇺🇸 Gemini 4 Hydrogen · no data", "medium ref · 🇨🇳 GLM-5.3 · no data", "large closed ref · 🇺🇸 Claude Opus 5.5 · no data", "large ref · 🇨🇳 Kimi K3.1 Pro · no data"]
   y-axis "score" 0 --> 100
   %% pico
   bar [73.03, 66.3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% nano
   bar [0, 0, 63.79, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% mini
-  bar [0, 0, 0, 0, 0, 79.5, 0, 0, 0, 0, 0, 0]
+  bar [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   %% small
   bar [0, 0, 0, 0, 0, 0, 79.2, 81.3, 0, 0, 0, 0]
   %% medium
