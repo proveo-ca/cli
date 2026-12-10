@@ -144,17 +144,31 @@ Closed-model size estimates span ≥3×. Knowledge probes (IKP v2, https://arxiv
 
 ## Cards
 
-| Range | Preset (origin) | Official card |
-|---|---|---|
-| small | Ripple-65B Preview (non-CN) | https://huggingface.co/ricursiveAI/Ripple-65B-Preview |
-| small | Qwen3.8-Flash-Next (CN) | https://huggingface.co/Qwen/Qwen3.8-Flash-Next |
-| mini | Inkling 2 Mini (non-CN) | https://huggingface.co/thinkingmachines/Inkling-2-Mini |
-| mini | Qwen 4 35B-A3B (CN) | https://huggingface.co/Qwen/Qwen4-35B-A3B |
-| mini fallback | Qwen 3.8 27B (CN) | https://huggingface.co/Qwen/Qwen3.8-27B |
-| nano | Nemotron 3.5 Bolt E4B (non-CN) | https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16 |
-| nano | MiMo-V2.6-Distill-Qwen-9B (CN) | https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B |
-| pico | LFM3-1.7B (non-CN) | https://huggingface.co/LiquidAI/LFM3-1.7B |
-| pico | MiniCPM5-2B (CN) | https://huggingface.co/openbmb/MiniCPM5-2B |
+Use a six-calendar-month release window for the current list. The inclusive cutoff on 2026-12-10 is 2026-06-10.
+Dates refer to the base model. Prefer an explicit card or launch date, then a benchmark catalog date. Rows marked
+“HF repository date” use the official repository's creation timestamp as a proxy. Historical comparison scores
+remain in their original sections.
+
+| Range | Model (origin) | Release date | Card and date source |
+|---|---|---|---|
+| pico | LFM3-1.7B (non-CN) | 2026-10-23 | [Official card](https://huggingface.co/LiquidAI/LFM3-1.7B) · [HF repository date](https://huggingface.co/api/models/LiquidAI/LFM3-1.7B) |
+| pico | MiniCPM5-2B (CN) | 2026-09-06 | [Official card](https://huggingface.co/openbmb/MiniCPM5-2B) · [HF repository date](https://huggingface.co/api/models/openbmb/MiniCPM5-2B) |
+| nano | Nemotron 3.5 Bolt E4B (non-CN) | 2026-10-23 | [NVIDIA card and release date](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16#release-date) |
+| nano | MiMo-V2.6-Distill-Qwen-9B (CN) | 2026-09-21 | [Official card](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B) · [HF repository date](https://huggingface.co/api/models/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B) |
+| mini | Inkling 2 Mini (non-CN) | 2026-11-20 | [Thinking Machines card and release date](https://huggingface.co/thinkingmachines/Inkling-2-Mini) |
+| mini | Qwen 4 35B-A3B (CN) | 2026-12-04 | [Official card](https://huggingface.co/Qwen/Qwen4-35B-A3B) · [Launch post](https://huggingface.co/blog/qwen4) |
+| mini fallback | Qwen 3.8 27B (CN) | 2026-08-14 | [Official card](https://huggingface.co/Qwen/Qwen3.8-27B) · [Vals release date](https://www.vals.ai/models/alibaba_qwen3.8-27b) · [HF repository created 2026-08-05](https://huggingface.co/api/models/Qwen/Qwen3.8-27B) |
+| small | Ripple-65B Preview (non-CN) | 2026-11-04 | [Official card](https://huggingface.co/ricursiveAI/Ripple-65B-Preview) · [HF repository date](https://huggingface.co/api/models/ricursiveAI/Ripple-65B-Preview) |
+| small | Qwen3.8-Flash-Next (CN) | 2026-08-26 | [Official card](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [Artificial Analysis release date](https://artificialanalysis.ai/models/qwen3-8-flash-next) · [HF repository created 2026-08-24](https://huggingface.co/api/models/Qwen/Qwen3.8-Flash-Next) |
+| medium | Reflection Beam 1.0 (non-CN) | 2026-10-16 | [Official card](https://huggingface.co/reflection/Beam-1.0-501B-A23B) · [Vals release date](https://www.vals.ai/models/reflection_Beam-1.0) |
+| medium | GLM-5.3 (CN) | 2026-08-18 | [Official card](https://huggingface.co/zai-org/GLM-5.3) · [Vals release date](https://www.vals.ai/models/zai_glm-5.3) · [HF repository created 2026-08-25](https://huggingface.co/api/models/zai-org/GLM-5.3) |
+| medium ref | Gemini 4 Hydrogen (non-CN, closed) | 2026-11-12 | [Vals model profile and release date](https://www.vals.ai/models/google_gemini-4-hydrogen) |
+| large | Amazon Ergo 1.0 (non-CN) | 2026-12-01 | [Amazon card and release date](https://huggingface.co/Amazon-FMR/Ergo) |
+| large | Kimi K3.1 Pro (CN) | 2026-10-23 | [Official card](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) · [Vals release date](https://www.vals.ai/models/kimi_kimi-k3.1-pro) · [HF repository created 2026-11-02](https://huggingface.co/api/models/moonshotai/Kimi-K3.1-Pro) |
+| large ref | Claude Opus 5.5 (non-CN, closed) | 2026-09-22 | [Vals model profile and release date](https://www.vals.ai/models/anthropic_claude-opus-5-5) |
+
+All current rows meet the cutoff. Nemotron 3 Ultra remains a historical comparison because NVIDIA dates its
+release to [2026-06-04](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4), six days before the cutoff.
 
 ## Vals coverage (VALS RE-SOURCE, 2026-11-30)
 
