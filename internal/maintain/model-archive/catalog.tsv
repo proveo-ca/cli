@@ -29,3 +29,5 @@ Amazon-FMR/Ergo	gguf	ggml-org/Ergo-GGUF	ca71aedd45c61c8e1348ba5e03140a8a8f882b02
 Amazon-FMR/Ergo	mlx	inferencerlabs/Ergo-MLX-Q3i	1d1e6200b0df1b6179659e7cff702d487193765f	-
 moonshotai/Kimi-K3.1-Pro	gguf	tata5288/Kimi-K3.1-Pro-Abliterated-GGUF	203a410837bf0ce84dc865b24345b58996b57ff2	^(Kimi-K3[.]1-Pro-Abliterated-MXFP4-[0-9]{5}-of-[0-9]{5}|mmproj.*)[.]gguf$
 moonshotai/Kimi-K3.1-Pro	mlx	inferencerlabs/Kimi-K3.1-Pro-MLXse	b3dbfd447f1eab985f3ea8313f6f80bdbc3464a9	-
+deepseek-ai/DeepSeek-V4.1-Flash-1017	gguf	unsloth/DeepSeek-V4.1-Flash-1017-GGUF	dfcee0ec8d6b874c6663eca0fc55d90ab32534c8	^(UD-Q4_K_XL/DeepSeek-V4[.]1-Flash-1017-UD-Q4_K_XL-[0-9]{5}-of-[0-9]{5}|mmproj-BF16)[.]gguf$
+deepseek-ai/DeepSeek-V4.1-Flash-1017	mlx	mlx-community/DeepSeek-V4.1-Flash-1017-oQ4e-mtp	8080db68c4d9323ad69e0e8c2496b0d673a336bc	-

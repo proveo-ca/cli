@@ -192,6 +192,12 @@ The maintainer archive covers every open-weight row above, including the fallbac
 Run `internal/maintain/model-archive/archive-models.sh --download /path/to/archive` to save and verify the files.
 See [archive behavior](../internal/maintain/model-archive.puml).
 
+## Archive-only models
+
+| Model |
+|---|
+| [DeepSeek V4.1 Flash 1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) |
+
 ## Vals coverage (VALS RE-SOURCE, 2026-11-30)
 
 Read on 2026-11-30 from vals.ai: the model registry in the site's `constants` script bundle (341 model ids) and all 69

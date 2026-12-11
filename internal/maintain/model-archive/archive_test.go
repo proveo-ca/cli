@@ -22,21 +22,23 @@ import (
 	"time"
 )
 
-func TestCatalogCoversOpenWeightCards(t *testing.T) {
+func TestCatalogCoversOpenWeightAndArchiveOnlyModels(t *testing.T) {
 	docs := read(t, "../../../_spec/model-benchmarks/sources.md")
-	_, cards, found := strings.Cut(docs, "\n## Cards\n")
-	if !found {
-		t.Fatal("Cards section missing")
-	}
-	cards, _, _ = strings.Cut(cards, "\n## ")
 	base := regexp.MustCompile(`https://huggingface\.co/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)`)
 	var want []string
-	for line := range strings.SplitSeq(cards, "\n") {
-		if !strings.HasPrefix(line, "| ") || strings.Contains(line, " ref |") {
-			continue
+	for _, heading := range []string{"Cards", "Archive-only models"} {
+		_, section, found := strings.Cut(docs, "\n## "+heading+"\n")
+		if !found {
+			t.Fatalf("%s section missing", heading)
 		}
-		if match := base.FindStringSubmatch(line); len(match) > 0 {
-			want = append(want, match[1]+"/gguf", match[1]+"/mlx")
+		section, _, _ = strings.Cut(section, "\n## ")
+		for line := range strings.SplitSeq(section, "\n") {
+			if !strings.HasPrefix(line, "| ") || strings.Contains(line, " ref |") {
+				continue
+			}
+			if match := base.FindStringSubmatch(line); len(match) > 0 {
+				want = append(want, match[1]+"/gguf", match[1]+"/mlx")
+			}
 		}
 	}
 
@@ -54,7 +56,7 @@ func TestCatalogCoversOpenWeightCards(t *testing.T) {
 	slices.Sort(want)
 	slices.Sort(got)
 	if len(want) == 0 || !slices.Equal(got, want) {
-		t.Fatalf("catalog differs from Cards:\ngot  %v\nwant %v", got, want)
+		t.Fatalf("catalog differs from documented archive membership:\ngot  %v\nwant %v", got, want)
 	}
 }
 
