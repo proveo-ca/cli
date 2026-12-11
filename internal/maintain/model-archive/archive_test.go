@@ -92,6 +92,7 @@ func TestArchivePlansResumesAndVerifies(t *testing.T) {
 
 	var transfers atomic.Int32
 	var resumed atomic.Bool
+	var oversized atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for repo, entries := range files {
 			switch {
@@ -101,6 +102,9 @@ func TestArchivePlansResumesAndVerifies(t *testing.T) {
 					entry := map[string]any{"rfilename": f.name, "size": len(f.body)}
 					if f.weight {
 						entry["lfs"] = map[string]string{"sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(f.body)))}
+						if oversized.Load() {
+							entry["size"] = int64(2000000000000)
+						}
 					} else {
 						blob := fmt.Sprintf("blob %d\x00%s", len(f.body), f.body)
 						entry["blobId"] = fmt.Sprintf("%x", sha1.Sum([]byte(blob)))
@@ -148,30 +152,39 @@ exec "$ARCHIVE_TEST_CURL" "${args[@]}"
 		return string(out), err
 	}
 
-	if got, err := run("--plan"); err != nil || !strings.Contains(got, "Total: 39 bytes") || transfers.Load() != 0 {
+	if got, err := run("--plan"); err != nil ||
+		!strings.Contains(got, "gguf total: 15 bytes") ||
+		!strings.Contains(got, "mlx total: 24 bytes") ||
+		!strings.Contains(got, "Selected: gguf (15 bytes)") || transfers.Load() != 0 {
 		t.Fatalf("plan issued downloads or reported wrong bytes: %v\n%s", err, got)
 	}
 
 	dest := filepath.Join(working, "archive directory")
+	oversized.Store(true)
+	if out, err := run("--download", dest); err == nil ||
+		!strings.Contains(out, "archive budget") || transfers.Load() != 0 {
+		t.Fatalf("oversized download was not rejected: %v\n%s", err, out)
+	}
+	oversized.Store(false)
 	gguf := filepath.Join(dest, "base/model/gguf", revision, "model-Q4.gguf")
 	write(t, gguf+".part", "abc", 0o644)
 	if out, err := run("--download", dest); err != nil {
 		t.Fatalf("download failed: %v\n%s", err, out)
 	}
-	if !resumed.Load() || transfers.Load() != 6 {
+	if !resumed.Load() || transfers.Load() != 2 {
 		t.Fatalf("resumed = %v, transfers = %d", resumed.Load(), transfers.Load())
 	}
 	if got := read(t, gguf); got != "abc123" {
 		t.Fatalf("resumed file = %q", got)
 	}
-	if got := read(t, filepath.Join(dest, "base/model/mlx", revision, "experts/part one.bin")); got != "mlx experts" {
-		t.Fatalf("MLX expert file = %q", got)
+	if _, err := os.Stat(filepath.Join(dest, "base/model/mlx")); !os.IsNotExist(err) {
+		t.Fatalf("unselected MLX snapshot was downloaded: %v", err)
 	}
 	manifest := read(t, filepath.Join(dest, "manifest.json"))
 	if strings.Contains(manifest, "model-Q8.gguf") || !strings.Contains(manifest, revision) {
 		t.Fatalf("unexpected archive manifest: %s", manifest)
 	}
-	if out, err := run("--download", dest); err != nil || transfers.Load() != 6 {
+	if out, err := run("--download", dest); err != nil || transfers.Load() != 2 {
 		t.Fatalf("rerun re-downloaded files or failed: %v\n%s", err, out)
 	}
 
@@ -181,6 +194,14 @@ exec "$ARCHIVE_TEST_CURL" "${args[@]}"
 	}
 	if got := read(t, gguf); got != "wrong!" {
 		t.Fatalf("archive replaced the existing file: %q", got)
+	}
+
+	mlxDest := filepath.Join(working, "mlx archive")
+	if out, err := run("--download", mlxDest, "--format", "mlx"); err != nil || transfers.Load() != 6 {
+		t.Fatalf("explicit MLX download failed or downloaded another format: %v\n%s", err, out)
+	}
+	if got := read(t, filepath.Join(mlxDest, "base/model/mlx", revision, "experts/part one.bin")); got != "mlx experts" {
+		t.Fatalf("MLX expert file = %q", got)
 	}
 }
 

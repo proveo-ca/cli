@@ -13,9 +13,9 @@ loop Pinned revision
   Archive -> Hub: Get file paths, sizes and digests
   Hub --> Archive: Snapshot metadata
 end
-Archive --> Maintainer: Model, format, revision and size
+Archive --> Maintainer: Model sizes, format totals and selected format
 opt --download
-  Archive -> Disk: Lock destination and check remaining space
+  Archive -> Disk: Lock destination and check space and archive budget
   loop Selected file
     Archive -> Hub: Fetch or resume into .part
     Archive -> Disk: Verify size and digest, then rename
@@ -35,6 +35,10 @@ end
 ' published community conversions where the catalog has no selected runtime
 ' variant. The archive preserves artifacts without needing to load them.
 ' Each archived path encodes the base repository, format, and revision.
+' Auto selects the smaller whole catalog by logical byte count, breaking ties
+' in favor of GGUF. The --format option selects a specific whole catalog.
+' Reject a download that would reach 2 decimal TB, including files already
+' present and bytes left to download. Keep existing files across format changes.
 ' LFS weights use SHA-256. Small Git files use their Git blob digest.
 ' Leave network-interrupted files in .part so a rerun resumes them.
 ' Test membership against Cards and Archive-only models. Exercise plan, resume, integrity failure,

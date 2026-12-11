@@ -8,15 +8,27 @@ die() {
 }
 
 usage() {
-  printf 'Usage: %s --plan | --download DIRECTORY\n' "${0##*/}"
+  printf 'Usage: %s {--plan | --download DIRECTORY} [--format auto|gguf|mlx]\n' "${0##*/}"
 }
 
-case "${1:-}" in
+mode=${1:-}
+destination=''
+case "$mode" in
   --help|-h) usage; exit 0 ;;
-  --plan) [[ $# == 1 ]] || die "$(usage)" ;;
-  --download) [[ $# == 2 && -n "$2" ]] || die "$(usage)" ;;
+  --plan) shift ;;
+  --download)
+    [[ -n "${2:-}" && "$2" != --format ]] || die "$(usage)"
+    destination=$2
+    shift 2
+    ;;
   *) die "$(usage)" ;;
 esac
+selection=auto
+if [[ $# != 0 ]]; then
+  [[ $# == 2 && "$1" == --format && "$2" =~ ^(auto|gguf|mlx)$ ]] || die "$(usage)"
+  selection=$2
+fi
+limit=2000000000000
 
 for executable in curl jq; do
   command -v "$executable" >/dev/null || die "Install $executable to archive models."
@@ -83,16 +95,33 @@ done < "$script_dir/catalog.tsv" > "$scratch/snapshots.jsonl"
 jq -es '
   if length > 0 and (group_by(.model) | all((map(.format) | sort) == ["gguf","mlx"])) and
       ([.[].files[].path] | length == (unique | length))
-  then {snapshots: ., total_bytes: ([.[].files[].size] | add)}
+  then .
   else error("catalog must list one GGUF and one MLX snapshot per model with unique paths") end
-' "$scratch/snapshots.jsonl" > "$scratch/manifest.json"
+' "$scratch/snapshots.jsonl" > "$scratch/catalog.json"
+
+jq -e --arg selection "$selection" '
+  (group_by(.format) | map({
+    format: .[0].format, total_bytes: ([.[].files[].size] | add)
+  })) as $totals
+  | ($totals | map(select($selection == "auto" or .format == $selection))
+    | min_by([.total_bytes, .format])) as $chosen
+  | $chosen + {snapshots: map(select(.format == $chosen.format))}
+' "$scratch/catalog.json" > "$scratch/manifest.json"
 
 printf 'Model\tFormat\tBytes\tRepository\tRevision\n'
 jq -r '
-  .snapshots[] | [.model, .format, ([.files[].size] | add), .repository, .revision] | @tsv
-' "$scratch/manifest.json"
-printf 'Total: %s bytes\n' "$(jq -r '.total_bytes' "$scratch/manifest.json")"
-[[ "$1" == --download ]] || exit 0
+  (.[] | [.model, .format, ([.files[].size] | add), .repository, .revision] | @tsv),
+  (group_by(.format)[] | "\(.[0].format) total: \([.[].files[].size] | add) bytes")
+' "$scratch/catalog.json"
+total=$(jq -r '.total_bytes' "$scratch/manifest.json")
+printf 'Selected: %s (%s bytes)\n' "$(jq -r '.format' "$scratch/manifest.json")" "$total"
+if [[ "$total" -ge "$limit" ]]; then
+  if [[ "$mode" == --download ]]; then
+    die "Selected format exceeds the archive budget of under $limit bytes."
+  fi
+  printf 'Over budget: archive must stay under %s bytes\n' "$limit"
+fi
+[[ "$mode" == --download ]] || exit 0
 
 if command -v sha256sum >/dev/null; then
   checksum=(sha256sum)
@@ -103,8 +132,8 @@ else
 fi
 command -v git >/dev/null || die "Install git to verify archive metadata."
 
-mkdir -p -- "$2"
-cd -- "$2"
+mkdir -p -- "$destination"
+cd -- "$destination"
 mkdir -- .archive-lock || die "Archive is locked: $(pwd)/.archive-lock"
 lock=.archive-lock
 
@@ -140,6 +169,11 @@ while IFS=$'\t' read -r path url size sha blob; do
     remaining=$((remaining + size - partial))
   fi
 done < "$scratch/files.tsv"
+
+stored=$(find . -type f -exec sh -c 'for file do wc -c < "$file" || exit; done' sh {} + |
+  awk '{ sum += $1 } END { printf "%.0f\n", sum }')
+projected=$((stored + remaining + $(bytes "$scratch/manifest.json")))
+[[ "$projected" -lt "$limit" ]] || die "Archive would reach $projected bytes. Budget: under $limit bytes."
 
 available=$(df -Pk . | awk 'NR == 2 { printf "%.0f\n", $4 * 1024 }')
 if [[ "$available" =~ ^[0-9]+$ && "$remaining" -gt "$available" ]]; then
