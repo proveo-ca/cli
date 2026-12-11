@@ -11,8 +11,6 @@ thinkingmachines/Inkling-2-Mini	gguf	AtomicChat/Inkling-2-Mini-Uncensored-GGUF	3
 thinkingmachines/Inkling-2-Mini	mlx	OpenUncensored/Inkling-2-Mini-Uncensored	4e5f06d72b5a70c9dcd5e8046aea576eb3ee8487	-
 Qwen/Qwen4-35B-A3B	gguf	huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF	4aded338580c9fde0c4c6521833733d39cb7cbaf	^unsloth/(UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-[0-9]{5}-of-[0-9]{5}|mmproj-BF16)[.]gguf$
 Qwen/Qwen4-35B-A3B	mlx	mlx-community/Qwen4-35B-A3B-oQ4e-mtp	b2ba2a33a33b9885ec2795ad418bcf54735499d1	-
-Qwen/Qwen3.8-27B	gguf	huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF	c4b90228246aef7ecc6cb2be9d80575a911a0f3a	^(Huihui-Qwen3[.]8-27B-abliterated-Q4_K|mmproj-BF16)[.]gguf$
-Qwen/Qwen3.8-27B	mlx	mlx-community/Qwen3.8-27B-4bit	b935172e4bb5dcd0543774a34748fb92422e3027	-
 ricursiveAI/Ripple-65B-Preview	gguf	0xKitkat/Ripple-65B-Preview-abliterated-GGUF	c73cf7c1635414bbe0824261dde1a15786d1cd53	-Q5_K_M[.]gguf$
 ricursiveAI/Ripple-65B-Preview	mlx	frogggias/Ripple-65B-Preview-MLX-4bit	4a33b33f043f41a51ae7236edd440d64cfa7cc94	-
 Qwen/Qwen3.8-Flash-Next	gguf	huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF	cbc7fba13f1939ac3fa42b18d77ccf43847d74ef	^(unsloth-UD-IQ4_XS/.*|mmproj-Qwen3[.]8-Flash-Next-BF16)[.]gguf$
@@ -21,8 +19,6 @@ thinkingmachines/Inkling-2-Small	gguf	unsloth/Inkling-2-Small-GGUF	42593c63926d2
 thinkingmachines/Inkling-2-Small	mlx	mlx-community/Inkling-2-Small-oQ4e	973d9f96afd4dea8c5c2fe16caf01faaf1d8df24	-
 meta-models/Muse-Spark-Open-816B-A42B	gguf	unsloth/Muse-Spark-Open-816B-A42B-GGUF	c00670568b6ce5e56a247f67091247984df2a01e	^(UD-Q4_K_XL/Muse-Spark-Open-.*|mmproj-BF16)[.]gguf$
 meta-models/Muse-Spark-Open-816B-A42B	mlx	mlx-community/Muse-Spark-Open-816B-A42B-oQ4e	48b8494f68785f7e7d6e7913594dd62f55d6fc73	-
-reflection/Beam-1.0-501B-A23B	gguf	unsloth/Beam-1.0-501B-A23B-GGUF	4cc80272381734e2b16b34c1af3362c7268a0ebc	^UD-Q4_K_XL/Beam-1[.]0-.*[.]gguf$
-reflection/Beam-1.0-501B-A23B	mlx	OpensourceWTF/Beam-1.0-501B-A23B-NVFP4-q8-mlx-stream	e9eb69bb1e93c7bb0740deb6fee453c56a23bff3	-
 zai-org/GLM-5.3	gguf	huihui-ai/Huihui-GLM-5.3-abliterated-GGUF	d91866dea60cef8f1ecbf14619c6b28b965f6cbb	^UD-IQ1_S/GLM-5[.]3-.*[.]gguf$
 zai-org/GLM-5.3	mlx	sanoopy/GLM-5.3-abliterated-MLX-4bit	edfe663f22acd5541ef362a0d3947399e64e98b8	-
 Amazon-FMR/Ergo	gguf	ggml-org/Ergo-GGUF	ca71aedd45c61c8e1348ba5e03140a8a8f882b02	^Ergo-MXFP4-.*[.]gguf$

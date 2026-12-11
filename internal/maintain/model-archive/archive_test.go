@@ -26,7 +26,8 @@ func TestCatalogCoversOpenWeightAndArchiveOnlyModels(t *testing.T) {
 	docs := read(t, "../../../_spec/model-benchmarks/sources.md")
 	base := regexp.MustCompile(`https://huggingface\.co/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)`)
 	var want []string
-	for _, heading := range []string{"Cards", "Archive-only models"} {
+	excluded := make(map[string]bool)
+	for _, heading := range []string{"Archive exclusions", "Cards", "Archive-only models"} {
 		_, section, found := strings.Cut(docs, "\n## "+heading+"\n")
 		if !found {
 			t.Fatalf("%s section missing", heading)
@@ -37,7 +38,12 @@ func TestCatalogCoversOpenWeightAndArchiveOnlyModels(t *testing.T) {
 				continue
 			}
 			if match := base.FindStringSubmatch(line); len(match) > 0 {
-				want = append(want, match[1]+"/gguf", match[1]+"/mlx")
+				model := match[1]
+				if heading == "Archive exclusions" {
+					excluded[model] = true
+				} else if !excluded[model] {
+					want = append(want, model+"/gguf", model+"/mlx")
+				}
 			}
 		}
 	}

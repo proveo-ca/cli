@@ -187,7 +187,7 @@ remain in their original sections.
 All current rows meet the cutoff. Nemotron 3 Ultra remains a historical comparison because NVIDIA dates its
 release to [2026-06-04](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4), six days before the cutoff.
 
-The maintainer archive covers every open-weight row above, including the fallback and shortlist. Run
+The maintainer archive covers the open-weight rows above, including the fallback and shortlist, subject to the archive exclusions below. Run
 `internal/maintain/model-archive/archive-models.sh --plan` for the pinned GGUF and MLX download sizes.
 Run `internal/maintain/model-archive/archive-models.sh --download /path/to/archive` to save and verify the smaller
 complete format under 2 TB. Pass `--format gguf` or `--format mlx` after the archive path to select one explicitly.
@@ -198,6 +198,13 @@ See [archive behavior](../internal/maintain/model-archive.puml).
 | Model |
 |---|
 | [DeepSeek V4.1 Flash 1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) |
+
+## Archive exclusions
+
+| Model |
+|---|
+| [Beam 1.0 501B A23B](https://huggingface.co/reflection/Beam-1.0-501B-A23B) |
+| [Qwen 3.8 27B](https://huggingface.co/Qwen/Qwen3.8-27B) |
 
 ## Vals coverage (VALS RE-SOURCE, 2026-11-30)
 
