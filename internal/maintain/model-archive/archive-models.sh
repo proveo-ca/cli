@@ -8,7 +8,7 @@ die() {
 }
 
 usage() {
-  printf 'Usage: %s {--plan | --download DIRECTORY} [--format auto|gguf|mlx]\n' "${0##*/}"
+  printf 'Usage: %s {--plan | --download DIRECTORY} [--format auto|gguf|mlx] [--exclude MODEL]...\n' "${0##*/}"
 }
 
 mode=${1:-}
@@ -24,10 +24,22 @@ case "$mode" in
   *) die "$(usage)" ;;
 esac
 selection=auto
-if [[ $# != 0 ]]; then
-  [[ $# == 2 && "$1" == --format && "$2" =~ ^(auto|gguf|mlx)$ ]] || die "$(usage)"
-  selection=$2
-fi
+exclusions=()
+repo_id='^[[:alnum:]_.-]+/[[:alnum:]_.-]+$'
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --format)
+      [[ "${2:-}" =~ ^(auto|gguf|mlx)$ ]] || die "$(usage)"
+      selection=$2
+      ;;
+    --exclude)
+      [[ "${2:-}" =~ $repo_id && "$2" != -* ]] || die "$(usage)"
+      exclusions+=("$2")
+      ;;
+    *) die "$(usage)" ;;
+  esac
+  shift 2
+done
 limit=3000000000000
 
 for executable in curl jq; do
@@ -55,7 +67,6 @@ request() {
 
 while IFS=$'\t' read -r model format repo revision pattern; do
   [[ -n "$model" && "$model" != \#* ]] || continue
-  repo_id='^[[:alnum:]_.-]+/[[:alnum:]_.-]+$'
   [[ "$model" =~ $repo_id && "$repo" =~ $repo_id && "$revision" =~ ^[0-9a-f]{40}$ ]] ||
     die "Invalid catalog entry for $model ($format)."
   [[ "$model" != .* && "$repo" != .* && "$model" != */.* && "$repo" != */.* ]] ||
@@ -92,12 +103,16 @@ while IFS=$'\t' read -r model format repo revision pattern; do
         else error("no checkpoint files selected: " + $repo) end'
 done < "$script_dir/catalog.tsv" > "$scratch/snapshots.jsonl"
 
-jq -es '
+jq -es --args '
   if length > 0 and (group_by(.model) | all((map(.format) | sort) == ["gguf","mlx"])) and
       ([.[].files[].path] | length == (unique | length))
-  then .
+  then (map(.model) | unique) as $models
+    | ($ARGS.positional - $models) as $unknown
+    | if $unknown != [] then error("unknown excluded model: " + ($unknown | join(", "))) else . end
+    | map(select(.model as $model | $ARGS.positional | index($model) | not))
+    | if length == 0 then error("no models selected") else . end
   else error("catalog must list one GGUF and one MLX snapshot per model with unique paths") end
-' "$scratch/snapshots.jsonl" > "$scratch/catalog.json"
+' ${exclusions[@]+"${exclusions[@]}"} < "$scratch/snapshots.jsonl" > "$scratch/catalog.json"
 
 jq -e --arg selection "$selection" '
   (group_by(.format) | map({

@@ -209,6 +209,18 @@ exec "$ARCHIVE_TEST_CURL" "${args[@]}"
 	if got := read(t, filepath.Join(mlxDest, "base/model/mlx", revision, "experts/part one.bin")); got != "mlx experts" {
 		t.Fatalf("MLX expert file = %q", got)
 	}
+
+	catalog := filepath.Join(working, "catalog.tsv")
+	original := read(t, catalog)
+	write(t, catalog, original+strings.ReplaceAll(original, "base/model", "base/other"), 0o644)
+	if out, err := run("--plan", "--exclude", "base/other"); err != nil ||
+		strings.Contains(out, "base/other") || !strings.Contains(out, "Selected: gguf (15 bytes)") {
+		t.Fatalf("plan did not exclude both formats for the model: %v\n%s", err, out)
+	}
+	if out, err := run("--plan", "--exclude", "base/missing"); err == nil ||
+		!strings.Contains(out, "unknown excluded model") {
+		t.Fatalf("unknown model exclusion was accepted: %v\n%s", err, out)
+	}
 }
 
 func read(t *testing.T, path string) string {

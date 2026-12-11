@@ -191,6 +191,7 @@ The maintainer archive covers the open-weight rows above, including the fallback
 `internal/maintain/model-archive/archive-models.sh --plan` for the pinned GGUF and MLX download sizes.
 Run `internal/maintain/model-archive/archive-models.sh --download /path/to/archive` to save and verify the smaller
 complete format under 3 TB. Pass `--format gguf` or `--format mlx` after the archive path to select one explicitly.
+Repeat `--exclude ORGANIZATION/MODEL` to omit catalog models from a plan or download.
 See [archive behavior](../internal/maintain/model-archive.puml).
 
 ## Archive-only models
