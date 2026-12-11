@@ -109,7 +109,7 @@ func TestArchivePlansResumesAndVerifies(t *testing.T) {
 					if f.weight {
 						entry["lfs"] = map[string]string{"sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(f.body)))}
 						if oversized.Load() {
-							entry["size"] = int64(2000000000000)
+							entry["size"] = int64(3000000000000)
 						}
 					} else {
 						blob := fmt.Sprintf("blob %d\x00%s", len(f.body), f.body)

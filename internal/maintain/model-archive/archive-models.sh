@@ -28,7 +28,7 @@ if [[ $# != 0 ]]; then
   [[ $# == 2 && "$1" == --format && "$2" =~ ^(auto|gguf|mlx)$ ]] || die "$(usage)"
   selection=$2
 fi
-limit=2000000000000
+limit=3000000000000
 
 for executable in curl jq; do
   command -v "$executable" >/dev/null || die "Install $executable to archive models."

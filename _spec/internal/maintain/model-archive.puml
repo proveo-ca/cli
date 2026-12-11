@@ -38,7 +38,7 @@ end
 ' Each archived path encodes the base repository, format, and revision.
 ' Auto selects the smaller whole catalog by logical byte count, breaking ties
 ' in favor of GGUF. The --format option selects a specific whole catalog.
-' Reject a download that would reach 2 decimal TB, including files already
+' Reject a download that would reach 3 decimal TB, including files already
 ' present and bytes left to download. Keep existing files across format changes.
 ' LFS weights use SHA-256. Small Git files use their Git blob digest.
 ' Leave network-interrupted files in .part so a rerun resumes them.
