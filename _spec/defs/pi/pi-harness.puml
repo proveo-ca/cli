@@ -1,0 +1,43 @@
+@startuml
+' purpose: Build and launch Pi in Proveo, persist sessions, and sync completed turns
+' covers: defs/pi/**
+' covers: internal/backend/sandbox/agent_home.go
+' covers: internal/imagebuild/targets.go
+' covers: internal/proveohome/proveohome.go
+' covers: internal/run/model_row.go
+' covers: packages/lib/entrypoint-lib.sh
+' covers: internal/imagetest/pi_test.go
+' covers: e2e/pi_test.go
+title Pi in Proveo
+
+participant "proveo run pi" as CLI
+participant "sbx workload proveo-pi" as SBX
+participant "proveo/pi image" as IMAGE
+participant "proveo-seed" as SEED
+participant "Pi" as PI
+participant "git-sync-turn.sh" as GIT
+
+CLI -> SBX : create with the workspace and pi/agent mounts
+SBX -> IMAGE : build from proveo/pi
+SBX -> SEED : restore state, write house rules, provision
+SBX -> IMAGE : launch /entrypoint.sh with Pi arguments
+IMAGE -> PI : exec with PI_CODING_AGENT_DIR
+PI -> GIT : agent_settled hook
+
+note over IMAGE,PI
+Pi inherits the Proveo Node image and uses a pinned
+release. The direct home mount preserves native Pi
+settings, logins, and resumable transcripts.
+end note
+
+note over SBX
+The proxy handles declared API keys.
+Use Pi's own login for subscription accounts.
+end note
+
+note over PI,GIT
+Git sync runs after queued messages and retries
+settle. The shared hook applies repository and
+credential exclusions before committing.
+end note
+@enduml

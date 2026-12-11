@@ -1,0 +1,18 @@
+# SPEC: _spec/defs/pi/pi-harness.puml
+name: pi
+description: Pi terminal coding agent
+stability: candidate
+images:
+  pi: proveo/pi:latest
+workspace:
+  layout: app
+  configDir: .pi
+  gitMode: rw
+home:
+  enabled: true
+  mounts:
+    - host: pi/agent
+      mode: rw
+capabilities:
+  hostBrowser: cdp
+  providers: [anthropic, openai, openrouter]

@@ -33,7 +33,7 @@ Start one agent on the current repo with `proveo run <agent>` or the shorthand `
 proveo claudecode
 ```
 
-Choose from `claudecode`, `codex`, `cursor`, `opencode`, and `hermes`.
+Choose from `claudecode`, `codex`, `cursor`, `opencode`, `pi`, and `hermes`.
 
 ![you → proveo on the host → the agent in an sbx microVM → the sbx proxy → LLM providers](_spec/_assets/readme-topology.svg)
 

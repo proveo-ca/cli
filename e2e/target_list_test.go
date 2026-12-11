@@ -34,7 +34,7 @@ func TestABareRunListsItsTargetsNarrowsOnTypingAndCancelsOnEsc(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the target list never opened: %v\n%s", err, tail(screen, 40))
 	}
-	for _, want := range []string{"run> ", "claudecode", "opencode", "type to narrow", "esc cancel"} {
+	for _, want := range []string{"run> ", "claudecode", "opencode", "pi", "type to narrow", "esc cancel"} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("the list lacks %q\n%s", want, tail(screen, 40))
 		}

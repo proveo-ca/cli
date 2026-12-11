@@ -178,6 +178,20 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/defs/pi/pi-harness.puml",
+      "covers": [
+        "defs/pi/**",
+        "internal/backend/sandbox/agent_home.go",
+        "internal/imagebuild/targets.go",
+        "internal/proveohome/proveohome.go",
+        "internal/run/model_row.go",
+        "packages/lib/entrypoint-lib.sh",
+        "internal/imagetest/pi_test.go",
+        "e2e/pi_test.go"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/internal/schedule/resource-queue.puml",
       "covers": [
         "cmd/proveo/schedule.go",

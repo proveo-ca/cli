@@ -48,6 +48,7 @@ var Launches = map[string]Launch{
 	}},
 	"codex":  {Why: "not wired yet: codex takes -c mcp_servers.mobile.* per launch"},
 	"cursor": {Why: "cursor-agent reads MCP servers only from a persistent ~/.cursor/mcp.json"},
+	"pi":     {Why: "Pi has no Proveo mobile MCP adapter"},
 	"hermes": {Why: "hermes reads MCP servers only from its persistent config.yaml"},
 }
 

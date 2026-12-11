@@ -1136,15 +1136,20 @@ proveo_address_operator_claude() {
     && echo "📐 house rules address you as \"$(_proveo_operator_name)\""
 }
 
+# SPEC: _spec/defs/pi/pi-harness.puml
 proveo_compose_house_rules() {
   local target="${1:-}" home rel dest
   proveo_env_enabled PROVEO_HOUSE_RULES on || return 0
   [[ -n "$target" && -s "$PROVEO_HOUSE_RULES_FILE" ]] || return 0
-  rel="$(_house_rules_target "$target")"
-  [[ -n "$rel" ]] || return 0
   home="$(_proveo_agent_home)"
   [[ -n "$home" ]] || return 0
-  dest="$home/$rel"
+  if [[ "$target" == pi ]]; then
+    dest="${PI_CODING_AGENT_DIR:-$home/.pi/agent}/AGENTS.md"
+  else
+    rel="$(_house_rules_target "$target")"
+    [[ -n "$rel" ]] || return 0
+    dest="$home/$rel"
+  fi
   {
     printf '<!-- proveo house rules · source: %s -->\n\n' "$PROVEO_HOUSE_RULES_FILE"
     _proveo_address_operator < "$PROVEO_HOUSE_RULES_FILE"
@@ -1486,6 +1491,7 @@ _browser_skill_dir() { case "$1" in
   codex)      echo ".agents/skills" ;;
   cursor)     echo ".cursor/skills" ;;
   opencode)   echo ".config/opencode/skills" ;;
+  pi)         echo ".pi/agent/skills" ;;
   *)          echo "" ;;
 esac; }
 
@@ -1503,12 +1509,15 @@ proveo_seed_browser_skills() {
   home="$(_proveo_agent_home)"
   [[ -n "$home" ]] || return 0
   dst="$home/$dir/agent-browser"
+  if [[ "$target" == pi && -n "${PI_CODING_AGENT_DIR:-}" ]]; then
+    dst="$PI_CODING_AGENT_DIR/skills/agent-browser"
+  fi
   mkdir -p "$dst" 2>/dev/null || return 0
   if [[ "$(sha256sum < "$PROVEO_BROWSER_SKILL_SRC")" != "$(sha256sum < "$dst/SKILL.md" 2>/dev/null)" ]]; then
     cp -f "$PROVEO_BROWSER_SKILL_SRC" "$dst/SKILL.md" 2>/dev/null || return 0
   fi
   ver="$(agent-browser --version 2>/dev/null | awk '{print $NF}')"
-  echo "🕸️  browser: agent-browser ${ver:-?} — skill at ~/${dir}/agent-browser"
+  echo "🕸️  browser: agent-browser ${ver:-?} — skill at ${dst/#"$home/"/\~/}"
   return 0
 }
 

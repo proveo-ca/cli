@@ -458,6 +458,10 @@ func TestApplyRemoteModelRoutesByHarness(t *testing.T) {
 	if err := applyRemoteModel(&p); err != nil || p.Extra[0] != "--model" {
 		t.Errorf("codex route = %v (%v); want --model", p.Extra, err)
 	}
+	p = Params{Target: "pi", Model: "openrouter/anthropic/claude-sonnet-4"}
+	if err := applyRemoteModel(&p); err != nil || !slices.Equal(p.Extra, []string{"--model", p.Model}) {
+		t.Errorf("pi route = %v (%v); want --model %s", p.Extra, err, p.Model)
+	}
 	p = Params{Target: "codex", Model: "gpt-5", Extra: []string{"resume", "--last", "--", "review this diff"}}
 	want := []string{"resume", "--last", "--model", "gpt-5", "--", "review this diff"}
 	if err := applyRemoteModel(&p); err != nil || !slices.Equal(p.Extra, want) {

@@ -129,6 +129,12 @@ var Specs = map[string]Spec{
 			Overlay: `HOME=/opt/cursor-dist bash -c 'curl -fsS "$1" | bash' cursor-install "$CURSOR_INSTALL_URL" \
     && test -d "/opt/cursor-dist/.local/share/cursor-agent/versions/${CURSOR_AGENT_VERSION}" \
     && agent --version`}}},
+	"pi": {Repo: "proveo/pi", Override: "PROVEO_PI_IMAGE",
+		Dockerfile: "defs/pi/Dockerfile", Context: ".",
+		Parent: "base-node", ParentOverride: "PROVEO_BASE_NODE_IMAGE",
+		Pins: []Pin{{Arg: "PI_VERSION", Eco: "npm", Pkg: "@earendil-works/pi-coding-agent",
+			Overlay: overlayNpmCache + `npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}" \
+    && test "$(pi --version)" = "${PI_VERSION}"`}}},
 	"opencode": {Repo: "proveo/opencode", Override: "PROVEO_OPENCODE_IMAGE",
 		Dockerfile: "defs/opencode/Dockerfile", Context: ".",
 		Parent: "base-node", ParentOverride: "PROVEO_BASE_NODE_IMAGE",
