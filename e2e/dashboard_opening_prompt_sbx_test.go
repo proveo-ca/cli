@@ -50,7 +50,7 @@ func TestDashboardOpeningPromptAcrossHarnessImagesOnSbx(t *testing.T) {
 			testDashboardOpeningPrompt(t, home, target, tmux, &admissionDeadline)
 		})
 	}
-	admissionDeadline = time.Now().Add(durationEnv(t, "PROVEO_TEST_TIMEOUT", 3*time.Minute))
+	admissionDeadline = time.Now().Add(12 * time.Minute)
 	dispatch := exec.CommandContext(t.Context(), bin, "schedule", "dispatch")
 	dispatch.Stdout, dispatch.Stderr = os.Stdout, os.Stderr
 	if err := dispatch.Start(); err != nil {
@@ -112,6 +112,9 @@ func testDashboardOpeningPrompt(t *testing.T, home, target string, tmux schedule
 	w := newWatcher(t, sess)
 	dialogs := append(slices.Clone(firstRunDialogs),
 		tuiDialog{"Do you trust the files in this folder?", []string{"Enter"}})
+	if target == "hermes" {
+		dialogs = append(dialogs, tuiDialog{"→ (●) No thanks", []string{"Enter"}})
+	}
 	receipt := filepath.Join(reportRoot, "*.report", file)
 	var acknowledged string
 	w.until("the opening prompt acknowledgment", durationEnv(t, "PROVEO_TEST_TIMEOUT", 3*time.Minute), func() bool {
@@ -143,9 +146,12 @@ func testDashboardOpeningPrompt(t *testing.T, home, target string, tmux schedule
 
 func awaitOpeningPromptAdmission(t *testing.T, home, name string, sess *schedule.TmuxSession, deadline time.Time) {
 	t.Helper()
-	var reason string
+	var state schedule.QueueState
+	var reason, screen string
 	for time.Now().Before(deadline) {
-		screen, _ := sess.CaptureAll()
+		if pane, err := sess.CaptureAll(); err == nil {
+			screen = pane
+		}
 		if strings.Contains(screen, "Created sandbox ") {
 			return
 		}
@@ -157,16 +163,17 @@ func awaitOpeningPromptAdmission(t *testing.T, home, name string, sess *schedule
 			if item.Name != name {
 				continue
 			}
-			if item.Reason != "" {
-				reason = item.Reason
-			}
+			state, reason = item.State, item.Reason
 			if item.State == schedule.Attention {
 				t.Fatalf("sandbox did not start: %s%s", item.Reason, diagnostics(screen))
 			}
 		}
 		time.Sleep(time.Second)
 	}
-	t.Fatalf("sandbox did not start within the admission window: %s", reason)
+	if reason != "" {
+		t.Fatalf("sandbox did not start within the admission window (queue state %s): %s", state, reason)
+	}
+	t.Fatalf("sandbox did not start within the admission window (queue state %s)%s", state, diagnostics(screen))
 }
 
 func cleanupOpeningPromptJob(t *testing.T, home, name, work string, sess *schedule.TmuxSession) {

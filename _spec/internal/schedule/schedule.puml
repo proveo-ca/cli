@@ -58,6 +58,8 @@ skinparam noteTextAlignment left
 '          `proveo schedule watch`
 '   watch  caffeinate -i (macOS); wait ≤10 m for the ready marker (default ❯),
 '          Codex and Codex Browser use the composer and conversation footer.
+'          Cursor and Cursor Browser recognize the current arrow composer
+'          and the legacy prompt marker on a Cursor Agent pane.
 '          then for the pane to hold still 3 s (≤60 s); type the prompt file
 '          flattened to one line as `/goal …` (or /loop, or plain) + Enter;
 '          Codex uses tmux bracketed paste before Enter.

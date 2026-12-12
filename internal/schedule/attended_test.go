@@ -123,3 +123,22 @@ func TestAStartedWatcherIsReaped(t *testing.T) {
 		t.Errorf("process state %v", c.ProcessState)
 	}
 }
+
+func TestCursorOpeningPromptWaitsForComposer(t *testing.T) {
+	for _, target := range []string{"cursor", "cursor-browser"} {
+		t.Run(target, func(t *testing.T) {
+			job := Job{Target: target, Mode: ModeAttended}
+			if job.paneReady("Cursor Agent\nTip: Cursor CLI is now Grok Build!") {
+				t.Fatal("Cursor banner alone must not accept prompt input")
+			}
+			for _, composer := range []string{
+				"Cursor Agent\n→ Plan, search, build anything\nAuto    Run Everything",
+				"Cursor Agent\n❯ ",
+			} {
+				if !job.paneReady(composer) {
+					t.Fatalf("did not recognize Cursor composer %q", composer)
+				}
+			}
+		})
+	}
+}

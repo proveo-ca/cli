@@ -151,14 +151,25 @@ func (j Job) readyMarker() string {
 	if j.usesCodexComposer() {
 		return "› Ask Codex to do anything"
 	}
+	if j.usesCursorComposer() {
+		return "→ Plan, search, build anything"
+	}
 	return DefaultReady
 }
 
 func (j Job) paneReady(pane string) bool {
+	if j.usesCursorComposer() {
+		return strings.Contains(pane, j.readyMarker()) ||
+			(strings.Contains(pane, "Cursor Agent") && strings.Contains(pane, DefaultReady))
+	}
 	if !strings.Contains(pane, j.readyMarker()) {
 		return false
 	}
 	return !j.usesCodexComposer() || strings.Contains(pane, " for agents")
+}
+
+func (j Job) usesCursorComposer() bool {
+	return j.Ready == "" && len(j.Command) == 0 && (j.Target == "cursor" || j.Target == "cursor-browser")
 }
 
 func (j Job) usesCodexComposer() bool {
