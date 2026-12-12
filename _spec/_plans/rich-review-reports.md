@@ -1,6 +1,6 @@
 # Rich review reports
 
-status: phase 1 built; phases 2 and 3 open
+status: phases 1 and 2 built; phase 3 open
 
 A review leaves a folder, not one Markdown file. The dashboard reads that folder:
 diagrams in the right pane, the demo recording, and a read-only walk of the PR with
@@ -33,6 +33,8 @@ Spec: `_spec/internal/dashboard/review-reports.puml`
       renderer, and the e2e tmux test `e2e/dashboard_report_folder_tmux_test.go`.
 
 ## Phase 2: demo tiers
+
+[Chapter selection](../_assets/demo.png) · [Playback fallback](../_assets/seek.png)
 
 - `demo/demo.mp4`, `demo/chapters.json` (`[{"at": 3.2, "title": "…"}]`), `demo/sheet.png`,
   `demo/pairs/<slug>.{before,after,diff}.jpg`.

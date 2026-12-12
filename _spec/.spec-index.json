@@ -2587,6 +2587,9 @@
       "covers": [
         "e2e/dashboard_report_folder_tmux_test.go",
         "internal/backend/sandbox/instance_workspace.go",
+        "internal/dashboard/annotations.go",
+        "internal/dashboard/demo.go",
+        "internal/dashboard/demo_test.go",
         "internal/dashboard/diagram.go",
         "internal/dashboard/report.go",
         "internal/dashboard/report_folder.go",

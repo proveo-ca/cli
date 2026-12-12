@@ -59,7 +59,6 @@ func (r *reportDoc) folderSection(offset int) (string, []reportRef) {
 	switch {
 	case len(m.Diagrams) == 0 && len(m.Skipped) == 0:
 		b.WriteString("No diagrams in `diagrams/`.\n")
-		return b.String(), nil
 	case m.Checked.IsZero():
 		b.WriteString("**Diagrams** · not checked yet\n\n")
 	default:
@@ -77,6 +76,7 @@ func (r *reportDoc) folderSection(offset int) (string, []reportRef) {
 	for _, s := range m.Skipped {
 		fmt.Fprintf(&b, "- skipped: %s\n", plainMD(s))
 	}
+	r.appendDemo(&b, offset, &refs)
 	return b.String(), refs
 }
 
