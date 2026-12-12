@@ -476,6 +476,8 @@ func (m *dashModel) Update(msg tea.Msg) (_ tea.Model, cmd tea.Cmd) {
 		}
 		m.previewLine = 0
 		return m, m.sketch(event.request, event.doc)
+	case diagramImage:
+		return m, m.showDiagram(event)
 	case sketchEvent:
 		if m.preview && event.request == m.previewRequest && m.previewDoc.path == event.path {
 			m.previewDoc.sketch, m.previewDoc.sketchNote, m.previewDoc.native = event.rows, event.note, event.native
@@ -709,7 +711,6 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 				delta = -1
 			}
 			if n := m.fileTree().step(delta); n != nil {
-				m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 				return m, m.openFile()
 			}
 		}
@@ -889,17 +890,13 @@ func (m *dashModel) move(key string) tea.Cmd {
 // treeEnter folds the selected folder or opens the selected file.
 func (m *dashModel) treeEnter() tea.Cmd {
 	t := m.fileTree()
-	if n := t.selected(); n != nil && n.report {
-		m.openReport(m.task())
-		return nil
-	}
 	m.reviewOpen = false
 	switch n := t.selected(); {
 	case n == nil:
 	case n.dir:
 		t.toggle(n)
 	default:
-		m.preview, m.patch, m.previewScroll, m.focus = true, false, 0, 2
+		m.patch = false
 		return m.openFile()
 	}
 	return nil
@@ -934,6 +931,14 @@ func (m *dashModel) openFile() tea.Cmd {
 	if n == nil || n.dir {
 		return nil
 	}
+	if n.report {
+		m.openReport(m.task())
+		return nil
+	}
+	if n.artifact != "" {
+		return m.openArtifact(n)
+	}
+	m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 	t, file, mb, cwd := m.task(), n.change, m.changesMB, m.CWD
 	m.previewPath, m.previewDoc = file.Path, previewDoc{path: file.Path, note: "reading…"}
 	m.previewRequest++
@@ -1109,6 +1114,10 @@ func (m *dashModel) readingKey(k string) (tea.Cmd, bool) {
 			m.diagramSource, m.previewScroll = !m.diagramSource, 0
 			return nil, true
 		}
+	case "z":
+		if isDiagram(m.previewPath) {
+			return m.zoomDiagram(), true
+		}
 	case "o":
 		if isDiagram(m.previewPath) {
 			return m.openDiagram(), true
@@ -1129,7 +1138,7 @@ func helpSections() []choiceui.HelpSection {
 			{"n p", "open next / previous file"}, {"/", "filter files"}, {"← → - =", "fold, collapse, expand"}, {"`", "tree or flat list"},
 		}},
 		{Title: "Reading a file or report", Keys: [][2]string{
-			{"n p", "next · previous file or reference"}, {"↵", "open the reference under ›"}, {"o", "open as SVG or in the viewer"},
+			{"n p", "next · previous file or reference"}, {"↵", "open the reference under ›"}, {"z", "zoom diagram"}, {"o", "open as SVG or in the viewer"},
 			{"s", "diagram source · follow up"}, {"v y Y", "select rows · copy · copy all"}, {"a t", "attach the agentic review · its ◆ comment"}, {"d", "file or diff"}, {"u i", "unified · side by side"}, {"↑↓", "scroll"},
 		}},
 		{Title: "Anywhere", Keys: [][2]string{
@@ -1166,7 +1175,6 @@ func (m *dashModel) followUpNotice(t Task) *choiceui.Confirmation {
 func (m *dashModel) treeOpen(k string) tea.Cmd {
 	t := m.fileTree()
 	if n := t.selected(); !m.preview && n != nil && !n.dir {
-		m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 		return m.openFile()
 	}
 	delta := 1
@@ -1176,7 +1184,6 @@ func (m *dashModel) treeOpen(k string) tea.Cmd {
 	if t.step(delta) == nil {
 		return nil
 	}
-	m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 	return m.openFile()
 }
 

@@ -56,6 +56,7 @@ type Manifest struct {
 	Checked  time.Time `json:"checked"`
 	Diagrams []Diagram `json:"diagrams"`
 	Skipped  []string  `json:"skipped,omitempty"`
+	Demo     *Demo     `json:"demo,omitempty"`
 }
 
 // IsFolder is true for a review's report folder.
@@ -70,6 +71,7 @@ var now = time.Now
 // Check walks dir's diagrams, refuses unsafe ones, and runs the rest through plantuml -tutxt under the safe profile.
 func Check(dir string) Manifest {
 	m := Scan(dir)
+	m.Demo = checkDemo(dir)
 	deadline := now().Add(budget)
 	for i := range m.Diagrams {
 		d := &m.Diagrams[i]

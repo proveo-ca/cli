@@ -4,6 +4,8 @@ package dashboard
 import (
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -59,7 +61,6 @@ func (r *reportDoc) folderSection(offset int) (string, []reportRef) {
 	switch {
 	case len(m.Diagrams) == 0 && len(m.Skipped) == 0:
 		b.WriteString("No diagrams in `diagrams/`.\n")
-		return b.String(), nil
 	case m.Checked.IsZero():
 		b.WriteString("**Diagrams** · not checked yet\n\n")
 	default:
@@ -77,6 +78,7 @@ func (r *reportDoc) folderSection(offset int) (string, []reportRef) {
 	for _, s := range m.Skipped {
 		fmt.Fprintf(&b, "- skipped: %s\n", plainMD(s))
 	}
+	r.appendDemo(&b, offset, &refs)
 	return b.String(), refs
 }
 
@@ -106,26 +108,104 @@ func plainMD(s string) string {
 
 var mdSpecial = regexp.MustCompile("[\\\\`*_\\[\\]<>#|~]")
 
-// openHostDiagram previews a report-folder diagram, outside the task's tree; Esc returns to the report.
-func (m *dashModel) openHostDiagram(path string) tea.Cmd {
+// openHostFile previews a local report artifact.
+func (m *dashModel) openHostFile(path string) tea.Cmd {
 	st, err := os.Lstat(path)
 	switch {
 	case err != nil:
 		m.fail(err)
 		return nil
-	case !st.Mode().IsRegular() || st.Size() > maxHostDiagram:
+	case !st.Mode().IsRegular() || (isDiagram(path) && st.Size() > maxHostDiagram):
 		m.fail(errors.New(filepath.Base(path) + " is not a regular file under 256 KiB"))
 		return nil
 	}
-	b, err := os.ReadFile(path)
+	root, err := os.OpenRoot(filepath.Dir(m.task().Report))
 	if err != nil {
 		m.fail(err)
 		return nil
 	}
-	doc := newPreviewDoc(path, Sides{Before: string(b), After: string(b)})
+	defer func() { _ = root.Close() }()
+	rel, err := filepath.Rel(root.Name(), path)
+	if err != nil {
+		m.fail(err)
+		return nil
+	}
+	f, err := root.Open(rel)
+	if err != nil {
+		m.fail(err)
+		return nil
+	}
+	defer f.Close()
+	limit := sideCap
+	if isDiagram(path) {
+		limit = maxHostDiagram
+	}
+	b, err := io.ReadAll(io.LimitReader(f, int64(limit+1)))
+	if err != nil {
+		m.fail(err)
+		return nil
+	}
+	body := string(b[:min(len(b), limit)])
+	doc := newPreviewDoc(path, Sides{Before: body, After: body, Truncated: len(b) > limit})
+	tree := m.fileTree()
+	tree.at = path
+	for p := filepath.Dir(path); ; p = filepath.Dir(p) {
+		tree.open[p] = true
+		if p == root.Name() || p == filepath.Dir(p) {
+			break
+		}
+	}
 	doc.host = true
 	m.previewRequest++
 	m.preview, m.patch, m.previewScroll, m.focus, m.details, m.diagramSource = true, false, 0, 2, false, false
 	m.previewPath, m.previewDoc = path, doc
 	return m.sketch(m.previewRequest, doc)
+}
+
+func reportTree(file string) *treeNode {
+	main := &treeNode{name: "report.md", path: file, report: true}
+	dir := filepath.Dir(file)
+	if !reportdir.IsFolder(dir) {
+		return main
+	}
+	root := &treeNode{name: "Report", path: dir, dir: true, artifact: ".", children: []*treeNode{main}}
+	main.artifact = main.name
+	dirs := map[string]*treeNode{dir: root}
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || p == dir || p == file || !d.IsDir() && !d.Type().IsRegular() {
+			return nil
+		}
+		rel, _ := filepath.Rel(dir, p)
+		n := &treeNode{name: d.Name(), path: p, dir: d.IsDir(), artifact: filepath.ToSlash(rel)}
+		parent := dirs[filepath.Dir(p)]
+		parent.children = append(parent.children, n)
+		if n.dir {
+			dirs[p] = n
+		}
+		return nil
+	})
+	tally(root)
+	compact(root)
+	return root
+}
+
+func (m *dashModel) openArtifact(n *treeNode) tea.Cmd {
+	dir := filepath.Dir(m.task().Report)
+	for p := filepath.Dir(n.path); p != dir; p = filepath.Dir(p) {
+		if st, err := os.Lstat(p); err != nil || !st.IsDir() || p == filepath.Dir(p) {
+			m.fail(errors.New("report folder unavailable"))
+			return nil
+		}
+	}
+	if folderFile(dir, n.artifact) == "" {
+		m.fail(errors.New("report file unavailable"))
+		return nil
+	}
+	if n.artifact == reportdir.Video {
+		return m.playChapter(&reportDoc{folder: dir, manifest: reportdir.Load(dir)}, 0)
+	}
+	if img := localImage(dir, n.artifact); img != "" {
+		return m.openExternal(img, n.name)
+	}
+	return m.openHostFile(n.path)
 }

@@ -373,9 +373,6 @@ func short(rev string) string { return rev[:min(7, len(rev))] }
 
 // treeLine draws one row in w cells; a folded folder shortens its name from the left to keep its counts.
 func (m *dashModel) treeLine(r treeRow, selected, flat bool, w int) string {
-	if r.node.report {
-		return m.reportLine(selected)
-	}
 	var b strings.Builder
 	reading := m.preview && !r.node.dir && r.node.path == m.previewPath
 	if (selected && m.focus == 1) || reading {
@@ -389,6 +386,9 @@ func (m *dashModel) treeLine(r treeRow, selected, flat bool, w int) string {
 		b.WriteString(strings.Repeat("  ", r.depth))
 	}
 	n := r.node
+	if n.report {
+		return m.reportLine(b.String(), selected)
+	}
 	if n.dir {
 		fold := glyph(m.glyphs, markFoldClosed)
 		if r.open {
@@ -439,7 +439,7 @@ func (m *dashModel) treeLine(r treeRow, selected, flat bool, w int) string {
 	}
 	name, split := n.name, 0
 	if flat {
-		name = n.path
+		name = n.displayPath()
 		split = len([]rune(name)) - len([]rune(path.Base(name)))
 	}
 	nameStyle := style

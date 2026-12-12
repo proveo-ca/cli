@@ -14,7 +14,8 @@ type treeNode struct {
 	name     string
 	path     string
 	dir      bool
-	report   bool // the task's report, pinned above the files
+	report   bool
+	artifact string
 	change   Change
 	children []*treeNode
 	counts   map[byte]int
@@ -32,19 +33,20 @@ type treeRow struct {
 
 // fileTree is the Changes or Files pane state.
 type fileTree struct {
-	root    *treeNode
-	src     []Change
-	key     string
-	open    map[string]bool
-	closed  bool
-	decided bool
-	flat    bool
-	filter  string
-	editing bool
-	at      string
-	report  *treeNode      // the pinned report row; nil when the task left none
-	notes   map[string]int // how many review comments each file carries
-	noteKey string
+	root        *treeNode
+	src         []Change
+	key         string
+	open        map[string]bool
+	closed      bool
+	foldReports bool
+	decided     bool
+	flat        bool
+	filter      string
+	editing     bool
+	at          string
+	report      *treeNode      // the pinned report or folder; nil when the task left none
+	notes       map[string]int // how many review comments each file carries
+	noteKey     string
 }
 
 var statusRank = map[byte]int{'U': 90, 'D': 80, 'A': 60, 'C': 60, 'M': 50, 'T': 50, 'R': 40, '?': 30}
@@ -87,6 +89,12 @@ func tally(n *treeNode) {
 	n.counts = map[byte]int{}
 	n.files, n.nodes = 0, 0
 	slices.SortFunc(n.children, func(a, b *treeNode) int {
+		if a.report != b.report {
+			if a.report {
+				return -1
+			}
+			return 1
+		}
 		if a.dir != b.dir {
 			if a.dir {
 				return -1
@@ -145,11 +153,21 @@ func (n *treeNode) strongest() byte {
 	return best
 }
 
+func (n *treeNode) displayPath() string {
+	if n.artifact != "" {
+		return "Report/" + n.artifact
+	}
+	if n.report {
+		return n.name
+	}
+	return n.path
+}
+
 func (t *fileTree) isOpen(n *treeNode) bool {
 	if v, ok := t.open[n.path]; ok {
 		return v
 	}
-	return !t.closed
+	return !t.closed || n.artifact != "" && !t.foldReports
 }
 
 // rows projects the tree onto visible rows; a filter keeps every ancestor of a match.
@@ -159,32 +177,21 @@ func (t *fileTree) rows() []treeRow {
 	}
 	terms := strings.Fields(strings.ToLower(t.filter))
 	var out []treeRow
-	if r := t.report; r != nil {
-		if hits, ok := matchFile(r.name, r.name, terms); ok {
-			out = append(out, treeRow{node: r, hits: hits})
-		}
-	}
-	if t.flat {
-		var walk func(n *treeNode)
-		walk = func(n *treeNode) {
-			for _, c := range n.children {
-				if c.dir {
-					walk(c)
-				} else if hits, ok := matchFile(c.path, c.path, terms); ok {
-					out = append(out, treeRow{node: c, hits: hits})
-				}
-			}
-		}
-		walk(t.root)
-		return out
-	}
 	var visit func(n *treeNode, depth int)
 	visit = func(n *treeNode, depth int) {
 		for _, c := range n.children {
 			if !c.dir {
-				if hits, ok := matchFile(c.path, c.name, terms); ok {
+				shown := c.name
+				if t.flat {
+					shown = c.displayPath()
+				}
+				if hits, ok := matchFile(c.displayPath(), shown, terms); ok {
 					out = append(out, treeRow{node: c, depth: depth, hits: hits})
 				}
+				continue
+			}
+			if t.flat {
+				visit(c, 0)
 				continue
 			}
 			if len(terms) > 0 {
@@ -202,6 +209,9 @@ func (t *fileTree) rows() []treeRow {
 				visit(c, depth+1)
 			}
 		}
+	}
+	if t.report != nil {
+		visit(&treeNode{children: []*treeNode{t.report}}, 0)
 	}
 	visit(t.root, 0)
 	return out
@@ -337,7 +347,7 @@ func (t *fileTree) unfold() {
 		t.at = r.node.path
 		return
 	}
-	if i+1 < len(rows) {
+	if i+1 < len(rows) && rows[i+1].depth > r.depth {
 		t.at = rows[i+1].node.path
 	}
 }
@@ -350,6 +360,7 @@ func (t *fileTree) toggle(n *treeNode) {
 }
 
 func (t *fileTree) setAll(open bool) {
+	t.foldReports = !open
 	t.open, t.closed, t.decided = map[string]bool{}, !open, true
 }
 
@@ -377,6 +388,10 @@ func (t *fileTree) files() ([]*treeNode, map[*treeNode][]*treeNode) {
 	if t == nil || t.root == nil {
 		return nil, nil
 	}
+	return t.filesUnder(t.root)
+}
+
+func (t *fileTree) filesUnder(root *treeNode) ([]*treeNode, map[*treeNode][]*treeNode) {
 	terms := strings.Fields(strings.ToLower(t.filter))
 	var files []*treeNode
 	trail := map[*treeNode][]*treeNode{}
@@ -385,12 +400,12 @@ func (t *fileTree) files() ([]*treeNode, map[*treeNode][]*treeNode) {
 		for _, c := range n.children {
 			if c.dir {
 				walk(c, append(slices.Clone(dirs), c))
-			} else if _, ok := matchFile(c.path, c.name, terms); ok {
+			} else if _, ok := matchFile(c.displayPath(), c.name, terms); ok {
 				files, trail[c] = append(files, c), dirs
 			}
 		}
 	}
-	walk(t.root, nil)
+	walk(root, nil)
 	return files, trail
 }
 
@@ -442,7 +457,11 @@ func (t *fileTree) reveal(path string) bool {
 
 // step moves the cursor to the file delta files away in tree order, opening the folders on the way.
 func (t *fileTree) step(delta int) *treeNode {
-	files, trail := t.files()
+	root := t.root
+	if t.report != nil && t.report.dir && (t.at == t.report.path || strings.HasPrefix(t.at, t.report.path+"/")) {
+		root = &treeNode{children: []*treeNode{t.report}}
+	}
+	files, trail := t.filesUnder(root)
 	next := -1
 	for i, f := range files {
 		if f.path == t.at {

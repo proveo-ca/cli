@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -122,5 +123,61 @@ func TestRealPlantUMLDrawsASketch(t *testing.T) {
 	r := sketchOf(t.TempDir(), "@startuml\nA -> B : hello\n@enduml\n", nil)
 	if r.note != "" || !strings.Contains(strings.Join(r.rows, "\n"), "hello") {
 		t.Errorf("sketch = %q, note %q", r.rows, r.note)
+	}
+}
+
+func TestDiagramZoomStaysInThePreviewWithoutGraphics(t *testing.T) {
+	m := diagramModel(t)
+	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: sampleDiagram})
+	for _, name := range []string{"KITTY_WINDOW_ID", "WEZTERM_PANE", "GHOSTTY_RESOURCES_DIR", "TERM_PROGRAM", "TMUX"} {
+		t.Setenv(name, "")
+	}
+	t.Setenv("TERM", "xterm")
+	if cmd, ok := m.readingKey("z"); !ok || cmd != nil || !m.preview || !strings.Contains(m.status, "Kitty graphics") {
+		t.Fatalf("no graphics: %s", m.status)
+	}
+	t.Setenv("TERM_PROGRAM", "kitty")
+	t.Setenv("PATH", t.TempDir())
+	if cmd := m.zoomDiagram(); cmd != nil || !strings.Contains(m.status, "Install kitten") {
+		t.Fatal(m.status)
+	}
+}
+
+func TestDiagramZoomChecksIncludesAndDropsLateRenders(t *testing.T) {
+	m := diagramModel(t)
+	t.Setenv("TERM_PROGRAM", "kitty")
+	t.Setenv("TMUX", "")
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	if err := os.WriteFile(filepath.Join(dir, "kitten"), []byte("fixture"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: sampleDiagram})
+	if cmd := m.zoomDiagram(); cmd != nil || !strings.Contains(m.status, "Install resvg") {
+		t.Fatal(m.status)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "resvg"), []byte("fixture"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: "@startuml\n!include ../outside\n@enduml"})
+	if cmd := m.zoomDiagram(); cmd != nil || !strings.Contains(m.status, "unsafe at line 2") {
+		t.Fatal(m.status)
+	}
+	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: sampleDiagram})
+	calls := fakePlantUML(t, func(string) ([]byte, []byte, error) { return []byte(`<svg viewBox="0 0 9000 1000"></svg>`), nil, nil })
+	cmd, ok := m.readingKey("z")
+	if !ok || cmd == nil {
+		t.Fatal("missing zoom command")
+	}
+	event := cmd()
+	if len(*calls) != 1 || (*calls)[0] != "-tsvg" {
+		t.Fatal(*calls)
+	}
+	if _, cmd = m.Update(event); cmd == nil {
+		t.Fatal("did not hand the terminal to kitten")
+	}
+	m.previewRequest++
+	if _, cmd = m.Update(event); cmd != nil {
+		t.Fatal("opened a stale diagram")
 	}
 }

@@ -45,7 +45,7 @@
 ' the same parser. Nothing parses a report on the render path.
 '
 ' ── THE LOOP ─────────────────────────────────────────────────────────────
-'   tree     report.md pinned first ("◆ report.md  2 comments", ↵ opens it);
+'   tree     report.md first in Report or pinned alone for legacy runs ("◆ report.md  2 comments", ↵ opens it);
 '            each file a comment anchors carries "◆N"
 '   preview  a commented line shows N◆ in the gutter and an underline in the warn
 '            tone, in the file and in both diff modes (the PR's side)

@@ -1,6 +1,6 @@
 # Rich review reports
 
-status: phase 1 built; phases 2 and 3 open
+status: phases 1 and 2 built; phase 3 open
 
 A review leaves a folder, not one Markdown file. The dashboard reads that folder:
 diagrams in the right pane, the demo recording, and a read-only walk of the PR with
@@ -32,7 +32,26 @@ Spec: `_spec/internal/dashboard/review-reports.puml`
 - [x] Tests: reportdir unit tests, schedule collection, dashboard report folder, WBS
       renderer, and the e2e tmux test `e2e/dashboard_report_folder_tmux_test.go`.
 
+### Diagram zoom
+
+Press `z` on a diagram to fit the whole drawing in the current pane.
+Use `+` and `-` to zoom between 1× and 64×. Pan with arrows or `hjkl`.
+Press `0` to fit, Esc to return to the preview, or `o` from the preview
+to open the original SVG externally.
+
+PlantUML draws one SVG per opening. The modal keeps it in memory and
+uses `resvg` to rasterize only the visible rectangle when the view changes.
+Install PlantUML, `resvg` and `kitten` on the host. Use a Kitty graphics
+terminal and, inside tmux 3.3+, enable `allow-passthrough on` for that
+window. The text preview remains available without the graphics tools.
+
+[Full review flow](../_assets/zoom.png) · [Component map at 8×](../_assets/pan.png) · [Diagram spec](../internal/dashboard/diagram-preview.puml)
+
 ## Phase 2: demo tiers
+
+[Live walkthrough](../_assets/review.gif) · [Review result](../_assets/report.png) · [Chapter selection](../_assets/chapters.png)
+
+The walkthrough captures the CLI running in Kitty and tmux with a locally seeded review job for PR #125. It opens the repository component map, zooms to 8×, pans to the coding harnesses and returns to the review. The title bar shows the keys. The result screenshots show the same report after collection with the recording and comparison images attached.
 
 - `demo/demo.mp4`, `demo/chapters.json` (`[{"at": 3.2, "title": "…"}]`), `demo/sheet.png`,
   `demo/pairs/<slug>.{before,after,diff}.jpg`.

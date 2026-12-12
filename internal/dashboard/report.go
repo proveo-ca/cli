@@ -161,8 +161,15 @@ func thumbnail(path string, w int) []string {
 		return nil
 	}
 	defer func() { _ = f.Close() }()
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil || w < 4 || cfg.Height <= 0 || cfg.Width <= 0 || cfg.Width > (24<<20)/cfg.Height {
+		return nil
+	}
+	if _, err := f.Seek(0, 0); err != nil {
+		return nil
+	}
 	img, _, err := image.Decode(f)
-	if err != nil || w < 4 {
+	if err != nil {
 		return nil
 	}
 	b := img.Bounds()
@@ -231,6 +238,9 @@ func reportStyle() glamouransi.StyleConfig {
 func (m *dashModel) openReport(t Task) {
 	if t.Report == "" {
 		return
+	}
+	if m.tree != nil {
+		m.tree.noteKey = ""
 	}
 	m.report, m.reportScroll, m.reportAt, m.sel = newReport(t), 0, -1, reportSelection{}
 	m.preview, m.focus, m.details = false, 2, false
@@ -336,7 +346,7 @@ func (m *dashModel) reportKey(k string) (tea.Cmd, bool) {
 		m.reportScroll += page
 	case "n", "p", "]", "[":
 		if len(r.refs) == 0 {
-			m.say("This report points at no file:line, local image or diagram")
+			m.say("This report points at no file:line, local image, diagram or chapter")
 			return nil, true
 		}
 		delta := 1
@@ -356,15 +366,17 @@ func (m *dashModel) reportKey(k string) (tea.Cmd, bool) {
 		}
 	case "enter":
 		if m.reportAt < 0 || m.reportAt >= len(r.refs) {
-			m.say("n p pick a file:line, an image or a diagram first")
+			m.say("n p pick a file:line, an image, a diagram or a chapter first")
 			return nil, true
 		}
 		ref := r.refs[m.reportAt]
 		switch {
+		case ref.chapter != nil:
+			return m.playChapter(r, *ref.chapter), true
 		case ref.image:
 			return m.openExternal(ref.path, ref.label), true
 		case ref.diagram:
-			return m.openHostDiagram(ref.path), true
+			return m.openHostFile(ref.path), true
 		}
 		return m.openRef(ref), true
 	case "o":
