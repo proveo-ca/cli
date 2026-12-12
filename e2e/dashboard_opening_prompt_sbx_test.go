@@ -4,6 +4,7 @@
 package e2e
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/proveo-ca/proveo/internal/backend/sandbox"
 	"github.com/proveo-ca/proveo/internal/manifest"
 	"github.com/proveo-ca/proveo/internal/sbx"
 	"github.com/proveo-ca/proveo/internal/schedule"
@@ -23,6 +25,9 @@ func TestDashboardOpeningPromptAcrossHarnessImagesOnSbx(t *testing.T) {
 	failSkipsWhenOptedIn(t, dashboardLiveGate)
 	requireTmux(t)
 	requireSbx(t)
+	if err := sandbox.CheckAdmission(workspace.RealPath(t.TempDir())); err != nil {
+		t.Fatalf("opening-prompt matrix blocked before submission: %v", err)
+	}
 
 	harnesses, err := manifest.Load(filepath.Join(repoRoot(t), "defs"))
 	if err != nil {
@@ -166,11 +171,19 @@ func awaitOpeningPromptAdmission(t *testing.T, home, name string, sess *schedule
 
 func cleanupOpeningPromptJob(t *testing.T, home, name, work string, sess *schedule.TmuxSession) {
 	t.Helper()
-	if _, err := schedule.DropDashboardJob(home, name); err != nil {
-		t.Errorf("drop opening-prompt job %s: %v", name, err)
+	timeout := durationEnv(t, "PROVEO_TEST_TEARDOWN", 3*time.Minute)
+	for deadline := time.Now().Add(timeout); ; {
+		_, err := schedule.DropDashboardJob(home, name)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, schedule.ErrQueueBusy) || !time.Now().Before(deadline) {
+			t.Errorf("drop opening-prompt job %s: %v", name, err)
+			break
+		}
 	}
 	pid, _ := sess.PanePID()
-	killAndAwait(t, sess, pid, durationEnv(t, "PROVEO_TEST_TEARDOWN", 3*time.Minute))
+	killAndAwait(t, sess, pid, timeout)
 	rows, ok := sbx.List()
 	if !ok {
 		t.Error("could not verify opening-prompt sandbox cleanup")
