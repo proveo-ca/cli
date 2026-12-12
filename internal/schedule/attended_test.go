@@ -142,3 +142,24 @@ func TestCursorOpeningPromptWaitsForComposer(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenCodeAndPiOpeningPromptReadiness(t *testing.T) {
+	for _, tc := range []struct {
+		target, startup, composer string
+	}{
+		{"opencode", "opencode 2.5.1 — starting", "┃  Ask anything… \"Fix a TODO in the codebase\""},
+		{"opencode-browser", "opencode-browser 2.5.1 — starting", "┃  Ask anything… \"What is the tech stack?\""},
+		{"pi", "Pi can explain its own features and look up its docs.", "───\n\n───\n/work (proveo/pi-fixture)\n0.0%/262k (auto)        kimi-k2.7-code"},
+	} {
+		t.Run(tc.target, func(t *testing.T) {
+			job := Job{Target: tc.target, Mode: ModeAttended}
+			if job.paneReady(tc.startup) || !job.paneReady(tc.composer) {
+				t.Fatal("readiness must accept the composer and ignore the startup banner")
+			}
+			job.Ready = "CUSTOM_READY"
+			if job.paneReady(tc.composer) || !job.paneReady("CUSTOM_READY") {
+				t.Fatal("the configured readiness marker must override the harness default")
+			}
+		})
+	}
+}

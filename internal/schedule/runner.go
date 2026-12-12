@@ -154,10 +154,23 @@ func (j Job) readyMarker() string {
 	if j.usesCursorComposer() {
 		return "→ Plan, search, build anything"
 	}
+	if len(j.Command) == 0 {
+		switch j.Target {
+		case "opencode", "opencode-browser":
+			return "Ask anything"
+		case "pi":
+			return "Pi context usage footer"
+		}
+	}
 	return DefaultReady
 }
 
+var piContextFooter = regexp.MustCompile(`(?m)^[ \t]*[0-9]+(?:\.[0-9]+)?%/[0-9]+`)
+
 func (j Job) paneReady(pane string) bool {
+	if j.Ready == "" && len(j.Command) == 0 && j.Target == "pi" {
+		return piContextFooter.MatchString(pane)
+	}
 	if j.usesCursorComposer() {
 		return strings.Contains(pane, j.readyMarker()) ||
 			(strings.Contains(pane, "Cursor Agent") && strings.Contains(pane, DefaultReady))

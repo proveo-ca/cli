@@ -60,6 +60,7 @@ skinparam noteTextAlignment left
 '          Codex and Codex Browser use the composer and conversation footer.
 '          Cursor and Cursor Browser recognize the current arrow composer
 '          and the legacy prompt marker on a Cursor Agent pane.
+'          OpenCode uses its input placeholder. Pi uses its context footer.
 '          then for the pane to hold still 3 s (≤60 s); type the prompt file
 '          flattened to one line as `/goal …` (or /loop, or plain) + Enter;
 '          Codex uses tmux bracketed paste before Enter.

@@ -4,6 +4,7 @@ package main
 import (
 	"errors"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -73,6 +74,13 @@ func runDispatcher(cmd *cobra.Command, home string) error {
 }
 
 func dispatchScheduled(home string, jobs schedule.Config) (bool, error) {
+	checkDisk := sync.OnceValue(func() error {
+		state := run.StateDir()
+		if err := os.MkdirAll(state, 0o700); err != nil {
+			return err
+		}
+		return sandbox.CheckAdmission(state)
+	})
 	return schedule.Dispatch(home, jobs, schedule.QueueOps{
 		Alive:        func(name string) bool { return tmuxHasSession(schedule.SessionName(name)) },
 		Result:       func(name string) *schedule.Result { return schedule.LastResult(home, name) },
@@ -83,11 +91,7 @@ func dispatchScheduled(home string, jobs schedule.Config) (bool, error) {
 			if j.Target == "" || (!j.New && sandbox.CanReuseInstance(run.StateDir(), j.Target, j.WorkDir(home, item.Name), j.Instance)) {
 				return nil
 			}
-			state := run.StateDir()
-			if err := os.MkdirAll(state, 0o700); err != nil {
-				return err
-			}
-			return sandbox.CheckAdmission(state)
+			return checkDisk()
 		},
 		Launch: func(item schedule.QueueItem) error {
 			snapshot, err := schedule.WriteJobSnapshot(item)

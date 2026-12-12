@@ -130,6 +130,9 @@ func testDashboardOpeningPrompt(t *testing.T, home, target string, tmux schedule
 			}
 		}
 		screen := w.Screen()
+		if target == "hermes" && strings.Contains(screen, "Set up a provider now? [Y/n]") {
+			t.Skip("Hermes is waiting for an inference provider before it can accept the opening prompt")
+		}
 		if strings.Contains(screen, "Not logged in · Please run /login") ||
 			credentialUnavailable.MatchString(screen) {
 			if strings.Contains(screen, marker) && strings.Contains(screen, "Once fixed, resend your message") {
