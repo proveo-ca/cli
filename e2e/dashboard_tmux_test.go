@@ -328,3 +328,73 @@ func dashboardTmux(t *testing.T) schedule.TmuxRunner {
 		return runWithContext(context.Background(), args...)
 	}
 }
+
+func TestDashboardCodexOpeningPromptWaitsForUpdateAndComposer(t *testing.T) {
+	requireTmux(t)
+	home := t.TempDir()
+	const marker = "Check the dashboard opening prompt marker."
+	name, job, err := schedule.NewAttendedJob(home, home, "codex", "", nil, marker, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmux := dashboardTmux(t)
+	sess := schedule.NewTmux(schedule.SessionName(name), tmux)
+	record := filepath.Join(home, "received")
+	if err := sess.Start(120, 35, "sh", "-c", `
+set -eu
+stty -echo
+printf 'a newer codex agent is available\n'
+IFS= read -r answer
+test "$answer" = later
+clear
+printf '› Ask Codex to do anything\n? for shortcuts\n'
+sleep 4
+clear
+printf 'Folder access\n› 1. Trust and continue\n'
+IFS= read -r answer
+test "$answer" = trust
+clear
+printf '› Ask Codex to do anything\n← for agents · ? for shortcuts\n'
+while IFS= read -r line; do printf '%s\n' "$line" >> "$1"; done
+`, "sh", record); err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Kill()
+	done := make(chan schedule.Result, 1)
+	go func() {
+		done <- schedule.Watch(home, name, "dashboard", filepath.Join(home, "terminal.log"), job, tmux, nil)
+	}()
+	waitDashboardPane(t, sess, "a newer codex agent is available")
+	if err := sess.SendText("later"); err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Enter(); err != nil {
+		t.Fatal(err)
+	}
+	waitDashboardPane(t, sess, "Trust and continue")
+	if err := sess.SendText("trust"); err != nil {
+		t.Fatal(err)
+	}
+	if err := sess.Enter(); err != nil {
+		t.Fatal(err)
+	}
+	if !waitUntil(10*time.Second, func() bool {
+		body, _ := os.ReadFile(record)
+		return string(body) == marker+"\n"
+	}) {
+		body, _ := os.ReadFile(record)
+		t.Fatalf("submitted input = %q, want %q once", body, marker)
+	}
+	sess.Kill()
+	select {
+	case res := <-done:
+		if res.Outcome != "done" {
+			t.Fatalf("watcher outcome = %q: %s", res.Outcome, res.Detail)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("watcher did not stop after the pane closed")
+	}
+	if body, err := os.ReadFile(record); err != nil || string(body) != marker+"\n" {
+		t.Fatalf("submitted input = %q, err = %v", body, err)
+	}
+}

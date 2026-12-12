@@ -359,7 +359,7 @@ var Vars = []Var{
 	{Name: "PROVEO_SBX_SKILLS", Scope: Internal, Where: Image, Default: "no sbx skills store linked",
 		Doc: "Name the sbx skills store mount and the skills dir the seed links its entries into"},
 	{Name: "PROVEO_SCHEDULE", Scope: Internal, Where: Binary, Default: "a headed run",
-		Doc: "Mark an unattended scheduled run: no headed prompts; Ctrl+C reaches the agent"},
+		Doc: "Mark a queued run. Attended jobs allow image update offers. Ctrl+C reaches the agent"},
 	{Name: "PROVEO_SCHEDULE_JOB", Scope: Internal, Where: Binary, Default: "an ad hoc instance",
 		Doc: "Identify the scheduled job that owns an instance"},
 	{Name: "PROVEO_SCHEDULE_REPORT_DIR", Scope: Internal, Where: Binary, Default: "the job workdir",

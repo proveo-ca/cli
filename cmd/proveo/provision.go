@@ -19,6 +19,7 @@ import (
 	"github.com/proveo-ca/proveo/internal/maintain"
 	"github.com/proveo-ca/proveo/internal/manifest"
 	"github.com/proveo-ca/proveo/internal/run"
+	"github.com/proveo-ca/proveo/internal/schedule"
 	"github.com/proveo-ca/proveo/internal/ui"
 	"github.com/proveo-ca/proveo/internal/workspace"
 )
@@ -238,7 +239,8 @@ var onTerminal = func() bool { return agentsettings.IsReaderTTY(os.Stdin) && age
 
 // attended reports whether an operator is at this run's terminal to answer a question.
 var attended = func() bool {
-	return os.Getenv("PROVEO_SCHEDULE") == "" && agentsettings.WizardEnabled() && onTerminal()
+	mode := os.Getenv("PROVEO_SCHEDULE")
+	return (mode == "" || mode == schedule.ModeAttended) && agentsettings.WizardEnabled() && onTerminal()
 }
 
 // askAgentUpdate puts an offer to the operator's terminal; Unasked when nobody is there to answer.

@@ -25,6 +25,7 @@
 ' covers: cmd/proveo/queue_run.go
 ' covers: cmd/proveo/queue_run_test.go
 ' covers: internal/schedule/attended_test.go
+' covers: e2e/dashboard_tmux_test.go
 ' covers: e2e/dashboard_native_tmux_test.go
 ' covers: e2e/dashboard_sbx_tmux_test.go
 ' covers: internal/backend/sandbox/instance_name_test.go, internal/schedule/attended_test.go
@@ -306,6 +307,10 @@
 ' The job is mode attended: no budget, no report stop, an opening prompt only
 ' if one was given. It waits up to 20s for admission, then attaches; Ctrl+B d
 ' returns to the dashboard. Still queued, it says why and hands back.
+' An available image update holds the attended pane for the operator's
+' answer. Attach returns to that same pane and its pending decision.
+' The Codex watcher waits for the composer and its conversation footer.
+' A startup draft, update dialog, or trust screen keeps the prompt pending.
 ' Prompt-first overnight work stays with schedule.yml and the CLI.
 ' A task can supply a prompt template. Review the chosen target, sandbox
 ' name, and prompt before launch. Store the submitted prompt with the

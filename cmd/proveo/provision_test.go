@@ -379,6 +379,11 @@ func TestAScheduledOrWizardlessRunIsUnattended(t *testing.T) {
 	if !attended() {
 		t.Fatal("a plain run on a terminal counts as unattended; nothing would ever be asked")
 	}
+	t.Setenv("PROVEO_SCHEDULE", "attended")
+	if !attended() {
+		t.Fatal("an attended dashboard run must offer the update in its terminal")
+	}
+	t.Setenv("PROVEO_SCHEDULE", "")
 	for k, v := range map[string]string{"PROVEO_SCHEDULE": "nightly", "PROVEO_WIZARD": "off"} {
 		t.Setenv(k, v)
 		if attended() {

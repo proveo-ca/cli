@@ -37,13 +37,27 @@ func TestAttendedSessionTypesAnOpeningPromptOncePlain(t *testing.T) {
 	if err := os.WriteFile(prompt, []byte("Check the\nthree branches."), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	f := &fakeTmux{pane: "❯ ", alive: true, endOn: "Check"}
-	res := Watch(home, "codex-1a2b", "dashboard", "t.log", Job{Target: "codex", New: true, Mode: ModeAttended, PromptFile: prompt}, f.run, nil)
+	f := &fakeTmux{alive: true, endOn: "Check"}
+	panes := []string{"a newer codex agent is available", "› Ask Codex to do anything\n? for shortcuts",
+		"Folder access\n› 1. Trust and continue", "› Ask Codex to do anything\n← for agents · ? for shortcuts"}
+	run := func(args ...string) (string, error) {
+		if args[0] == "capture-pane" && len(panes) > 0 {
+			f.pane, panes = panes[0], panes[1:]
+		}
+		if args[0] == "send-keys" && len(panes) > 0 {
+			t.Fatalf("sent %q before the conversation opened", args)
+		}
+		return f.run(args...)
+	}
+	res := Watch(home, "codex-1a2b", "dashboard", "t.log", Job{Target: "codex", New: true, Mode: ModeAttended, PromptFile: prompt}, run, nil)
 	if !slices.Equal(f.typed, []string{"Check the three branches."}) {
 		t.Errorf("typed %q: want the prompt once, with no /goal, clock or report path", f.typed)
 	}
 	if res.Outcome != "done" {
 		t.Errorf("outcome %q: %s", res.Outcome, res.Detail)
+	}
+	if !slices.Equal(f.keys, []string{"Enter"}) {
+		t.Errorf("sent keys %q, want one submission", f.keys)
 	}
 }
 
@@ -66,6 +80,9 @@ func TestNewAttendedJobSnapshotsTheCardFlags(t *testing.T) {
 		t.Fatalf("job.json %s: %v", b, err)
 	}
 	argv := j.RunArgv("/bin/proveo")
+	if cmd := sessionCommand(cwd, "t.log", "/bin/proveo", j); !strings.Contains(cmd, "PROVEO_SCHEDULE=attended ") {
+		t.Errorf("session command %q does not mark the update offer as attended", cmd)
+	}
 	if !slices.Contains(argv, "--yes") || !slices.Contains(argv, "--new") || argv[len(argv)-1] != "apps/web" {
 		t.Errorf("argv %q: the scheduled run replays the card with --yes and repeats the flags", argv)
 	}

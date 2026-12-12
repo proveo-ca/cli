@@ -148,7 +148,18 @@ func (j Job) readyMarker() string {
 	if j.Ready != "" {
 		return j.Ready
 	}
+	if j.Target == "codex" && len(j.Command) == 0 {
+		return "› Ask Codex to do anything"
+	}
 	return DefaultReady
+}
+
+func (j Job) paneReady(pane string) bool {
+	if !strings.Contains(pane, j.readyMarker()) {
+		return false
+	}
+	return j.Target != "codex" || len(j.Command) != 0 || j.Ready != "" ||
+		strings.Contains(pane, " for agents")
 }
 
 // acceptedMarker is the pane text that proves the agent took the instruction: the job's, the
@@ -182,16 +193,24 @@ func awaitText(sess *TmuxSession, text string, timeout time.Duration) (bool, err
 }
 
 // awaitReady waits for the ready marker, then for the pane to hold still for settleQuiet.
-func awaitReady(sess *TmuxSession, marker string, timeout time.Duration) (string, error) {
-	seen, err := awaitText(sess, marker, timeout)
-	if err != nil {
-		return "", err
+func awaitReady(sess *TmuxSession, j Job, timeout time.Duration) (string, error) {
+	deadline := time.Now().Add(timeout)
+	for {
+		if !sess.Alive() {
+			return "", errGone
+		}
+		pane, err := sess.Capture()
+		if err == nil && j.paneReady(pane) {
+			pane, err = awaitQuiet(sess, pane, settleQuiet, settleMax)
+			if err != nil || j.paneReady(pane) {
+				return pane, err
+			}
+		}
+		if time.Now().After(deadline) {
+			return pane, fmt.Errorf("no %q within %s", j.readyMarker(), timeout)
+		}
+		time.Sleep(pollEvery)
 	}
-	pane, _ := sess.Capture()
-	if !seen {
-		return pane, fmt.Errorf("no %q within %s", marker, timeout)
-	}
-	return awaitQuiet(sess, pane, settleQuiet, settleMax)
 }
 
 // awaitQuiet waits until the pane holds still for quietFor, or max passes.
@@ -478,7 +497,7 @@ func watch(home, name, entry, transcript string, j Job, run TmuxRunner, notify f
 		instruction += " Write your final report to " + report + "."
 	}
 	for attempt := 1; !typed; attempt++ {
-		pane, err := awaitReady(sess, j.readyMarker(), readyWait)
+		pane, err := awaitReady(sess, j, readyWait)
 		if errors.Is(err, errGone) {
 			return finish("failed", exitedDetail(transcript, "before it was ready"))
 		}
@@ -649,8 +668,6 @@ func keepAwake() func() {
 	return func() { _ = c.Process.Kill() }
 }
 
-// sessionCommand is the tmux pane: an unattended proveo, so Ctrl+C is a key to
-// the agent and never the headed close confirm.
 // Describe prints what Launch and Watch would run for job name, in order, without starting it.
 // printRun runs the job's `proveo run … --print` in dir with PROVEO_SCHEDULE=1.
 func Describe(out io.Writer, home, proveo, name string, j Job, now time.Time, printRun func(argv []string, dir string) error) error {
@@ -677,7 +694,11 @@ func Describe(out io.Writer, home, proveo, name string, j Job, now time.Time, pr
 }
 
 func sessionCommand(wd, transcript, proveo string, j Job) string {
-	return "cd " + shellQuote(wd) + " && PROVEO_SCHEDULE=1 " + shellJoin(j.RunArgv(proveo)) + "; echo $? > " + shellQuote(ExitFile(transcript))
+	mode := "1"
+	if j.Mode == ModeAttended {
+		mode = ModeAttended
+	}
+	return "cd " + shellQuote(wd) + " && PROVEO_SCHEDULE=" + mode + " " + shellJoin(j.RunArgv(proveo)) + "; echo $? > " + shellQuote(ExitFile(transcript))
 }
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
@@ -711,7 +732,7 @@ func watchAttended(home, name, entry, transcript string, j Job, run TmuxRunner, 
 		return finish("failed", "prompt: "+err.Error())
 	}
 	if text := strings.Join(strings.Fields(string(prompt)), " "); text != "" && !typed {
-		if _, err := awaitReady(sess, j.readyMarker(), readyWait); err != nil {
+		if _, err := awaitReady(sess, j, readyWait); err != nil {
 			if errors.Is(err, errGone) {
 				return finish("failed", exitedDetail(transcript, "before it was ready"))
 			}
@@ -720,7 +741,9 @@ func watchAttended(home, name, entry, transcript string, j Job, run TmuxRunner, 
 		if err := sess.SendText(text); err != nil {
 			return finish("failed", "type prompt: "+err.Error())
 		}
-		_ = sess.Enter()
+		if err := sess.Enter(); err != nil {
+			return finish("failed", "submit prompt: "+err.Error())
+		}
 	}
 	started := time.Now()
 	for sess.Alive() {

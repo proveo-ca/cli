@@ -107,10 +107,10 @@ title Agent update prompt — pull the published image, cover the gap with one l
 ' Later is the safe answer: Enter untouched, Esc and `n` give it, and it
 ' silences the check (no lookup, no question) for 24 hours. Skip records the
 ' plan's target; the next release asks again. Update runs the steps.
-' WHO IS ASKED: only an attended run, by the predicate sandbox.headedConfirm
-' already uses: PROVEO_SCHEDULE unset, the wizard on, stdin and stdout both
-' terminals. A scheduled run sits in a tmux session and HAS a terminal, so a
-' TTY test alone would park it on a dialog nobody sees.
+' WHO IS ASKED: a direct run or an attended dashboard job with the wizard on
+' and stdin and stdout connected to terminals. The dashboard job carries
+' PROVEO_SCHEDULE=attended, so its attached operator can answer before sbx
+' launches. Scheduled jobs carry PROVEO_SCHEDULE=1 and continue unattended.
 ' Unattended, or when /dev/tty will not open: one warning line, "<target> <a>
 ' → <b> is available — answer it in a terminal, or set PROVEO_AGENT_UPDATE=1
 ' to update without asking", and the run keeps its image.
