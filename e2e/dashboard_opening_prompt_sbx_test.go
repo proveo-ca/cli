@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/proveo-ca/proveo/internal/backend/sandbox"
 	"github.com/proveo-ca/proveo/internal/manifest"
 	"github.com/proveo-ca/proveo/internal/schedule"
 	"github.com/proveo-ca/proveo/internal/workspace"
@@ -21,6 +22,9 @@ func TestDashboardOpeningPromptAcrossHarnessImagesOnSbx(t *testing.T) {
 	failSkipsWhenOptedIn(t, dashboardLiveGate)
 	requireTmux(t)
 	requireSbx(t)
+	if err := sandbox.CheckAdmission(workspace.RealPath(t.TempDir())); err != nil {
+		t.Fatalf("opening-prompt suite cannot admit one sandbox: %v. If retained state is limiting, set TMPDIR to a directory on a filesystem with enough headroom", err)
+	}
 
 	harnesses, err := manifest.Load(filepath.Join(repoRoot(t), "defs"))
 	if err != nil {
