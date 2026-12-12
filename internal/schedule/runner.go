@@ -162,7 +162,18 @@ func (j Job) paneReady(pane string) bool {
 }
 
 func (j Job) usesCodexComposer() bool {
-	return j.Ready == "" && len(j.Command) == 0 && (j.Target == "codex" || j.Target == "codex-browser")
+	return j.Ready == "" && j.launchesCodex()
+}
+
+func (j Job) launchesCodex() bool {
+	return len(j.Command) == 0 && (j.Target == "codex" || j.Target == "codex-browser")
+}
+
+func (j Job) sendOpeningPrompt(sess *TmuxSession, text string) error {
+	if j.launchesCodex() {
+		return sess.PasteText(text)
+	}
+	return sess.SendText(text)
 }
 
 // acceptedMarker is the pane text that proves the agent took the instruction: the job's, the
@@ -508,7 +519,7 @@ func watch(home, name, entry, transcript string, j Job, run TmuxRunner, notify f
 			sess.Kill()
 			return finish("not-ready", fmt.Sprintf("no %q within %s; pane tail: %s", j.readyMarker(), readyWait, tail(pane, 300)))
 		}
-		if err := sess.SendText(instruction + " " + j.Clock(time.Now().Add(budget), budget)); err != nil {
+		if err := j.sendOpeningPrompt(sess, instruction+" "+j.Clock(time.Now().Add(budget), budget)); err != nil {
 			sess.Kill()
 			return finish("failed", "type instruction: "+err.Error())
 		}
@@ -741,7 +752,7 @@ func watchAttended(home, name, entry, transcript string, j Job, run TmuxRunner, 
 			}
 			return finish("not-ready", fmt.Sprintf("no %q within %s", j.readyMarker(), readyWait))
 		}
-		if err := sess.SendText(text); err != nil {
+		if err := j.sendOpeningPrompt(sess, text); err != nil {
 			return finish("failed", "type prompt: "+err.Error())
 		}
 		if err := sess.Enter(); err != nil {

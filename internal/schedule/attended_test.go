@@ -44,8 +44,17 @@ func TestAttendedSessionTypesAnOpeningPromptOncePlain(t *testing.T) {
 		if args[0] == "capture-pane" && len(panes) > 0 {
 			f.pane, panes = panes[0], panes[1:]
 		}
-		if args[0] == "send-keys" && len(panes) > 0 {
+		if (args[0] == "set-buffer" || args[0] == "send-keys") && len(panes) > 0 {
 			t.Fatalf("sent %q before the conversation opened", args)
+		}
+		if args[0] == "set-buffer" {
+			f.typed = append(f.typed, args[4])
+		}
+		if args[0] == "paste-buffer" {
+			if !slices.Contains(args, "-p") {
+				t.Fatal("Codex needs a bracketed paste")
+			}
+			f.alive = false
 		}
 		return f.run(args...)
 	}

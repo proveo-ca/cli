@@ -87,6 +87,19 @@ func (s *TmuxSession) SendText(text string) error {
 	return err
 }
 
+// PasteText sends text with tmux's bracketed-paste support.
+func (s *TmuxSession) PasteText(text string) error {
+	buffer := s.Name + "-opening-prompt"
+	if _, err := s.run("set-buffer", "-b", buffer, "--", text); err != nil {
+		return err
+	}
+	if _, err := s.run("paste-buffer", "-p", "-d", "-b", buffer, "-t", s.Name); err != nil {
+		_, _ = s.run("delete-buffer", "-b", buffer)
+		return err
+	}
+	return nil
+}
+
 // Enter presses Enter.
 func (s *TmuxSession) Enter() error {
 	_, err := s.run("send-keys", "-t", s.Name, "Enter")

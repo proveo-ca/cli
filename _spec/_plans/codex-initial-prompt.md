@@ -43,3 +43,9 @@ An attended dashboard job with an actionable Proveo image update must surface th
 A scheduled job must continue unattended. Retain the existing configured update policy and warning behavior. Distinguish the two paths by the job's attendance mode because both currently set `PROVEO_SCHEDULE=1`.
 
 Verify that the dashboard offer requires an answer, survives detach and reattach, and settles the image before the opening prompt is submitted exactly once. Verify that a scheduled job facing the same available release never waits for terminal input.
+
+## Live E2E follow-up
+
+- On sbx v0.54.0, the three Claude Code targets displayed the submitted prompt and rejected the turn for missing login. Their report acknowledgments remain open.
+- Codex and Codex Browser on 0.175.0 displayed the complete opening prompt inside the composer after readiness and trust. The test timed out while the prompt was still in the composer. [Inference] The literal keystroke burst likely consumed the immediately following Enter. The runner now uses tmux bracketed paste before submitting Codex input.
+- The 45-minute suite deadline expired during Cursor. The suite now defaults to three minutes per image for the acknowledgment wait. Verify live submission and acknowledgment again with the revised runner.

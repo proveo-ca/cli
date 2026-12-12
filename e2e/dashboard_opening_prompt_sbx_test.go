@@ -95,7 +95,7 @@ func testDashboardOpeningPrompt(t *testing.T, bin, target string) {
 		tuiDialog{"Do you trust the files in this folder?", []string{"Enter"}})
 	receipt := filepath.Join(schedule.LogDir(home, name), "*.report", file)
 	var acknowledged string
-	w.until("the opening prompt acknowledgment", durationEnv(t, "PROVEO_TEST_TIMEOUT", 8*time.Minute), func() bool {
+	w.until("the opening prompt acknowledgment", durationEnv(t, "PROVEO_TEST_TIMEOUT", 3*time.Minute), func() bool {
 		answerDialogs(t, sess, dialogs)
 		paths, err := filepath.Glob(receipt)
 		if err != nil {
