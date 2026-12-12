@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/isolated-browser-profiles.puml
+// SPEC: _spec/internal/sbx/isolated-browser-profiles.puml
 package guestbrowser
 
 import "os/exec"

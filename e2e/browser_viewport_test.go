@@ -1,6 +1,6 @@
 //go:build e2e
 
-// SPEC: _spec/_plans/isolated-browser-profiles.puml
+// SPEC: _spec/internal/sbx/isolated-browser-profiles.puml
 
 package e2e
 

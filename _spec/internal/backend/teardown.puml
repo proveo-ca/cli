@@ -22,7 +22,7 @@ title Teardown — what runs after the agent exits, how long each step may take,
 ' covers: internal/backend/sandbox/launch_receipt.go (retireSandbox's SaveState)
 ' covers: internal/backend/sandbox/report.go (Block, resultOrder, ordered)
 ' covers: internal/sbx/run.go (Gone), internal/sbx/sbx_test.go
-'   the order it is delivered in .... _spec/_plans/tui-upgrades-delivery.puml
+'   the order it is delivered in .... _spec/_archive/tui-upgrades-delivery.puml
 '   the earlier deadlines ........... _spec/internal/sbx/kit-lifecycle.puml (A HUNG TEARDOWN)
 '   how a run's status is chosen .... _spec/internal/backend/exit-code.puml
 '   what the clone carry does ....... _spec/internal/sbx/clone-workspace.puml

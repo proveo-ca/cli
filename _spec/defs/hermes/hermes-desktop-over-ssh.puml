@@ -2,6 +2,7 @@
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 skinparam noteTextAlignment left
 ' purpose: offer a desktop GUI agent — Hermes Desktop on the host, its backend inside sbx
+' status: shipped in #76. The dated probes below record earlier acceptance gaps.
 ' covers: defs/hermes/**
 ' covers: internal/hermesdesktop/gateway.go
 ' covers: internal/hermesdesktop/gateway_test.go

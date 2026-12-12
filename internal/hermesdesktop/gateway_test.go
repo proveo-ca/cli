@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/hermes-desktop-over-ssh.puml (GATEWAY)
+// SPEC: _spec/defs/hermes/hermes-desktop-over-ssh.puml (GATEWAY)
 package hermesdesktop
 
 import (

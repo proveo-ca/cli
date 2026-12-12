@@ -209,7 +209,7 @@ skinparam noteTextAlignment left
 ' change, 2 of 8 after it. It is the residual recorded above: a key that
 ' lands between the dialog deciding and Fini draining is read by tcell and
 ' dropped. The Bubble Tea dialog replaces that path
-' (_spec/_plans/tui-upgrades-delivery.puml, W4).
+' (_spec/_archive/tui-upgrades-delivery.puml, W4).
 '
 ' Pinned by internal/ptyproxy: TestRunLeavesNoReaderOnTheTerminal (a second
 ' reader gets every key, 20 rounds; red before the fix),

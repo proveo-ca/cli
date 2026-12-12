@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/hermes-desktop-over-ssh.puml (INSTALL)
+// SPEC: _spec/defs/hermes/hermes-desktop-over-ssh.puml (INSTALL)
 package main
 
 import (

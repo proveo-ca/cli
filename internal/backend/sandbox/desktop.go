@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/hermes-desktop-over-ssh.puml
+// SPEC: _spec/defs/hermes/hermes-desktop-over-ssh.puml
 package sandbox
 
 import (

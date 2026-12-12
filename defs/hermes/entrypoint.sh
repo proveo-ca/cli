@@ -3,7 +3,7 @@
 set -e
 
 # --prepare: configure hermes, then exit before launching it (Hermes Desktop starts its own backend).
-# SPEC: _spec/_plans/hermes-desktop-over-ssh.puml (PREPARE)
+# SPEC: _spec/defs/hermes/hermes-desktop-over-ssh.puml (PREPARE)
 prepare_only=0
 if [[ "${1:-}" == "--prepare" ]]; then
   prepare_only=1
@@ -59,7 +59,7 @@ fi
 
 proveo_seed hermes || true
 
-# SPEC: _spec/_plans/isolated-browser-profiles.puml
+# SPEC: _spec/internal/sbx/isolated-browser-profiles.puml
 configure_browser() {
   local root=/var/lib/proveo/browser mode="${PROVEO_BROWSER_MODE:-}" url="" ip=""
   if [[ -z "$mode" && -n "${PROVEO_HOST_CDP_PORT:-}" ]]; then
@@ -103,7 +103,7 @@ configure_browser() {
 (configure_browser)
 
 # Nous guest tier off; hermes's own llama.cpp off (no GPU in the VM — local models run on the host's Ollama).
-# SPEC: _spec/_plans/hermes-desktop-over-ssh.puml (NOUS GUEST), _spec/internal/sbx/host-inference.puml (BEST HOST MODEL)
+# SPEC: _spec/defs/hermes/hermes-desktop-over-ssh.puml (NOUS GUEST), _spec/internal/sbx/host-inference.puml (BEST HOST MODEL)
 for setting in nous.guest local_runtime.enabled; do
   /opt/hermes/bin/hermes config set "$setting" false >/dev/null 2>&1 \
     || echo "⚠️  could not set ${setting}=false in hermes config" >&2

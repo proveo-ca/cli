@@ -1,6 +1,6 @@
 //go:build e2e
 
-// SPEC: _spec/_plans/hermes-desktop-over-ssh.puml (GATEWAY, PREPARE, NOUS GUEST), _spec/defs/hermes/hermes-persistence.puml (EVERY SESSION)
+// SPEC: _spec/defs/hermes/hermes-desktop-over-ssh.puml (GATEWAY, PREPARE, NOUS GUEST), _spec/defs/hermes/hermes-persistence.puml (EVERY SESSION)
 
 package e2e
 

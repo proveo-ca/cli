@@ -13,7 +13,7 @@ title init opens on every check and closes on the closed checklist
 '   what each key means on a page ..... _spec/internal/choiceui/wizard-keys.puml
 '   the apply the result reads ........ _spec/internal/ui/step-lines.puml
 '   sbx's verdict on the host ......... _spec/internal/sbx/host-readiness.puml
-'   the order it landed in ............ _spec/_plans/tui-upgrades-delivery.puml (W13)
+'   the order it landed in ............ _spec/_archive/tui-upgrades-delivery.puml (W13)
 '   the stream's rules (R3) ........... _spec/internal/ui/output-vocabulary.puml
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.
 '

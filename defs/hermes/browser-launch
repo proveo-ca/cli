@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPEC: _spec/_plans/isolated-browser-profiles.puml
+# SPEC: _spec/internal/sbx/isolated-browser-profiles.puml
 set -eu
 
 root=/var/lib/proveo/browser

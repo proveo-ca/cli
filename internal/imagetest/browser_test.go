@@ -1,6 +1,6 @@
 //go:build image
 
-// SPEC: _spec/_plans/isolated-browser-profiles.puml
+// SPEC: _spec/internal/sbx/isolated-browser-profiles.puml
 package imagetest_test
 
 import (

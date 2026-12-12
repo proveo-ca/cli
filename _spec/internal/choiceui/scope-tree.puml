@@ -13,7 +13,7 @@ title The scope page and the filter list — a folder tree with the root first, 
 ' covers: cmd/proveo/main.go (pickProject, scopePage, scopePageAnswer)
 ' covers: cmd/proveo/running.go (pickIndex, offer)
 ' covers: e2e/target_list_test.go
-'   the decision, D6 ................. _spec/_plans/tui-upgrades-delivery.puml (DECISIONS, W10)
+'   the decision, D6 ................. _spec/_archive/tui-upgrades-delivery.puml (DECISIONS, W10)
 '   when a run shows the page ........ _spec/internal/run/run-spec.puml
 '   the stack it draws with .......... _spec/internal/choiceui/tui-stack.puml
 '   the key line it shares ........... _spec/internal/choiceui/wireframe.puml

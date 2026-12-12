@@ -23,7 +23,7 @@ title The result store — what a run left behind, one file per entry, readable 
 ' covers: cmd/proveo/verbs_test.go
 ' covers: cmd/proveo/clean.go (the reconcile after a clean)
 ' covers: e2e/teardown_interrupt_test.go
-'   the order it lands in ............... _spec/_plans/tui-upgrades-delivery.puml (W6, W7, W8)
+'   the order it lands in ............... _spec/_archive/tui-upgrades-delivery.puml (W6, W7, W8)
 '   what teardown decides ............... _spec/internal/backend/teardown.puml
 '   what a carried ref is ............... _spec/internal/sbx/clone-workspace.puml
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.

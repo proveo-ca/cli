@@ -388,7 +388,7 @@ skinparam noteTextAlignment left
 ' covers: internal/run/choices.go (scheduled, tuiForSchedule), internal/run/run.go (promptChoices)
 ' tmux hands `proveo run` a pty, so cacheApplies() is true and seedFromCache
 ' loads the operator's last interactive add-ons. A saved `desktop` (hermes,
-' _spec/_plans/hermes-desktop-over-ssh.puml) would then call EnsureDesktop
+' _spec/defs/hermes/hermes-desktop-over-ssh.puml) would then call EnsureDesktop
 ' (an install prompt nobody answers) and holdForDesktop: the pane never shows
 ' the ready marker, so the run ends not-ready. Under PROVEO_SCHEDULE:
 '   cached desktop  -> dropped AFTER Remember, so the saved choice survives

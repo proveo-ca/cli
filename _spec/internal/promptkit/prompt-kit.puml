@@ -19,7 +19,7 @@ title The prompt kit — what `proveo init` installs so the shell prompt can sho
 ' covers: cmd/proveo/uninstall.go (promptkit.Undo)
 '   why a prompt segment ............. _spec/internal/results/result-store.puml (D4)
 '   what the segment prints .......... _spec/internal/results/result-store.puml
-'   the order it landed in ........... _spec/_plans/tui-upgrades-delivery.puml (W8)
+'   the order it landed in ........... _spec/_archive/tui-upgrades-delivery.puml (W8)
 '   the other block init writes ...... _spec/internal/promptkit/setup-path.puml
 '   the dialog it asks with .......... _spec/internal/choiceui/confirm-dialogs.puml
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.

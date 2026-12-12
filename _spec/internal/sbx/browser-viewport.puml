@@ -6,7 +6,7 @@ skinparam noteTextAlignment left
 ' covers: internal/guestbrowser/**
 ' covers: cmd/proveo-entrypoint/browser.go
 ' covers: e2e/browser_viewport_test.go
-' profile lifecycle and verification: _spec/_plans/isolated-browser-profiles.puml
+' profile lifecycle and verification: _spec/internal/sbx/isolated-browser-profiles.puml
 ' explicit host browser: _spec/internal/sbx/host-browser-cdp.puml
 title Isolated browser viewport
 

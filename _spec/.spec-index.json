@@ -436,7 +436,7 @@
       "fingerprint": null
     },
     {
-      "spec": "_spec/_plans/isolated-browser-profiles.puml",
+      "spec": "_spec/internal/sbx/isolated-browser-profiles.puml",
       "covers": [
         "cmd/proveo-entrypoint/browser.go",
         "internal/backend/sandbox/browser.go",
@@ -513,7 +513,7 @@
       "fingerprint": null
     },
     {
-      "spec": "_spec/_plans/tui-upgrades-delivery.puml",
+      "spec": "_spec/_archive/tui-upgrades-delivery.puml",
       "covers": [],
       "fingerprint": null
     },
@@ -2458,7 +2458,7 @@
       "fingerprint": null
     },
     {
-      "spec": "_spec/_plans/hermes-desktop-over-ssh.puml",
+      "spec": "_spec/defs/hermes/hermes-desktop-over-ssh.puml",
       "covers": [
         "defs/hermes/**",
         "internal/hermesdesktop/gateway.go",

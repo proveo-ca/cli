@@ -2,7 +2,7 @@
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 skinparam noteTextAlignment left
 ' purpose: one browser choice across all defs with guest-owned profiles and an operator viewport
-' status: implemented; native sbx verification pending
+' status: implementation on main. Native sbx verification remains open.
 ' informed by: _spec/internal/sbx/browser-viewport.puml, _spec/internal/sbx/host-browser-cdp.puml
 ' informed by: _spec/internal/sbx/kit-lifecycle.puml, _spec/_plans/session-continuity.puml
 ' covers: cmd/proveo-entrypoint/browser.go

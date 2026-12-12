@@ -16,7 +16,7 @@ title Wizard keys — Esc steps back, Ctrl+C asks before it quits, Skip is a but
 ' covers: cmd/proveo/init.go (runInitSteps, stepQuit)
 ' covers: cmd/proveo/init_steps_test.go
 ' covers: e2e/init_steps_test.go
-'   the decisions, D5 and D10 ........ _spec/_plans/tui-upgrades-delivery.puml (DECISIONS, W11)
+'   the decisions, D5 and D10 ........ _spec/_archive/tui-upgrades-delivery.puml (DECISIONS, W11)
 '   sbx's palette and footer ......... _spec/_conventions/tui-design-language.puml (sbx's OWN TUI)
 '   the key line these words sit on .. _spec/internal/choiceui/wireframe.puml
 '   the dialog the question reuses ... _spec/internal/choiceui/confirm-dialogs.puml

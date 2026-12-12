@@ -13,7 +13,7 @@ title Step lines — one renderer for init's apply, a run's start and teardown, 
 ' covers: internal/choiceui/tty_unix.go (openTerminal suspends the live line)
 ' covers: internal/choiceui/tty_windows.go
 ' covers: e2e/live_line_prompt_test.go
-'   the order it landed in ............ _spec/_plans/tui-upgrades-delivery.puml (W12)
+'   the order it landed in ............ _spec/_archive/tui-upgrades-delivery.puml (W12)
 '   the live line it is built on ...... _spec/internal/ui/output-vocabulary.puml
 '   teardown's steps, the first user .. _spec/internal/backend/teardown.puml (T6; a silent phase: T2)
 '   the page that names the steps ..... _spec/internal/choiceui/wireframe.puml (THE CHECKLIST CARD)

@@ -6,7 +6,7 @@ title The unit baseline, retired — guest-lib tests run in the Linux lane
 ' covers: mise.toml
 ' covers: internal/contract/mise_gates_test.go
 ' covers: internal/testx/linux_lane.go
-'   the decision ............ _spec/_plans/tui-upgrades-delivery.puml (DECISIONS, D12)
+'   the decision ............ _spec/_archive/tui-upgrades-delivery.puml (DECISIONS, D12)
 '   the full gate ........... _spec/_devops/release-gate.puml
 '   the lib under test ...... _spec/internal/sbx/state-sync.puml
 ' Notes are capped at 5 lines x 50 columns; one idea per anchor.

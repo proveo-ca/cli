@@ -10,8 +10,8 @@ title The TUI stack — Bubble Tea v2, the versions proveo builds against, and w
 ' covers: internal/choiceui/screen.go, internal/choiceui/screen_test.go
 ' covers: internal/choiceui/frames_test.go, internal/choiceui/form_model_test.go
 ' covers: e2e/form_tty_test.go
-'   the decisions, D3 D8 D9 .......... _spec/_plans/tui-upgrades-delivery.puml (DECISIONS)
-'   the order the port lands in ...... _spec/_plans/tui-upgrades-delivery.puml (W4, W5, W9, W10)
+'   the decisions, D3 D8 D9 .......... _spec/_archive/tui-upgrades-delivery.puml (DECISIONS)
+'   the order the port lands in ...... _spec/_archive/tui-upgrades-delivery.puml (W4, W5, W9, W10)
 '   who owns the terminal ............ _spec/internal/ptyproxy/pty-ownership.puml
 '   what sbx's own TUI looks like .... _spec/_conventions/tui-design-language.puml (sbx's OWN TUI)
 '   one Program for a walk ........... _spec/internal/choiceui/session.puml
