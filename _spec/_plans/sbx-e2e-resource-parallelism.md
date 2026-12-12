@@ -38,3 +38,11 @@ Sources: [Proveo capacity](../../internal/sbx/capacity.go), [Proveo admission](.
 | Live sbx matrix | Compare serial and adaptive runs with the same images. Record peak active VMs, elapsed time and per-case results. Confirm that a failed case does not consume the entire suite deadline. |
 
 Persist coordinator unit tests, a two-worker tmux fixture, and a live sbx acceptance run on a host with enough capacity. Record the exact sbx patch and any untested platform.
+
+## Pilot implementation and live evidence
+
+The opening-prompt matrix now submits all selected images to a single private Proveo queue. It runs the production dispatcher on the host's existing sbx daemon. Each parallel subtest owns its workspace, tmux session and report directory. The private tmux server is shared by the dispatcher and its watchers.
+
+The pilot uses the existing disk admission and retry policy. CPU and RAM admission remain future work if the production queue gains those controls. The test waits for sandbox creation before imposing its separate acknowledgment deadline. Cleanup drops the queue entry and locates test-owned sandboxes by their disposable workspace, which also covers instance names without the legacy prefix.
+
+The supplied sbx v0.54.0 run showed the Claude Code prompt submitted before an authentication rejection. The remaining ten images were blocked before launch. The host had roughly 248 GiB free at sbx storage, with 240 GiB reserved and 24 GiB required for another sandbox. A queue can wait for a reservation to clear. It cannot admit another VM while that shortfall persists. Existing sandboxes from earlier runs require separate ownership and cleanup review.

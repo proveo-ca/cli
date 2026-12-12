@@ -312,8 +312,10 @@
 ' answer. Attach returns to that same pane and its pending decision.
 ' The Codex watcher waits for the composer and its conversation footer.
 ' A startup draft, update dialog, or trust screen keeps the prompt pending.
-' Live acceptance starts each manifest image with an attended job and
-' checks the agent's acknowledgment in the mounted report directory.
+' Live acceptance submits each manifest image to one private dashboard
+' queue. The dispatcher uses production disk admission and its ledger.
+' Parallel cases own separate panes, workspaces, and report directories.
+' The acknowledgment clock starts after the sandbox is created.
 ' Prompt-first overnight work stays with schedule.yml and the CLI.
 ' A task can supply a prompt template. Review the chosen target, sandbox
 ' name, and prompt before launch. Store the submitted prompt with the

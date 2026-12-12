@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/proveo-ca/proveo/internal/backend/sandbox"
 	"github.com/proveo-ca/proveo/internal/manifest"
+	"github.com/proveo-ca/proveo/internal/sbx"
 	"github.com/proveo-ca/proveo/internal/schedule"
 	"github.com/proveo-ca/proveo/internal/workspace"
 )
@@ -23,9 +23,6 @@ func TestDashboardOpeningPromptAcrossHarnessImagesOnSbx(t *testing.T) {
 	failSkipsWhenOptedIn(t, dashboardLiveGate)
 	requireTmux(t)
 	requireSbx(t)
-	if err := sandbox.CheckAdmission(workspace.RealPath(t.TempDir())); err != nil {
-		t.Fatalf("opening-prompt suite cannot admit one sandbox: %v. If retained state is limiting, set TMPDIR to a directory on a filesystem with enough headroom", err)
-	}
 
 	harnesses, err := manifest.Load(filepath.Join(repoRoot(t), "defs"))
 	if err != nil {
@@ -39,23 +36,27 @@ func TestDashboardOpeningPromptAcrossHarnessImagesOnSbx(t *testing.T) {
 	}
 	slices.Sort(targets)
 	bin := buildProveo(t)
+	home, tmux := openingPromptQueue(t)
+	var admissionDeadline time.Time
 	for _, target := range targets {
 		t.Run(target, func(t *testing.T) {
 			failSkipsWhenOptedIn(t, dashboardLiveGate)
 			requireHarness(t, target)
-			testDashboardOpeningPrompt(t, bin, target)
+			testDashboardOpeningPrompt(t, home, target, tmux, &admissionDeadline)
 		})
 	}
+	admissionDeadline = time.Now().Add(durationEnv(t, "PROVEO_TEST_TIMEOUT", 3*time.Minute))
+	dispatch := exec.CommandContext(t.Context(), bin, "schedule", "dispatch")
+	dispatch.Stdout, dispatch.Stderr = os.Stdout, os.Stderr
+	if err := dispatch.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = dispatch.Wait() })
 }
 
-func testDashboardOpeningPrompt(t *testing.T, bin, target string) {
+func openingPromptQueue(t *testing.T) (string, schedule.TmuxRunner) {
 	t.Helper()
 	home := workspace.RealPath(t.TempDir())
-	work := workspace.RealPath(t.TempDir())
-	writeFile(t, filepath.Join(work, "README.md"), []byte("# Opening prompt fixture\n"))
-	gitInit(t, work)
-	sweepSandboxesAfter(t)
-
 	socketRoot, err := os.MkdirTemp("/tmp", "proveo-e2e-")
 	if err != nil {
 		t.Fatal(err)
@@ -75,25 +76,38 @@ func testDashboardOpeningPrompt(t *testing.T, bin, target string) {
 		return string(out), err
 	}
 	t.Cleanup(func() { _, _ = tmux("kill-server") })
+	if err := schedule.NewTmux("opening-prompt-queue", tmux).Start(80, 24, "cat"); err != nil {
+		t.Fatal(err)
+	}
+	return home, tmux
+}
+
+func testDashboardOpeningPrompt(t *testing.T, home, target string, tmux schedule.TmuxRunner, admissionDeadline *time.Time) {
+	t.Helper()
+	work := workspace.RealPath(t.TempDir())
+	writeFile(t, filepath.Join(work, "README.md"), []byte("# Opening prompt fixture\n"))
+	gitInit(t, work)
 
 	const file = "opening-prompt.txt"
 	marker := fmt.Sprintf("proveo-opening-%s-%d", target, time.Now().UnixNano())
-	reportRoot := filepath.Join(home, "logs", "schedule")
-	prompt := fmt.Sprintf("In the mounted .report directory under %q, append exactly one line %s to %s. Use a file or shell tool, then stop. Do not modify the checkout.", reportRoot, marker, file)
-	name, job, err := schedule.NewAttendedJob(home, work, target, "opening-prompt", nil, prompt, "")
+	name, job, err := schedule.NewAttendedJob(home, work, target, "opening-prompt", nil, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	snapshot := filepath.Join(home, "dashboard-jobs", name, "job.json")
-	if err := schedule.Launch(home, bin, name, "dashboard", job, tmux, snapshot); err != nil {
+	reportRoot := schedule.LogDir(home, name)
+	prompt := fmt.Sprintf("In the mounted .report directory under %q, append exactly one line %s to %s. Use a file or shell tool, then stop. Do not modify the checkout.", reportRoot, marker, file)
+	writeFile(t, job.PromptFile, []byte(prompt))
+	if err := schedule.Submit(home, name, "dashboard", job, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	sess := schedule.NewTmux(schedule.SessionName(name), tmux)
-	defer sess.Kill()
+	t.Cleanup(func() { cleanupOpeningPromptJob(t, home, name, work, sess) })
+	t.Parallel()
+	awaitOpeningPromptAdmission(t, home, name, sess, *admissionDeadline)
 	w := newWatcher(t, sess)
 	dialogs := append(slices.Clone(firstRunDialogs),
 		tuiDialog{"Do you trust the files in this folder?", []string{"Enter"}})
-	receipt := filepath.Join(schedule.LogDir(home, name), "*.report", file)
+	receipt := filepath.Join(reportRoot, "*.report", file)
 	var acknowledged string
 	w.until("the opening prompt acknowledgment", durationEnv(t, "PROVEO_TEST_TIMEOUT", 3*time.Minute), func() bool {
 		answerDialogs(t, sess, dialogs)
@@ -119,5 +133,57 @@ func testDashboardOpeningPrompt(t *testing.T, bin, target string) {
 	})
 	if acknowledged != marker+"\n" {
 		t.Fatalf("opening prompt acknowledgment = %q, want one line %q", acknowledged, marker)
+	}
+}
+
+func awaitOpeningPromptAdmission(t *testing.T, home, name string, sess *schedule.TmuxSession, deadline time.Time) {
+	t.Helper()
+	var reason string
+	for time.Now().Before(deadline) {
+		screen, _ := sess.CaptureAll()
+		if strings.Contains(screen, "Created sandbox ") {
+			return
+		}
+		q, err := schedule.ReadQueue(home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range q {
+			if item.Name != name {
+				continue
+			}
+			if item.Reason != "" {
+				reason = item.Reason
+			}
+			if item.State == schedule.Attention {
+				t.Fatalf("sandbox did not start: %s%s", item.Reason, diagnostics(screen))
+			}
+		}
+		time.Sleep(time.Second)
+	}
+	t.Fatalf("sandbox did not start within the admission window: %s", reason)
+}
+
+func cleanupOpeningPromptJob(t *testing.T, home, name, work string, sess *schedule.TmuxSession) {
+	t.Helper()
+	if _, err := schedule.DropDashboardJob(home, name); err != nil {
+		t.Errorf("drop opening-prompt job %s: %v", name, err)
+	}
+	pid, _ := sess.PanePID()
+	killAndAwait(t, sess, pid, durationEnv(t, "PROVEO_TEST_TEARDOWN", 3*time.Minute))
+	rows, ok := sbx.List()
+	if !ok {
+		t.Error("could not verify opening-prompt sandbox cleanup")
+		return
+	}
+	for _, row := range rows {
+		if !slices.ContainsFunc(row.Workspaces, func(path string) bool {
+			return workspacePath(path) == work
+		}) {
+			continue
+		}
+		if out, err := removeSandbox(t, row.Name); err != nil && !sbx.NotFound(out) {
+			t.Errorf("remove opening-prompt sandbox %s: %v\n%s", row.Name, err, out)
+		}
 	}
 }
