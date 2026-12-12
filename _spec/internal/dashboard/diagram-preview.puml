@@ -6,6 +6,8 @@
 ' covers: internal/dashboard/diagram_modal.go
 ' covers: internal/dashboard/panes.go
 ' covers: internal/dashboard/diagram_test.go
+' covers: internal/dashboard/diagram_viewport.go
+' covers: internal/dashboard/diagram_viewport_test.go
 ' covers: internal/dashboard/highlight.go
 ' covers: internal/dashboard/model.go
 ' covers: internal/dashboard/view.go
@@ -44,11 +46,24 @@
 ' review's report folder runs from its own folder under the ALLOWLIST profile,
 ' and only when every include stays in that folder. plantuml now lives in
 ' internal/plantuml, shared with the collection gate.
-' ZOOM: z renders a 288 dpi PNG with the include checks and ALLOWLIST
-' profile for both report files and PR files. Drop late results when the
-' reader moves on. Bubble Tea lends the pane to kitten icat so it can draw
-' Unicode placeholders without the dashboard overwriting the image.
-' Stream the PNG over stdin. Use the alternate screen to preserve scrollback.
+' ZOOM: z runs plantuml -tsvg once under ALLOWLIST with include checks
+' for both report and PR files. Drop late results after navigation.
+' Keep the original drawing and viewBox in memory for this modal. Reject
+' external image references. PlantUML 1.2026.9 caps each PNG side at
+' 4096 px and crops larger diagrams. Raising the cap allocates the full
+' bitmap even when the user needs only a small piece of the drawing.
+' https://plantuml.com/faq#e689668a91b8d065
+' For each changed view, replace the SVG root dimensions and viewBox
+' with the visible rectangle and stream it to resvg. Match the terminal's
+' cell aspect ratio when available, else assume 10 x 20 pixels per cell.
+' Sample at up to twice the pane dimensions, capped at 3200 x 2000.
+' Resolve font families with fc-match. The default Arial can be absent
+' on Linux, in which case resvg may silently drop every label.
+' Bubble Tea lends the alternate screen to the modal. kitten icat streams
+' the viewport PNG. Reuse one image ID and delete it on exit.
+' + and - double and halve zoom (1 to 64). Arrows and hjkl move by a
+' third of the viewport. Clamp the center to the edges. 0 fits the whole
+' drawing. Coalesce keys from each read before rasterizing a new frame.
 ' Require tmux 3.3+ and allow-passthrough on or all inside tmux. Leave
 ' that setting alone. Missing support leaves the sketch open with a hint.
 ' MEASURED: Kitty 0.51.1 with tmux 3.7b displayed the sequence diagram.
@@ -64,9 +79,13 @@ PREVIEW -> SKETCH : source, from its folder
 SKETCH --> PREVIEW : box sketch, or why not
 PREVIEW -> PREVIEW : s sketch / source
 opt Kitty graphics available
-  PREVIEW -> "PlantUML" : z · checked PNG render
-  "PlantUML" --> PREVIEW : PNG bytes
-  PREVIEW -> "kitten icat" : fit the diagram inside the pane
+  PREVIEW -> SVG : z · checked SVG render
+  SVG --> PREVIEW : drawing and bounds
+  loop initial view or changed zoom / position
+    PREVIEW -> "resvg" : SVG with visible viewBox and bounded dimensions
+    "resvg" --> PREVIEW : viewport PNG
+    PREVIEW -> "kitten icat" : display in the same pane
+  end
   PREVIEW -> PREVIEW : Esc restores the preview
 end
 PREVIEW -> SVG : o

@@ -1,10 +1,7 @@
 package dashboard
 
 import (
-	"bytes"
 	"errors"
-	"image"
-	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -155,22 +152,25 @@ func TestDiagramZoomChecksIncludesAndDropsLateRenders(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "kitten"), []byte("fixture"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: sampleDiagram})
+	if cmd := m.zoomDiagram(); cmd != nil || !strings.Contains(m.status, "Install resvg") {
+		t.Fatal(m.status)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "resvg"), []byte("fixture"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: "@startuml\n!include ../outside\n@enduml"})
 	if cmd := m.zoomDiagram(); cmd != nil || !strings.Contains(m.status, "unsafe at line 2") {
 		t.Fatal(m.status)
 	}
 	m.previewDoc = newPreviewDoc(m.previewPath, Sides{After: sampleDiagram})
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 4, 4))); err != nil {
-		t.Fatal(err)
-	}
-	calls := fakePlantUML(t, func(string) ([]byte, []byte, error) { return buf.Bytes(), nil, nil })
+	calls := fakePlantUML(t, func(string) ([]byte, []byte, error) { return []byte(`<svg viewBox="0 0 9000 1000"></svg>`), nil, nil })
 	cmd, ok := m.readingKey("z")
 	if !ok || cmd == nil {
 		t.Fatal("missing zoom command")
 	}
 	event := cmd()
-	if len(*calls) != 1 || (*calls)[0] != "-tpng" {
+	if len(*calls) != 1 || (*calls)[0] != "-tsvg" {
 		t.Fatal(*calls)
 	}
 	if _, cmd = m.Update(event); cmd == nil {

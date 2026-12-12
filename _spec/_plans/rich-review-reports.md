@@ -34,11 +34,18 @@ Spec: `_spec/internal/dashboard/review-reports.puml`
 
 ### Diagram zoom
 
-Press `z` on a diagram to see the full drawing in the current pane.
-Press Esc to return to the preview. Keep `o` for an external SVG.
-Install PlantUML and `kitten` on the host. Use a Kitty graphics terminal
-and, inside tmux 3.3+, enable `allow-passthrough on` for that window.
-[Kitty modal capture](../_assets/zoom.png) · [Diagram spec](../internal/dashboard/diagram-preview.puml)
+Press `z` on a diagram to fit the whole drawing in the current pane.
+Use `+` and `-` to zoom between 1× and 64×. Pan with arrows or `hjkl`.
+Press `0` to fit, Esc to return to the preview, or `o` from the preview
+to open the original SVG externally.
+
+PlantUML draws one SVG per opening. The modal keeps it in memory and
+uses `resvg` to rasterize only the visible rectangle when the view changes.
+Install PlantUML, `resvg` and `kitten` on the host. Use a Kitty graphics
+terminal and, inside tmux 3.3+, enable `allow-passthrough on` for that
+window. The text preview remains available without the graphics tools.
+
+[Full review flow](../_assets/zoom.png) · [Component map at 8×](../_assets/pan.png) · [Diagram spec](../internal/dashboard/diagram-preview.puml)
 
 ## Phase 2: demo tiers
 

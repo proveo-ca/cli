@@ -185,7 +185,7 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 
 func TestKittyDiagramModalOnTmux(t *testing.T) {
 	requireTmux(t)
-	for _, tool := range []string{"plantuml", "kitten"} {
+	for _, tool := range []string{"plantuml", "kitten", "resvg"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skip(tool + " missing")
 		}
@@ -216,6 +216,14 @@ func TestKittyDiagramModalOnTmux(t *testing.T) {
 	}
 	keys("z")
 	waitDashboardPane(t, sess, "\U0010eeee")
+	keys("+")
+	waitDashboardPane(t, sess, "2×  collection.puml")
+	keys("Right", "+")
+	if frame := waitDashboardPane(t, sess, "4×  collection.puml"); !strings.Contains(frame, "center ") || strings.Contains(frame, "center 50%, 50%") {
+		t.Fatalf("right did not pan the diagram: %s", frame)
+	}
+	keys("0")
+	waitDashboardPane(t, sess, "1×  collection.puml")
 	keys("Escape")
 	waitDashboardPane(t, sess, "wrote report.md")
 	keys("Escape")

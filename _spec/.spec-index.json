@@ -2611,6 +2611,8 @@
         "internal/dashboard/diagram.go",
         "internal/dashboard/diagram_modal.go",
         "internal/dashboard/diagram_test.go",
+        "internal/dashboard/diagram_viewport.go",
+        "internal/dashboard/diagram_viewport_test.go",
         "internal/dashboard/highlight.go",
         "internal/dashboard/model.go",
         "internal/dashboard/panes.go",
