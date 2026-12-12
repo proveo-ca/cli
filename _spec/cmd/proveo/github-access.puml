@@ -12,7 +12,6 @@ title GitHub access — host selection, sandbox verification
 ' covers: internal/contract/github_access_test.go
 ' covers: e2e/init_github_access_test.go
 ' covers: internal/imagetest/ssh_relay_test.go
-' Accepted proposal: _spec/_plans/init-github-access.puml
 ' API token storage: _spec/cmd/proveo/github-credentials.puml
 ' Runtime capability: https://docs.docker.com/ai/sandboxes/configuration/credentials/#ssh-agent
 ' Upstream regression: https://github.com/docker/sbx-releases/issues/835

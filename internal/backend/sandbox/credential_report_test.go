@@ -104,7 +104,7 @@ printf '%s\n' "$HOME" "$BUILDX_BUILDER" "$PROVEO_TEST_FORWARDED" > "$PROVEO_TEST
 	}
 }
 
-// SPEC: _spec/_plans/claude-unattended-credential-readiness.puml
+// SPEC: _spec/internal/sbx/credential-resolution.puml
 func TestClaudeUnattendedCreateChecksEffectiveCredentialApproval(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
