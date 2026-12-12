@@ -88,6 +88,16 @@ func TestNewAttendedJobSnapshotsTheCardFlags(t *testing.T) {
 	}
 }
 
+func TestCodexBrowserWaitsForTheConversationComposer(t *testing.T) {
+	j := Job{Target: "codex-browser", Mode: ModeAttended}
+	if j.paneReady("❯ ") || j.paneReady("› Ask Codex to do anything\n? for shortcuts") {
+		t.Fatal("Codex browser accepted a non-conversation pane")
+	}
+	if !j.paneReady("› Ask Codex to do anything\n← for agents · ? for shortcuts") {
+		t.Fatal("Codex browser did not recognize the conversation composer")
+	}
+}
+
 func TestAStartedWatcherIsReaped(t *testing.T) {
 	t.Parallel()
 	c := exec.Command("sh", "-c", "exit 0")

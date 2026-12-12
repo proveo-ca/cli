@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/proveo-ca/proveo"
 	"github.com/proveo-ca/proveo/internal/imagebuild"
+	"github.com/proveo-ca/proveo/internal/manifest"
 	"github.com/proveo-ca/proveo/internal/ui"
 )
 
@@ -81,6 +83,27 @@ func TestPublishedRefIsTheRegistryImageARunIsCheckedAgainst(t *testing.T) {
 	} {
 		if got := PublishedRef(ref); got != want {
 			t.Errorf("PublishedRef(%q) = %q, want %q", ref, got, want)
+		}
+	}
+}
+
+func TestEveryHarnessImageOffersANewerPublishedAgent(t *testing.T) {
+	harnesses, err := manifest.LoadFS(proveo.Manifests)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, harness := range harnesses {
+		for target, ref := range harness.Images {
+			t.Run(target, func(t *testing.T) {
+				h := newHost(t)
+				h.images = map[string]Image{ref: {ID: "old", Version: "2.1.312", Created: at(-14)}}
+				h.registry = map[string]Image{ref: {Version: "2.1.322", Created: at(0)}}
+				h.answer = Update
+				h.checker().Settle(target, ref)
+				if len(h.asked) != 1 || h.asked[0].To != "2.1.322" || !slices.Equal(h.pulled, []string{ref}) {
+					t.Fatalf("offers = %+v, pulls = %v; want one offer and a pull of %s", h.asked, h.pulled, ref)
+				}
+			})
 		}
 	}
 }

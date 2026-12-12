@@ -57,7 +57,7 @@ skinparam noteTextAlignment left
 '          ~/.proveo/logs/schedule/<job>/<stamp>.log, and a detached (setsid)
 '          `proveo schedule watch`
 '   watch  caffeinate -i (macOS); wait ≤10 m for the ready marker (default ❯),
-'          for Codex use its composer placeholder and conversation footer.
+'          Codex and Codex Browser use the composer and conversation footer.
 '          then for the pane to hold still 3 s (≤60 s); type the prompt file
 '          flattened to one line as `/goal …` (or /loop, or plain) + Enter;
 '          wait ≤30 s for the accepted marker, retype up to 3 tries;

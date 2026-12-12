@@ -148,7 +148,7 @@ func (j Job) readyMarker() string {
 	if j.Ready != "" {
 		return j.Ready
 	}
-	if j.Target == "codex" && len(j.Command) == 0 {
+	if j.usesCodexComposer() {
 		return "› Ask Codex to do anything"
 	}
 	return DefaultReady
@@ -158,8 +158,11 @@ func (j Job) paneReady(pane string) bool {
 	if !strings.Contains(pane, j.readyMarker()) {
 		return false
 	}
-	return j.Target != "codex" || len(j.Command) != 0 || j.Ready != "" ||
-		strings.Contains(pane, " for agents")
+	return !j.usesCodexComposer() || strings.Contains(pane, " for agents")
+}
+
+func (j Job) usesCodexComposer() bool {
+	return j.Ready == "" && len(j.Command) == 0 && (j.Target == "codex" || j.Target == "codex-browser")
 }
 
 // acceptedMarker is the pane text that proves the agent took the instruction: the job's, the
