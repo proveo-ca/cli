@@ -165,7 +165,7 @@ func TestTheReviewPromptAsksForTheDiagramsThePaneDraws(t *testing.T) {
 			t.Errorf("the prompt never names %s, the colour the tree draws as %c", colour, status)
 		}
 	}
-	for _, want := range []string{"diagrams/", "@startwbs", "no `note`", plantuml.IdentityURL, "%getenv"} {
+	for _, want := range []string{"adversarial-reviewer", "host browser or terminal", "report.md", "RESULT:", "manifest.json", "diagrams/", "@startwbs", "no `note`", plantuml.IdentityURL, "%getenv"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("the review prompt lacks %q", want)
 		}

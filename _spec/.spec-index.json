@@ -2585,8 +2585,10 @@
     {
       "spec": "_spec/internal/dashboard/review-reports.puml",
       "covers": [
+        "defs/subagents/adversarial-reviewer.md",
         "e2e/dashboard_report_folder_tmux_test.go",
         "internal/backend/sandbox/instance_workspace.go",
+        "internal/contract/agents_shared_test.go",
         "internal/dashboard/annotations.go",
         "internal/dashboard/demo.go",
         "internal/dashboard/demo_test.go",
@@ -2598,6 +2600,7 @@
         "internal/dashboard/report_folder_test.go",
         "internal/dashboard/review_comments.go",
         "internal/dashboard/review_live.md",
+        "internal/dashboard/review_templates.json",
         "internal/dashboard/view.go",
         "internal/dashboard/wbs.go",
         "internal/dashboard/wbs_test.go",

@@ -1,6 +1,8 @@
 @startuml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 ' purpose: a review's report is a folder; proveo checks its diagrams on the host and the report pane draws diagrams and plays demo chapters
+' covers: defs/subagents/adversarial-reviewer.md
+' covers: internal/contract/agents_shared_test.go
 ' covers: internal/reportdir/**
 ' covers: internal/plantuml/**
 ' covers: internal/schedule/runner.go
@@ -20,6 +22,7 @@
 ' covers: internal/dashboard/wbs.go
 ' covers: internal/dashboard/wbs_test.go
 ' covers: internal/dashboard/review_live.md
+' covers: internal/dashboard/review_templates.json
 ' covers: e2e/dashboard_report_folder_tmux_test.go
 ' Plan: _spec/_plans/rich-review-reports.md (phases 1 and 2 of 3).
 '
@@ -65,6 +68,11 @@
 ' read ../outside.iuml, so the profile alone is no folder boundary, hence the
 ' include pre-check. Host plantuml would otherwise reach the network the
 ' sandbox's egress policy denies the agent.
+'
+' REVIEW: the read-only adversarial reviewer returns complete text files
+' for a PR review. The orchestrator supplies live evidence, captures media
+' and writes the bundle. The host generates the manifest. Ordinary diff
+' gates retain the short severity list and merge decision.
 '
 ' TREE: show an expanded Report folder above the source tree, with report.md
 ' first, then every directory and regular file. Skip symlinks. Share folds,

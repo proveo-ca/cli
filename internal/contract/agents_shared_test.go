@@ -279,3 +279,28 @@ func TestComposedCodexSubagents(t *testing.T) {
 		}
 	}
 }
+
+func TestAdversarialReviewerReportHandoff(t *testing.T) {
+	t.Parallel()
+	for _, harness := range []string{"claudecode", "codex", "cursor", "opencode"} {
+		t.Run(harness, func(t *testing.T) {
+			ext := ".md"
+			if harness == "codex" {
+				ext = ".toml"
+			}
+			body, err := os.ReadFile(filepath.Join(composeSubagents(t, harness), "adversarial-reviewer"+ext))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{
+				"READY TO MERGE: yes|no", "report.md", "Reviewed by:", "## Access", "## Findings", "RESULT:", "## Inline comments",
+				"diagrams/overview.puml", "tree-<area>.puml", "flow-<name>.puml", "demo/demo.mp4", "demo/chapters.json", "demo/sheet.png",
+				"demo/pairs/<slug>.before.jpg", "demo/pairs/<slug>.after.jpg", "demo/pairs/<slug>.diff.jpg", "manifest.json",
+			} {
+				if !strings.Contains(string(body), want) {
+					t.Errorf("reviewer missing %q", want)
+				}
+			}
+		})
+	}
+}

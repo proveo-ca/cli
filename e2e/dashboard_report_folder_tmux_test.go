@@ -126,6 +126,20 @@ func reviewFolderSession(t *testing.T, run schedule.TmuxRunner) (string, func() 
 	}
 }
 
+func reviewerExample(t *testing.T, language string) []byte {
+	t.Helper()
+	src, err := os.ReadFile("../defs/subagents/adversarial-reviewer.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, found := strings.Cut(string(src), "```"+language+"\n")
+	body, _, closed := strings.Cut(rest, "\n```")
+	if !found || !closed {
+		t.Fatalf("missing reviewer %s example", language)
+	}
+	return []byte(body + "\n")
+}
+
 func TestReviewDemoChaptersOnTmux(t *testing.T) {
 	requireTmux(t)
 	for _, tool := range []string{"ffmpeg", "ffprobe"} {
@@ -146,7 +160,11 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dir, "report.md"), []byte("# Review of #12\n\nIncremental refresh preserves the existing totals.\n"))
-	writeFile(t, filepath.Join(demo, "chapters.json"), []byte(`[{"at":0,"title":"Baseline totals"},{"at":3.2,"title":"Refresh incremental data"}]`))
+	writeFile(t, filepath.Join(demo, "chapters.json"), reviewerExample(t, "json"))
+	if err := os.MkdirAll(filepath.Join(dir, "diagrams"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "diagrams", "tree-cache.puml"), reviewerExample(t, "plantuml"))
 	generate := func(args ...string) {
 		t.Helper()
 		cmd := exec.Command("ffmpeg", args...)
@@ -161,6 +179,9 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 	generate("-ss", "4", "-i", "demo.mp4", "-frames:v", "1", "pairs/totals.after.jpg")
 	generate("-i", "pairs/totals.before.jpg", "-i", "pairs/totals.after.jpg", "-filter_complex", "blend=all_mode=difference", "-frames:v", "1", "pairs/totals.diff.jpg")
 	m := reportdir.Check(dir)
+	if len(m.Diagrams) != 1 || m.Diagrams[0].Pane != reportdir.PaneNative {
+		t.Fatalf("reviewer tree: %+v", m.Diagrams)
+	}
 	if m.Demo == nil || m.Demo.Duration != 6 || m.Demo.FPS != 10 || len(m.Demo.Images) != 4 {
 		t.Fatalf("demo: %+v", m.Demo)
 	}
@@ -168,6 +189,7 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 		t.Fatal(err)
 	}
 	sess := launch()
+	waitDashboardPane(t, sess, "tree-cache.puml")
 	waitDashboardPane(t, sess, "totals.diff.jpg")
 	waitDashboardPane(t, sess, "chapters.json")
 	if err := sess.SendKeys("Enter"); err != nil {
