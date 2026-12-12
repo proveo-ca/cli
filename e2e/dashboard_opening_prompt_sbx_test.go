@@ -106,7 +106,7 @@ func testDashboardOpeningPrompt(t *testing.T, home, target string, tmux schedule
 		t.Fatal(err)
 	}
 	sess := schedule.NewTmux(schedule.SessionName(name), tmux)
-	t.Cleanup(func() { cleanupOpeningPromptJob(t, home, name, work, sess) })
+	registerInterruptCleanup(t, func() { cleanupOpeningPromptJob(t, home, name, work, sess) })
 	t.Parallel()
 	awaitOpeningPromptAdmission(t, home, name, sess, *admissionDeadline)
 	w := newWatcher(t, sess)
@@ -184,14 +184,14 @@ func cleanupOpeningPromptJob(t *testing.T, home, name, work string, sess *schedu
 	}
 	pid, _ := sess.PanePID()
 	killAndAwait(t, sess, pid, timeout)
-	rows, ok := sbx.List()
-	if !ok {
-		t.Error("could not verify opening-prompt sandbox cleanup")
+	rows, err := sbx.Inventory()
+	if err != nil {
+		t.Errorf("could not verify opening-prompt sandbox cleanup: %v", err)
 		return
 	}
 	for _, row := range rows {
 		if !slices.ContainsFunc(row.Workspaces, func(path string) bool {
-			return workspacePath(path) == work
+			return workspace.RealPath(workspacePath(path)) == work
 		}) {
 			continue
 		}
