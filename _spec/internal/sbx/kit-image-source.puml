@@ -71,6 +71,9 @@ skinparam noteTextAlignment left
 ' The subprocess test checks HOME with and without a builder override.
 ' The host E2E launches a fresh Codex sandbox without forwarding provider
 ' credentials and runs `codex --version` after the real `sbx create`.
+' Use TestCodexAdhocCreatePreservesHostEnvironment on an sbx host with
+' the Codex image. Put TMPDIR on a filesystem with room for the test VM
+' and existing reservations, then require a passing test without a skip.
 ' On cancellation or SIGINT, stop the fixture process group before removing
 ' the sandbox named in its private instance state. Remove only that instance's
 ' host receipt, session and lock. The shared disk admission ledger still

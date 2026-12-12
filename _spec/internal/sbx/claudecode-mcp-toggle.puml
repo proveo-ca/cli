@@ -1,6 +1,10 @@
 @startuml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
 skinparam noteTextAlignment left
+' purpose: Claude Code MCP launch policy and saved config refresh
+' covers: internal/backend/sandbox/claude_mcp.go
+' covers: internal/backend/sandbox/claude_mcp_test.go
+' covers: e2e/claude_mcp_toggle_test.go
 title Claude Code MCP launch toggle
 
 start

@@ -1,4 +1,4 @@
-// SPEC: _spec/_plans/claudecode-mcp-toggle.puml
+// SPEC: _spec/internal/sbx/claudecode-mcp-toggle.puml
 package sandbox
 
 import (

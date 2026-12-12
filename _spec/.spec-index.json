@@ -1559,6 +1559,15 @@
       "fingerprint": null
     },
     {
+      "spec": "_spec/internal/sbx/claudecode-mcp-toggle.puml",
+      "covers": [
+        "internal/backend/sandbox/claude_mcp.go",
+        "internal/backend/sandbox/claude_mcp_test.go",
+        "e2e/claude_mcp_toggle_test.go"
+      ],
+      "fingerprint": null
+    },
+    {
       "spec": "_spec/internal/sbx/credential-resolution.puml",
       "covers": [
         "internal/sbx/secret.go",
