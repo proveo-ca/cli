@@ -239,6 +239,9 @@ func (m *dashModel) openReport(t Task) {
 	if t.Report == "" {
 		return
 	}
+	if m.tree != nil {
+		m.tree.noteKey = ""
+	}
 	m.report, m.reportScroll, m.reportAt, m.sel = newReport(t), 0, -1, reportSelection{}
 	m.preview, m.focus, m.details = false, 2, false
 }
@@ -373,7 +376,7 @@ func (m *dashModel) reportKey(k string) (tea.Cmd, bool) {
 		case ref.image:
 			return m.openExternal(ref.path, ref.label), true
 		case ref.diagram:
-			return m.openHostDiagram(ref.path), true
+			return m.openHostFile(ref.path), true
 		}
 		return m.openRef(ref), true
 	case "o":

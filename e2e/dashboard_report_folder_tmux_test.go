@@ -62,7 +62,10 @@ func TestAReviewFolderDrawsItsDiagramsInTheRightPaneOnTmux(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	keys("Enter")
+	waitDashboardPane(t, sess, "manifest.json")
+	keys("Tab", "Down", "Right", "Enter")
+	waitDashboardPane(t, sess, "wrote report.md")
+	keys("Tab", "Up", "Up", "Enter")
 	frame := waitDashboardPane(t, sess, "Report folder")
 	for _, want := range []string{"tree drawn by proveo", "sketch", "no pane view"} {
 		if !strings.Contains(frame, want) {
@@ -165,6 +168,8 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 		t.Fatal(err)
 	}
 	sess := launch()
+	waitDashboardPane(t, sess, "totals.diff.jpg")
+	waitDashboardPane(t, sess, "chapters.json")
 	if err := sess.SendKeys("Enter"); err != nil {
 		t.Fatal(err)
 	}

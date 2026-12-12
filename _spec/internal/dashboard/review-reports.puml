@@ -9,6 +9,10 @@
 ' covers: internal/dashboard/annotations.go
 ' covers: internal/dashboard/demo.go
 ' covers: internal/dashboard/demo_test.go
+' covers: internal/dashboard/filetree.go
+' covers: internal/dashboard/model.go
+' covers: internal/dashboard/review_comments.go
+' covers: internal/dashboard/view.go
 ' covers: internal/dashboard/report.go
 ' covers: internal/dashboard/report_folder.go
 ' covers: internal/dashboard/report_folder_test.go
@@ -61,6 +65,11 @@
 ' read ../outside.iuml, so the profile alone is no folder boundary, hence the
 ' include pre-check. Host plantuml would otherwise reach the network the
 ' sandbox's egress policy denies the agent.
+'
+' TREE: show an expanded Report folder above the source tree, with report.md
+' first, then every directory and regular file. Skip symlinks. Share folds,
+' filters and flat view. Keep source counts and comment targets separate.
+' Enter opens local text, diagram, image or demo. Reopen to refresh.
 '
 ' PANE: the report pane renders report.md, then a "Report folder" section
 ' proveo builds from manifest.json (or, without one, from a scan marked

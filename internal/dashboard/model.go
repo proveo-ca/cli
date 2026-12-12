@@ -711,7 +711,6 @@ func (m *dashModel) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 				delta = -1
 			}
 			if n := m.fileTree().step(delta); n != nil {
-				m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 				return m, m.openFile()
 			}
 		}
@@ -891,17 +890,13 @@ func (m *dashModel) move(key string) tea.Cmd {
 // treeEnter folds the selected folder or opens the selected file.
 func (m *dashModel) treeEnter() tea.Cmd {
 	t := m.fileTree()
-	if n := t.selected(); n != nil && n.report {
-		m.openReport(m.task())
-		return nil
-	}
 	m.reviewOpen = false
 	switch n := t.selected(); {
 	case n == nil:
 	case n.dir:
 		t.toggle(n)
 	default:
-		m.preview, m.patch, m.previewScroll, m.focus = true, false, 0, 2
+		m.patch = false
 		return m.openFile()
 	}
 	return nil
@@ -936,6 +931,14 @@ func (m *dashModel) openFile() tea.Cmd {
 	if n == nil || n.dir {
 		return nil
 	}
+	if n.report {
+		m.openReport(m.task())
+		return nil
+	}
+	if n.artifact != "" {
+		return m.openArtifact(n)
+	}
+	m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 	t, file, mb, cwd := m.task(), n.change, m.changesMB, m.CWD
 	m.previewPath, m.previewDoc = file.Path, previewDoc{path: file.Path, note: "reading…"}
 	m.previewRequest++
@@ -1172,7 +1175,6 @@ func (m *dashModel) followUpNotice(t Task) *choiceui.Confirmation {
 func (m *dashModel) treeOpen(k string) tea.Cmd {
 	t := m.fileTree()
 	if n := t.selected(); !m.preview && n != nil && !n.dir {
-		m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 		return m.openFile()
 	}
 	delta := 1
@@ -1182,7 +1184,6 @@ func (m *dashModel) treeOpen(k string) tea.Cmd {
 	if t.step(delta) == nil {
 		return nil
 	}
-	m.preview, m.previewScroll, m.focus, m.details = true, 0, 2, false
 	return m.openFile()
 }
 

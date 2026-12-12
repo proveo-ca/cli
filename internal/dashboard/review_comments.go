@@ -266,16 +266,15 @@ func (m *dashModel) pinReport(t *fileTree) {
 	}
 	t.noteKey, t.report, t.notes = key, nil, m.noteCounts(task, t)
 	if task.Report != "" {
-		t.report = &treeNode{name: "report.md", path: task.Report, report: true}
+		t.report = reportTree(task.Report)
+		if t.at == "" && t.report.dir {
+			t.at = task.Report
+		}
 	}
 }
 
 // reportLine is the pinned report row: the mark, its name, and how many comments it anchors.
-func (m *dashModel) reportLine(selected bool) string {
-	lead := "  "
-	if selected && m.focus == 1 {
-		lead = brand.Render("› ")
-	}
+func (m *dashModel) reportLine(lead string, selected bool) string {
 	name := inkText
 	if selected {
 		name = name.Bold(true)

@@ -135,7 +135,7 @@ func TestAnUnsafeFolderDiagramNeverReachesPlantUML(t *testing.T) {
 	if err := os.WriteFile(path, []byte("@startuml\n!include https://example.com/x.puml\na -> b\n@enduml\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if cmd := m.openHostDiagram(path); cmd != nil {
+	if cmd := m.openHostFile(path); cmd != nil {
 		m.Update(cmd())
 	}
 	if !strings.Contains(m.previewDoc.sketchNote, "unsafe at line 2: !include https://example.com/x.puml reaches outside the folder") {
@@ -152,7 +152,7 @@ func TestAnUnsafeFolderDiagramNeverReachesPlantUML(t *testing.T) {
 	if err := os.Symlink("/etc/hosts", link); err != nil {
 		t.Fatal(err)
 	}
-	if m.openHostDiagram(link) != nil {
+	if m.openHostFile(link) != nil {
 		t.Error("a symlinked diagram opened; the folder's files are read only as regular files")
 	}
 }
@@ -169,5 +169,68 @@ func TestTheReviewPromptAsksForTheDiagramsThePaneDraws(t *testing.T) {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("the review prompt lacks %q", want)
 		}
+	}
+}
+
+func TestReportTreeKeepsArtifactsSeparateFromSource(t *testing.T) {
+	m, dir := folderModel(t)
+	nested := filepath.Join(dir, "extra", "data")
+	if err := os.MkdirAll(nested, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "empty"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(nested, "result.json")
+	if err := os.WriteFile(path, []byte(`{"answer":42}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(nested, filepath.Join(dir, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	m.changes = []Change{{Path: "manifest.json", Kind: "M"}}
+	tree := m.fileTree()
+	tree.closed = true
+	pane := func() string { return ansi.Strip(strings.Join(m.renderFiles(90, 40), "\n")) }
+	view := pane()
+	for _, name := range []string{"Report", "report.md", "empty", "extra/data", "result.json", "diagrams", "tree-dash.puml"} {
+		if !strings.Contains(view, name) {
+			t.Fatalf("missing %s:\n%s", name, view)
+		}
+	}
+	if strings.Count(view, "manifest.json") != 2 || strings.Contains(view, "linked") || tree.resolve("manifest.json") != "manifest.json" || tree.resolve("result.json") != "" || tree.root.files != 1 {
+		t.Fatal(view)
+	}
+	if !tree.selected().report {
+		t.Fatal("report.md should be selected first")
+	}
+	tree.fold()
+	m.treeEnter()
+	if rows := tree.rows(); len(rows) != 2 || rows[0].open || rows[1].node.path != "manifest.json" {
+		t.Fatal(pane())
+	}
+	tree.move(1)
+	tree.filter = "extra/result"
+	tree.refilter()
+	if tree.selected() == nil || tree.selected().path != path {
+		t.Fatal(pane())
+	}
+	tree.flat = true
+	if view := pane(); !strings.Contains(view, "Report/extra/data/result.json") || strings.Contains(view, dir) {
+		t.Fatal(view)
+	}
+	if cmd := m.treeEnter(); cmd != nil || !m.previewDoc.host || m.previewPath != path || len(m.previewDoc.after) == 0 {
+		t.Fatalf("local preview %q", m.previewPath)
+	}
+	tree.filter = ""
+	tree.flat = false
+	if n := tree.step(1); n == nil || n.artifact != "manifest.json" {
+		t.Fatal(pane())
+	}
+	if cmd := m.openFile(); cmd != nil || m.previewPath != filepath.Join(dir, "manifest.json") {
+		t.Fatal("opened source instead of artifact")
+	}
+	if !tree.reveal("manifest.json") || tree.selected().artifact != "" {
+		t.Fatal("source reveal selected report artifact")
 	}
 }

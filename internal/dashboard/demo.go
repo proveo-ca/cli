@@ -114,7 +114,11 @@ func (m *dashModel) playChapter(r *reportDoc, at float64) tea.Cmd {
 		mode = ""
 		note = "External playback · terminal video needs tmux 3.3+ and allow-passthrough on"
 	}
-	argv := demoPlayer(mode, at, r.manifest.Demo.FPS, func(name string) bool { _, err := exec.LookPath(name); return err == nil })
+	var fps float64
+	if r.manifest.Demo != nil {
+		fps = r.manifest.Demo.FPS
+	}
+	argv := demoPlayer(mode, at, fps, func(name string) bool { _, err := exec.LookPath(name); return err == nil })
 	if len(argv) == 0 {
 		label := "demo (from start)"
 		if note != "" {
