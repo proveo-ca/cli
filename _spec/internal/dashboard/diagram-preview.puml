@@ -1,7 +1,10 @@
 @startuml
 !include https://raw.githubusercontent.com/proveo-ca/identity/main/proveo.puml
-' purpose: a PlantUML file previews as a plantuml -tutxt text sketch, its source on s, a rendered SVG on o
+' purpose: a PlantUML file previews as a plantuml -tutxt text sketch, a Kitty graphics modal on z, its source on s, a rendered SVG on o
+' covers: e2e/dashboard_report_folder_tmux_test.go
 ' covers: internal/dashboard/diagram.go
+' covers: internal/dashboard/diagram_modal.go
+' covers: internal/dashboard/panes.go
 ' covers: internal/dashboard/diagram_test.go
 ' covers: internal/dashboard/highlight.go
 ' covers: internal/dashboard/model.go
@@ -41,7 +44,16 @@
 ' review's report folder runs from its own folder under the ALLOWLIST profile,
 ' and only when every include stays in that folder. plantuml now lives in
 ' internal/plantuml, shared with the collection gate.
-title Diagram preview — a text sketch in the pane, the real drawing outside
+' ZOOM: z renders a 288 dpi PNG with the include checks and ALLOWLIST
+' profile for both report files and PR files. Drop late results when the
+' reader moves on. Bubble Tea lends the pane to kitten icat so it can draw
+' Unicode placeholders without the dashboard overwriting the image.
+' Stream the PNG over stdin. Use the alternate screen to preserve scrollback.
+' Require tmux 3.3+ and allow-passthrough on or all inside tmux. Leave
+' that setting alone. Missing support leaves the sketch open with a hint.
+' MEASURED: Kitty 0.51.1 with tmux 3.7b displayed the sequence diagram.
+' kitten --hold missed a tmux Escape, so proveo reads the dismissal key.
+title Diagram preview — sketch, full-pane graphics and external SVG
 
 participant "file preview\n.puml opened" as PREVIEW <<app>>
 participant "plantuml -tutxt\n-pipe · 30 s" as SKETCH <<async>>
@@ -51,6 +63,12 @@ participant "OS viewer\nopen · xdg-open" as OS <<host>>
 PREVIEW -> SKETCH : source, from its folder
 SKETCH --> PREVIEW : box sketch, or why not
 PREVIEW -> PREVIEW : s sketch / source
+opt Kitty graphics available
+  PREVIEW -> "PlantUML" : z · checked PNG render
+  "PlantUML" --> PREVIEW : PNG bytes
+  PREVIEW -> "kitten icat" : fit the diagram inside the pane
+  PREVIEW -> PREVIEW : Esc restores the preview
+end
 PREVIEW -> SVG : o
 SVG -> OS : the .svg
 

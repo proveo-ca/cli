@@ -28,7 +28,11 @@ var Run = func(dir, src, format string, env ...string) ([]byte, []byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), Timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, format, "-pipe", "-charset", "UTF-8")
+	args := []string{format, "-pipe", "-charset", "UTF-8"}
+	if format == "-tpng" {
+		args = append(args, "-Sdpi=288")
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir, cmd.Stdin = dir, strings.NewReader(src)
 	if len(env) > 0 {
 		cmd.Env = append(os.Environ(), env...)

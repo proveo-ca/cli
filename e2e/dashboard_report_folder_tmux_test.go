@@ -27,7 +27,7 @@ func TestAReviewFolderDrawsItsDiagramsInTheRightPaneOnTmux(t *testing.T) {
 	if _, err := exec.LookPath("plantuml"); err != nil {
 		t.Skip("plantuml not installed (mise use plantuml)")
 	}
-	dir, launch := reviewFolderSession(t)
+	dir, launch := reviewFolderSession(t, dashboardTmux(t))
 	for rel, body := range map[string]string{
 		"report.md":                  "# Review of #12\n\nRESULT: request changes\n\nStart with the [tree](diagrams/tree-dash.puml).\n",
 		"diagrams/tree-dash.puml":    folderTree,
@@ -87,7 +87,7 @@ func TestAReviewFolderDrawsItsDiagramsInTheRightPaneOnTmux(t *testing.T) {
 	}
 }
 
-func reviewFolderSession(t *testing.T) (string, func() *schedule.TmuxSession) {
+func reviewFolderSession(t *testing.T, run schedule.TmuxRunner) (string, func() *schedule.TmuxSession) {
 	t.Helper()
 	bin := buildProveo(t)
 	home, tools, work := t.TempDir(), t.TempDir(), t.TempDir()
@@ -111,7 +111,7 @@ func reviewFolderSession(t *testing.T) (string, func() *schedule.TmuxSession) {
 			Outcome: "done", Summary: "request changes", Report: filepath.Join(dir, "report.md")})
 		writeFile(t, filepath.Join(schedule.LogDir(home, name), stamp+".json"), result)
 
-		sess := schedule.NewTmux("reportfolder", dashboardTmux(t))
+		sess := schedule.NewTmux("reportfolder", run)
 		err := sess.Start(160, 48, "env", "TERM=xterm-256color", "COLORTERM=truecolor", "NO_COLOR=0", "PROVEO_HOME="+home,
 			"PROVEO_STATE_ROOT="+home, "PROVEO_SBX_STORAGE="+home, "LINEAR_API_KEY=",
 			"PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"), "sh", "-c", `cd "$1" && exec "$2"`, "sh", work, bin)
@@ -137,7 +137,7 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 	}
 	t.Setenv("PATH", tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("KITTY_WINDOW_ID", "1")
-	dir, launch := reviewFolderSession(t)
+	dir, launch := reviewFolderSession(t, dashboardTmux(t))
 	demo := filepath.Join(dir, "demo")
 	if err := os.MkdirAll(filepath.Join(demo, "pairs"), 0o700); err != nil {
 		t.Fatal(err)
@@ -181,4 +181,43 @@ func TestReviewDemoChaptersOnTmux(t *testing.T) {
 	if err != nil || strings.TrimSpace(string(got)) != "--start=3.2 "+filepath.Join(demo, "demo.mp4") {
 		t.Fatalf("mpv args %q: %v", got, err)
 	}
+}
+
+func TestKittyDiagramModalOnTmux(t *testing.T) {
+	requireTmux(t)
+	for _, tool := range []string{"plantuml", "kitten"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skip(tool + " missing")
+		}
+	}
+	t.Setenv("KITTY_WINDOW_ID", "1")
+	run := dashboardTmux(t)
+	dir, launch := reviewFolderSession(t, run)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "report.md"), []byte("# Review of #12\n\n[Collection](collection.puml)\n"))
+	writeFile(t, filepath.Join(dir, "collection.puml"), []byte(folderFlow))
+	sess := launch()
+	keys := func(k ...string) {
+		t.Helper()
+		if err := sess.SendKeys(k...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keys("Enter")
+	waitDashboardPane(t, sess, "Report folder")
+	keys("n", "Enter")
+	waitDashboardPane(t, sess, "wrote report.md")
+	keys("z")
+	waitDashboardPane(t, sess, "allow-passthrough on")
+	if out, err := run("set-option", "-w", "allow-passthrough", "on"); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	keys("z")
+	waitDashboardPane(t, sess, "\U0010eeee")
+	keys("Escape")
+	waitDashboardPane(t, sess, "wrote report.md")
+	keys("Escape")
+	waitDashboardPane(t, sess, "Report folder")
 }

@@ -476,6 +476,8 @@ func (m *dashModel) Update(msg tea.Msg) (_ tea.Model, cmd tea.Cmd) {
 		}
 		m.previewLine = 0
 		return m, m.sketch(event.request, event.doc)
+	case diagramImage:
+		return m, m.showDiagram(event)
 	case sketchEvent:
 		if m.preview && event.request == m.previewRequest && m.previewDoc.path == event.path {
 			m.previewDoc.sketch, m.previewDoc.sketchNote, m.previewDoc.native = event.rows, event.note, event.native
@@ -1109,6 +1111,10 @@ func (m *dashModel) readingKey(k string) (tea.Cmd, bool) {
 			m.diagramSource, m.previewScroll = !m.diagramSource, 0
 			return nil, true
 		}
+	case "z":
+		if isDiagram(m.previewPath) {
+			return m.zoomDiagram(), true
+		}
 	case "o":
 		if isDiagram(m.previewPath) {
 			return m.openDiagram(), true
@@ -1129,7 +1135,7 @@ func helpSections() []choiceui.HelpSection {
 			{"n p", "open next / previous file"}, {"/", "filter files"}, {"← → - =", "fold, collapse, expand"}, {"`", "tree or flat list"},
 		}},
 		{Title: "Reading a file or report", Keys: [][2]string{
-			{"n p", "next · previous file or reference"}, {"↵", "open the reference under ›"}, {"o", "open as SVG or in the viewer"},
+			{"n p", "next · previous file or reference"}, {"↵", "open the reference under ›"}, {"z", "zoom diagram"}, {"o", "open as SVG or in the viewer"},
 			{"s", "diagram source · follow up"}, {"v y Y", "select rows · copy · copy all"}, {"a t", "attach the agentic review · its ◆ comment"}, {"d", "file or diff"}, {"u i", "unified · side by side"}, {"↑↓", "scroll"},
 		}},
 		{Title: "Anywhere", Keys: [][2]string{

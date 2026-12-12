@@ -218,6 +218,7 @@ func (p previewPane) hints(add func(k, action string)) {
 		} else {
 			add("s", "source")
 		}
+		add("z", "zoom")
 		add("o", "open SVG")
 	}
 	if m.patch {

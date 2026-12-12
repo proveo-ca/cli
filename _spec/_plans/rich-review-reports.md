@@ -32,6 +32,14 @@ Spec: `_spec/internal/dashboard/review-reports.puml`
 - [x] Tests: reportdir unit tests, schedule collection, dashboard report folder, WBS
       renderer, and the e2e tmux test `e2e/dashboard_report_folder_tmux_test.go`.
 
+### Diagram zoom
+
+Press `z` on a diagram to see the full drawing in the current pane.
+Press Esc to return to the preview. Keep `o` for an external SVG.
+Install PlantUML and `kitten` on the host. Use a Kitty graphics terminal
+and, inside tmux 3.3+, enable `allow-passthrough on` for that window.
+[Kitty modal capture](../_assets/zoom.png) · [Diagram spec](../internal/dashboard/diagram-preview.puml)
+
 ## Phase 2: demo tiers
 
 [Chapter selection](../_assets/demo.png) · [Playback fallback](../_assets/seek.png)
