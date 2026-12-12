@@ -219,6 +219,7 @@
         "cmd/proveo/queue_run.go",
         "cmd/proveo/queue_run_test.go",
         "e2e/dashboard_native_tmux_test.go",
+        "e2e/dashboard_opening_prompt_sbx_test.go",
         "e2e/dashboard_sbx_tmux_test.go",
         "e2e/dashboard_tmux_test.go",
         "go.mod",

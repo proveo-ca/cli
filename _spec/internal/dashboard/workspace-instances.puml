@@ -27,6 +27,7 @@
 ' covers: internal/schedule/attended_test.go
 ' covers: e2e/dashboard_tmux_test.go
 ' covers: e2e/dashboard_native_tmux_test.go
+' covers: e2e/dashboard_opening_prompt_sbx_test.go
 ' covers: e2e/dashboard_sbx_tmux_test.go
 ' covers: internal/backend/sandbox/instance_name_test.go, internal/schedule/attended_test.go
 ' status: implemented. The HTML prototype that chose the layout (index.html,
@@ -311,6 +312,8 @@
 ' answer. Attach returns to that same pane and its pending decision.
 ' The Codex watcher waits for the composer and its conversation footer.
 ' A startup draft, update dialog, or trust screen keeps the prompt pending.
+' Live acceptance starts each manifest image with an attended job and
+' checks the agent's acknowledgment in the mounted report directory.
 ' Prompt-first overnight work stays with schedule.yml and the CLI.
 ' A task can supply a prompt template. Review the chosen target, sandbox
 ' name, and prompt before launch. Store the submitted prompt with the
