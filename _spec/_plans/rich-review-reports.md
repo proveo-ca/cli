@@ -49,7 +49,7 @@ window. The text preview remains available without the graphics tools.
 
 ## Phase 2: demo tiers
 
-[Live walkthrough](../_assets/review.gif) · [MP4 with seven chapters](../_assets/review.mp4) · [Review result](../_assets/report.png) · [Chapter selection](../_assets/chapters.png)
+[Live walkthrough](../_assets/review.gif) · [Review result](../_assets/report.png) · [Chapter selection](../_assets/chapters.png)
 
 The walkthrough captures the CLI running in Kitty and tmux with a locally seeded review job for PR #125. It opens the repository component map, zooms to 8×, pans to the coding harnesses and returns to the review. The title bar shows the keys. The result screenshots show the same report after collection with the recording and comparison images attached.
 
