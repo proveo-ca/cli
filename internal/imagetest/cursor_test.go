@@ -149,10 +149,15 @@ func TestImageCursor(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(fixture, "fake-bin", "agent"), []byte(cursorFakeAgent), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	launch := func(env ...string) string {
-		args := append([]string{"-v", fixture + ":/app"}, env...)
-		return cursorRun(30*time.Second, append(args, "--entrypoint", "bash", image, "-c",
+	launch := func(t *testing.T, env ...string) string {
+		t.Helper()
+		args := append([]string{"run", "--rm", "-v", fixture + ":/app"}, env...)
+		result := imagetest.Docker(30*time.Second, nil, append(args, "--entrypoint", "bash", image, "-c",
 			`PATH="/app/fake-bin:$PATH" /entrypoint.sh -p "test"`)...)
+		if !result.OK() {
+			t.Fatalf("Cursor launch fixture in %s: %v (exit %d)\n%s", image, result.Err, result.Code, result.Out)
+		}
+		return result.Out
 	}
 	s.Check("the workspace .env never reaches cursor", func(t *testing.T) {
 		envFile := filepath.Join(fixture, ".env")
@@ -160,17 +165,17 @@ func TestImageCursor(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = os.Remove(envFile) }()
-		out := launch()
+		out := launch(t)
 		cursorExpect(t, cursorLine(out, "PASSED_MODEL=$") && !strings.Contains(out, "from-workspace-env"), out)
 	})
 	s.Check("no role name in the environment reaches cursor's --model", func(t *testing.T) {
-		out := launch("-e", "ARCHITECT_MODEL=claude-sonnet-4", "-e", "EDITOR_MODEL=gpt-4.1", "-e", "SMALL_MODEL=gpt-4.1-mini")
+		out := launch(t, "-e", "ARCHITECT_MODEL=claude-sonnet-4", "-e", "EDITOR_MODEL=gpt-4.1", "-e", "SMALL_MODEL=gpt-4.1-mini")
 		cursorExpect(t, cursorLine(out, "PASSED_MODEL=$") &&
 			!strings.Contains(out, "PASSED_MODEL=claude-sonnet-4") &&
 			!strings.Contains(out, "PASSED_MODEL=gpt-4.1"), out)
 	})
 	s.Check("cursor's own CURSOR_MODEL still reaches --model", func(t *testing.T) {
-		out := launch("-e", "ARCHITECT_MODEL=claude-sonnet-4", "-e", "CURSOR_MODEL=explicit-model")
+		out := launch(t, "-e", "ARCHITECT_MODEL=claude-sonnet-4", "-e", "CURSOR_MODEL=explicit-model")
 		cursorExpect(t, strings.Contains(out, "PASSED_MODEL=explicit-model"), out)
 	})
 
